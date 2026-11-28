@@ -19,7 +19,7 @@
 (function () {
   'use strict';
   if (window.__dbCall) return; window.__dbCall = true;
-  var VER = 'v010', BUILT = '2026-11-29 08:50';
+  var VER = 'v011', BUILT = '2026-11-29 09:15';
   var STANDALONE = !!window.DBCALL_STANDALONE;
   var EMBED = STANDALONE && !!window.DBCALL_EMBED;   /* 조조 상황실 안: 카메라를 못 쓰는 틀 → 받기·걸기는 통화 창을 따로 열어서 */
   var BASE = window.DBCALL_BASE || '';                 /* 영상통화 파일(peerjs·call.html) 위치. wonryo 안에서는 빈 값 */
@@ -187,6 +187,17 @@
   function openPanel() { S.panel = true; S.view = ''; lsSet(K_SEEN, String(Date.now())); queueIcon(); renderPanel(); start(); }
   function closePanel() { S.panel = false; layer('panel').innerHTML = ''; }
   var PICKS = ['생산실 키오스크', '생산실 태블릿', '사무실 PC', '이사님 PC', '대표님', '포장실', '창고'];
+  /* v011: 코드 화면 위 상자 — 지금 코드 + 연결 상태(같은 코드 기기 몇 대) */
+  function connLine() {
+    if (!myName()) return '<span class="dbc-lab lab-gry">연결 전</span>이 기기 이름을 정하면 연결돼요';
+    if (!S.online) return '<span class="dbc-lab lab-red">' + (navigator.onLine === false ? '인터넷 끊김' : '연결 중') + '</span>' + (navigator.onLine === false ? '인터넷이 돌아오면 저절로 다시 연결돼요' : '잠시만 기다려 주세요');
+    if (!S.rosterAt) return '<span class="dbc-lab lab-grn">연결됨</span>켜진 기기 확인 중…';
+    return '<span class="dbc-lab lab-grn">연결됨</span>같은 코드 기기 <b>' + Object.keys(S.devices).length + '대</b> 보임';
+  }
+  function codeBox() {
+    return '지금 코드: <b style="font-size:26px;letter-spacing:2px;white-space:nowrap">' + E(lsGet(K_CODE)) + '</b><br>' + connLine() +
+      (S.codeSaved ? '<br><span class="dbc-lab lab-grn">✅ 저장했어요</span>' + E(hm(S.codeSaved)) : '');
+  }
   function renderPanel() {
     if (!S.panel && !STANDALONE) return;
     var code = lsGet(K_CODE), name = myName(), h = '';
@@ -196,8 +207,9 @@
     if (!code || S.view === 'code') {
       h = '<h3 style="font-size:22px;margin:6px 0">' + (code ? '🔑 회사 통화 코드 확인·바꾸기' : '① 회사 통화 코드 넣기 (이 기기에서 한 번만)') + '</h3>' +
         '<p class="dbc-note">우리 회사 기기끼리만 서로 보이게 하는 코드예요. 이혜영 이사님께 받아서 넣어 주세요. 영어·숫자 8자리입니다.</p>' +
-        (code ? '<div class="dbc-pop" style="background:#e8f5e9;border-color:#13834A;color:#1b5e20">✅ 지금 이 기기에 저장된 코드: <b style="font-size:26px;letter-spacing:2px;white-space:nowrap">' + E(code) + '</b><br>바꿀 때만 아래 칸에 새 코드를 쓰고 「저장」을 누르세요. 그대로 쓰려면 「돌아가기」.</div>' : '') +
-        '<input data-in="code" data-enter="savecode" autocomplete="off" autocapitalize="characters" placeholder="' + (code ? '바꿀 때만 새 코드' : '여기에 코드 쓰기') + '" value="">' +
+        (code ? '<div class="dbc-pop" data-code-st style="background:#e8f5e9;border-color:#13834A;color:#1b5e20">' + codeBox() + '</div>' +
+          '<p class="dbc-note" style="margin:4px 0">아래 칸에 지금 코드가 들어 있어요. 바꿀 때만 고치고 「저장」을 누르세요.</p>' : '') +
+        '<input data-in="code" data-enter="savecode" autocomplete="off" autocapitalize="characters" style="font-size:26px;font-weight:800;letter-spacing:2px" value="' + E(code) + '">' +
         '<div class="dbc-btns" style="margin-top:12px"><button class="dbc-pri" data-a="savecode">저장</button>' + (code ? '<button class="dbc-sub" data-a="back">돌아가기</button>' : '') + '</div>';
     } else if (!name || S.view === 'name') {
       h = '<h3 style="font-size:22px;margin:6px 0">② 이 기기 이름 정하기</h3><p class="dbc-note">다른 기기 목록에 이 이름으로 보여요. 누르거나 직접 써 주세요.</p>' +
@@ -243,12 +255,13 @@
     if (a === 'mask') { if (ev.target === b) closePanel(); return; }
     ev.stopPropagation();
     if (a === 'close') return closePanel();
-    if (a === 'back') { S.view = ''; return renderPanel(); }
+    if (a === 'back') { S.view = ''; S.codeSaved = 0; return renderPanel(); }
     if (a === 'savecode') {
       var v = normCode((root.querySelector('[data-in="code"]') || {}).value);
-      if (!v && lsGet(K_CODE)) { S.view = ''; renderPanel(); return toast('코드는 그대로예요 · 지금 코드 ' + lsGet(K_CODE)); }
       if (v.length < 6) return toast('코드를 다시 확인해 주세요 (영어·숫자 8자리)');
-      var chg = v !== lsGet(K_CODE); lsSet(K_CODE, v); S.view = ''; renderPanel(); toast('저장했어요 · 지금 코드 ' + v, 5000); if (chg) restart(); return;
+      var had = !!lsGet(K_CODE), chg = v !== lsGet(K_CODE); lsSet(K_CODE, v);
+      if (had && myName()) { S.view = 'code'; S.codeSaved = Date.now(); } else S.view = '';   /* v011: 코드 바꾸기는 저장 뒤에도 같은 화면에서 코드·연결 상태를 보여 줌 */
+      renderPanel(); toast('저장했어요 · 지금 코드 ' + v, 5000); if (chg) restart(); return;
     }
     if (a === 'pick') { var i = root.querySelector('[data-in="name"]'); if (i) i.value = b.getAttribute('data-v'); return; }
     if (a === 'savename') {
@@ -257,7 +270,7 @@
       lsSet(K_NAME, n); S.view = ''; renderPanel(); sendHello(); start(); return;
     }
     if (a === 'rename') { S.view = 'name'; return renderPanel(); }
-    if (a === 'changecode') { S.view = 'code'; return renderPanel(); }
+    if (a === 'changecode') { S.view = 'code'; S.codeSaved = 0; return renderPanel(); }
     if (a === 'flip') return flipCam();
     if (a === 'share') { S.view = 'share'; return renderPanel(); }
     if (a === 'copylink') {
@@ -322,7 +335,7 @@
   }
   function restart() { teardown(); S.started = false; refresh(); start(); }
   function setOnline(v) { if (v && ACT && !ACT.q) { ACT.q = 1; setTimeout(runAct, 700); } if (v) { S.lastOk = Date.now(); S.tries = 0; S.downAt = 0; } else if (!S.downAt) S.downAt = Date.now(); if (S.online !== v) { S.online = v; refresh(); } }
-  function refresh() { queueIcon(); postStatus(); if (S.panel || STANDALONE) { if (!(root && root.querySelector('input') && document.activeElement && document.activeElement.tagName === 'INPUT')) renderPanel(); } }
+  function refresh() { queueIcon(); postStatus(); if (S.view === 'code' && root) { var cs = root.querySelector('[data-code-st]'); if (cs) { cs.innerHTML = codeBox(); return; } } if (S.panel || STANDALONE) { if (!(root && root.querySelector('input') && document.activeElement && document.activeElement.tagName === 'INPUT')) renderPanel(); } }
 
   function connectMain() {
     var old = S.peer; S.peer = null; if (old && !old.destroyed) try { old.destroy(); } catch (e) {}   /* v007: 옛 접속을 먼저 떼어 낸 뒤 정리 → 옛 접속의 「닫힘」이 다시 연결을 또 부르던 무한 반복 막음 */
