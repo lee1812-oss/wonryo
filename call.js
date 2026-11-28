@@ -19,7 +19,7 @@
 (function () {
   'use strict';
   if (window.__dbCall) return; window.__dbCall = true;
-  var VER = 'v009', BUILT = '2026-11-27 20:15';
+  var VER = 'v010', BUILT = '2026-11-29 08:50';
   var STANDALONE = !!window.DBCALL_STANDALONE;
   var EMBED = STANDALONE && !!window.DBCALL_EMBED;   /* 조조 상황실 안: 카메라를 못 쓰는 틀 → 받기·걸기는 통화 창을 따로 열어서 */
   var BASE = window.DBCALL_BASE || '';                 /* 영상통화 파일(peerjs·call.html) 위치. wonryo 안에서는 빈 값 */
@@ -31,6 +31,8 @@
   function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { if (v == null || v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function normCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  /* v010: 저장된 코드는 늘 대문자·하이픈 없는 형식(AAAA-2580 = aaaa 2580 = AAAA2580)으로 맞춰 둠 */
+  (function () { var c = lsGet(K_CODE), n = normCode(c); if (c && c !== n) lsSet(K_CODE, n); })();
   function rand(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function hm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
@@ -192,10 +194,10 @@
       (STANDALONE && !EMBED ? '' : '<p class="dbc-ver">영상통화 ' + VER + ' · ' + BUILT + ' 업데이트</p>') +
       (EMBED ? '<div class="dbc-pop">상황실 화면 안에서는 구글 정책으로 카메라를 쓸 수 없어요. 「영상통화」나 「받기」를 누르면 <b>통화 창이 따로 열려</b> 그 창에서 얼굴을 보며 통화해요.</div>' : '');
     if (!code || S.view === 'code') {
-      h = '<h3 style="font-size:22px;margin:6px 0">① 회사 통화 코드 넣기 (이 기기에서 한 번만)</h3>' +
+      h = '<h3 style="font-size:22px;margin:6px 0">' + (code ? '🔑 회사 통화 코드 확인·바꾸기' : '① 회사 통화 코드 넣기 (이 기기에서 한 번만)') + '</h3>' +
         '<p class="dbc-note">우리 회사 기기끼리만 서로 보이게 하는 코드예요. 이혜영 이사님께 받아서 넣어 주세요. 영어·숫자 8자리입니다.</p>' +
-        (code ? '<p class="dbc-note">지금 이 기기에 들어 있는 코드: <b>' + E(code.slice(0, 2)) + '●●●●●●</b> · 새 코드를 넣고 「저장」을 누르면 바뀌어요.</p>' : '') +
-        '<input data-in="code" data-enter="savecode" autocomplete="off" autocapitalize="characters" placeholder="예) ABCD-1234" value="">' +
+        (code ? '<div class="dbc-pop" style="background:#e8f5e9;border-color:#13834A;color:#1b5e20">✅ 지금 이 기기에 저장된 코드: <b style="font-size:26px;letter-spacing:2px;white-space:nowrap">' + E(code) + '</b><br>바꿀 때만 아래 칸에 새 코드를 쓰고 「저장」을 누르세요. 그대로 쓰려면 「돌아가기」.</div>' : '') +
+        '<input data-in="code" data-enter="savecode" autocomplete="off" autocapitalize="characters" placeholder="' + (code ? '바꿀 때만 새 코드' : '여기에 코드 쓰기') + '" value="">' +
         '<div class="dbc-btns" style="margin-top:12px"><button class="dbc-pri" data-a="savecode">저장</button>' + (code ? '<button class="dbc-sub" data-a="back">돌아가기</button>' : '') + '</div>';
     } else if (!name || S.view === 'name') {
       h = '<h3 style="font-size:22px;margin:6px 0">② 이 기기 이름 정하기</h3><p class="dbc-note">다른 기기 목록에 이 이름으로 보여요. 누르거나 직접 써 주세요.</p>' +
@@ -204,7 +206,7 @@
         '<div class="dbc-btns" style="margin-top:12px"><button class="dbc-pri" data-a="savename">저장</button>' + (name ? '<button class="dbc-sub" data-a="back">돌아가기</button>' : '') + '</div>';
     } else if (S.view === 'share') {
       h = '<h3 style="font-size:22px;margin:6px 0">다른 기기 연결하기</h3><p class="dbc-note">새 기기에서 📹 영상통화를 누르고 아래 코드를 넣으면 돼요. 회사 밖 사람에게는 알려 주지 마세요.</p>' +
-        '<div class="dbc-code">' + E(code.slice(0, 4) + '-' + code.slice(4)) + '</div>' +
+        '<div class="dbc-code">' + E(code) + '</div>' +
         '<div class="dbc-btns"><button class="dbc-sub" data-a="copylink">설치 링크 복사 (카톡 나와의 채팅용)</button><button class="dbc-sub" data-a="back">돌아가기</button></div>';
     } else {
       var bk = book(), devs = Object.keys(S.devices).map(function (k) { return { dev: k, name: S.devices[k].name, on: true }; });
@@ -219,7 +221,7 @@
       }).join('') : '<div class="dbc-empty">지금 켜져 있는 다른 기기가 없어요.<br>상대 기기에서 <b>생산실 앱</b>·<b>업무 대시보드</b>·<b>영상통화 앱</b>·<b>조조 상황실</b> 중 하나가 켜져 있어야 목록에 나와요.</div>') + '</div>';
       var ms = missed().slice(0, 5);
       if (ms.length) h += '<div class="dbc-sec"><h3>놓친 영상통화</h3><ul class="dbc-miss">' + ms.map(function (m) { return '<li><span class="dbc-lab lab-red">놓침</span>' + E(md(m.at) + ' ' + hm(m.at)) + ' · ' + E(m.name) + '</li>'; }).join('') + '</ul><button class="dbc-sub" data-a="clearmiss">목록 지우기</button></div>';
-      h += '<div class="dbc-sec"><h3>이 기기 설정</h3><div class="dbc-btns">' +
+      h += '<div class="dbc-sec"><h3>이 기기 설정</h3><p class="dbc-note" data-code-now>이 기기 이름 <b>' + E(name) + '</b> · 회사 코드 <b style="white-space:nowrap">' + E(code) + '</b></p><div class="dbc-btns">' +
         '<button class="dbc-sub" data-a="rename">이름 바꾸기</button>' +
         '<button class="dbc-sub" data-a="changecode">🔑 코드 바꾸기</button>' +
         (EMBED ? '' : '<button class="dbc-sub" data-a="test">🎥 카메라·마이크 시험</button>') +
@@ -244,8 +246,9 @@
     if (a === 'back') { S.view = ''; return renderPanel(); }
     if (a === 'savecode') {
       var v = normCode((root.querySelector('[data-in="code"]') || {}).value);
+      if (!v && lsGet(K_CODE)) { S.view = ''; renderPanel(); return toast('코드는 그대로예요 · 지금 코드 ' + lsGet(K_CODE)); }
       if (v.length < 6) return toast('코드를 다시 확인해 주세요 (영어·숫자 8자리)');
-      var chg = v !== lsGet(K_CODE); lsSet(K_CODE, v); S.view = ''; renderPanel(); if (chg) restart(); return;
+      var chg = v !== lsGet(K_CODE); lsSet(K_CODE, v); S.view = ''; renderPanel(); toast('저장했어요 · 지금 코드 ' + v, 5000); if (chg) restart(); return;
     }
     if (a === 'pick') { var i = root.querySelector('[data-in="name"]'); if (i) i.value = b.getAttribute('data-v'); return; }
     if (a === 'savename') {
