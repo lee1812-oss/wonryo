@@ -17,6 +17,8 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 #app-top{position:fixed;top:0;left:0;right:0;z-index:10;background:#14432A;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top))}
 #app-top b{font-size:19px;white-space:nowrap}
 #app-top span{font-size:14px;font-weight:700;opacity:.92;white-space:nowrap}
+#app-top i{font-style:normal}
+@media (max-width:480px){#app-top .vy{display:none}#app-top b{font-size:17px}#app-top{padding-left:12px;padding-right:12px}}
 #app-ld{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;padding:80px 20px 20px;text-align:center;font-size:19px;line-height:1.7;word-break:keep-all;color:#1F2A24}
 #app-ld b{display:block;font-size:26px;margin-bottom:6px;color:#14432A}
 #app-ld button,.hl-go{margin-top:16px;min-height:56px;padding:8px 24px;font-size:19px;font-weight:800;border-radius:14px;border:0;background:#14432A;color:#fff;font-family:inherit;cursor:pointer}
@@ -37,7 +39,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 </style>
 </head>
 <body>
-<div id="app-top"><b>🧾 HACCP 현장점검</b><span id="app-ver">v010 · 2026-11-30 21:12</span></div>
+<div id="app-top"><b>🧾 HACCP 현장점검</b><span id="app-ver">v010 · <i class="vy">2026-</i>11-30 21:12</span></div>
 <div id="app-ld"><div><b>🧾 HACCP 현장점검</b>불러오는 중입니다…</div></div>
 <script>
 /* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v010 · 2026-11-30 21:12 ══
