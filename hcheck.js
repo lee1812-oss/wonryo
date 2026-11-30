@@ -1,4 +1,4 @@
-/* ══ HACCP 현장점검 v007 (2026-11-30 20:31 온도 입력을 휠 대신 위 가로 막대 슬라이더로: 두꺼운 막대(64px)·큰 손잡이를 좌우로 끌기/누르기 0.1℃ 단위, 기준 구간 초록·밖 연한 빨강, 양옆 −0.1/+0.1(길게 누르면 계속), 저장 src:'slider') · v006 (2026-11-30 20:15 인쇄본을 K-HACCP 출력 양식 그대로(결재칸·표 칸·체크박스) · 온도 휠 디자인(원통·기준 막대·최근 기록값 칩) · 미흡 사유·특이사항 「🎤 말로 입력」)
+/* ══ HACCP 현장점검 v008 (2026-11-30 20:39 온도 막대 색을 관공서 서식 톤으로: 단색 블록 대신 부드러운 그라데이션(기준 가운데 차분한 초록 #2E7D4F → 경계 샌드 #D6B25E → 기준 밖 절제된 적색 #B42318), 기준선 흰 눈금선, 막대 1px 테두리·안쪽 그림자, 손잡이 흰 바탕·얇은 테두리, 숫자·배지 색을 손잡이 위치 색에 맞춤(값→색 함수 slColor 하나), 기준선 1℃ 안쪽은 「기준 안 · 경계 근접」) · v007 (2026-11-30 20:31 온도 입력을 휠 대신 위 가로 막대 슬라이더로: 두꺼운 막대(64px)·큰 손잡이를 좌우로 끌기/누르기 0.1℃ 단위, 기준 구간 초록·밖 연한 빨강, 양옆 −0.1/+0.1(길게 누르면 계속), 저장 src:'slider') · v006 (2026-11-30 20:15 인쇄본을 K-HACCP 출력 양식 그대로(결재칸·표 칸·체크박스) · 온도 휠 디자인(원통·기준 막대·최근 기록값 칩) · 미흡 사유·특이사항 「🎤 말로 입력」)
 /* ══ HACCP 현장점검 v005 (2026-11-30 19:55 온도 칸 휠 입력: 「🎡 돌려서 고르기」 → 아래서 판이 올라와 부호·정수·소수 3개 휠(관성 스크롤·툭 치기·마우스 끌기)로 고르고 「확인」을 눌러야만 저장(src:'wheel'). 「⌨ 직접 입력」은 보조) · v004 (2026-11-30 19:37 일지 맨 아래 「🖨 저장·출력」 → 사무실 프린터(HP ePrint)로 A4 1장 · 인쇄 서버 Apps Script 「HACCP 일지 인쇄」(drawbread01), 잠금 열쇠로 확인) · v003 (2026-11-30 17:51 일지별 QR로 바로 열기 check.html?f=daily 등) · v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
    「아이패드·태블릿·휴대폰으로 돌아다니며 현장에서 직접 체크 → 값으로 저장 → 퇴근 때 조조가 K-HACCP에 일괄 반영」
    - 주소: check.html (통합재고관리 index.html을 불러와 잠금 해제 뒤 이 화면만 덮어 보여 줌. 로그인·공유 저장소는 통합재고관리와 같음)
@@ -10,7 +10,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v007', BUILT = '2026-11-30 20:31';
+  const VER = 'v008', BUILT = '2026-11-30 20:39';
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
   const PRINT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec', LS_PR = 'wonryo_hck_print';
   const LS_H = 'wonryo_hyg_v1', LS_C = 'wonryo_hck_v1', LS_ME = 'wonryo_hck_me', LS_PULL = 'wonryo_hck_pull';
@@ -328,10 +328,11 @@
   let D = ymd(new Date()), cur = null, box = null, toastT = 0;
   const pend = {}; /* 온도 입력 중인 값 (기록 누르기 전) */
   const say = m => { const t = sr && sr.getElementById('hck-toast'); if (!t) return; t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); };
-  /* ══════════ 온도 슬라이더 v007 시작 ══════════ (CSS = SLIDER_CSS, 함수 = slKind · slRecent · slLast · sliderClose · sliderOpen)
+  /* ══════════ 온도 슬라이더 v007 시작 (v008 색 바꿈) ══════════ (CSS = SLIDER_CSS, 함수 = slColor · slKind · slRecent · slLast · sliderClose · sliderOpen)
      키오스크 위생점검표도 이 덩어리를 그대로 가져다 쓴다. 바깥에서 빌려 쓰는 것: sr(그림 붙일 곳) E getRec rowsOf outOf saveTemp needMe formView pend box ldb lsOf D
      · 위 가로 막대를 좌우로 끌거나 아무 곳이나 누르면 0.1℃ 단위로 값이 바뀜. 양옆 「−0.1」「+0.1」로 미세 조정(길게 누르면 계속).
-     · 막대 배경: 기준 구간 = 초록, 기준 밖 = 연한 빨강. 「기준 안 ✓」/「기준 밖 ⚠」 글자 라벨 같이 표시.
+     · 막대 배경(v008): 값→색 함수 slColor 하나로 그라데이션. 기준 가운데 차분한 초록 → 기준선에 가까울수록 샌드 → 넘으면 적색. 한쪽 기준(−18℃ 이하)은 기준 쪽 끝이 초록.
+       숫자·배지도 같은 색. 「기준 안 ✓」/「기준 안 · 경계 근접」(기준선 1℃ 안쪽)/「기준 밖 ⚠」 글자 라벨 같이 표시(흑백 인쇄·색약 대비).
      · 막대 범위: 냉장 −5~15℃, 냉동·급냉 −40~0℃, 상온 0~40℃ (그 칸 값·최근 기록이 범위 밖이면 5℃ 단위로 넓힘)
      · 「확인」을 누르기 전에는 칸에 아무것도 넣거나 저장하지 않는다. 손잡이 처음 위치는 화면 안 출발점일 뿐 기록이 아니다.
      · 처음 위치: 그 칸 값 → 그 칸(같은 창고 작업 중/퇴근 시 포함)의 마지막 기록 → 창고 종류별 출발점(냉장 +2.0, 냉동 −18.5, 급냉 −33.5, 상온 +18.0)
@@ -352,28 +353,24 @@
 #hck-wh .whv{text-align:center;margin:6px 0 0}
 #hck-wh .whv .n{font-size:66px;font-weight:900;letter-spacing:-2px;line-height:1.08;color:#0F172A;font-variant-numeric:tabular-nums}
 #hck-wh .whv .n small{font-size:30px;font-weight:800;margin-left:6px;letter-spacing:0}
-#hck-wh .out .whv .n{color:#B91C1C}
 #hck-wh .wrl{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:2px 0 12px;font-size:16px;font-weight:700;color:#374151}
-#hck-wh .wlab{font-size:18px;font-weight:900;padding:5px 16px;border-radius:999px;white-space:nowrap}
-#hck-wh .in .wlab{background:#E3F5E8;color:#0B5A2A;border:1.5px solid #8FD3A3}
-#hck-wh .out .wlab{background:#C62828;color:#fff;border:1.5px solid #C62828}
+#hck-wh .wlab{font-size:18px;font-weight:900;padding:5px 16px;border-radius:999px;white-space:nowrap;border:1.5px solid #CBD5E1;letter-spacing:-.2px}
 #hck-wh .wrl .lg{white-space:nowrap}
-#hck-wh .wrl .lg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-1px;margin-right:4px}
+#hck-wh .wrl .lg i{display:inline-block;width:58px;height:10px;border-radius:5px;vertical-align:1px;margin-right:6px;border:1px solid #B8C0CA;box-sizing:border-box}
 #hck-wh .srow{display:flex;align-items:flex-start;gap:8px}
 #hck-wh .sstep{flex:0 0 auto;width:62px;height:64px;border-radius:16px;border:2px solid #94A3B8;background:#F8FAFC;color:#0F172A;font-size:19px;font-weight:900;padding:0;white-space:nowrap;font-variant-numeric:tabular-nums;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:inherit}
 #hck-wh .sstep.on{background:#E2E8F0;border-color:#0F172A}
 #hck-wh .swrap{flex:1;min-width:0}
-#hck-wh .ssl{position:relative;height:64px;border-radius:18px;background:#FBD5D5;border:2px solid #94A3B8;box-sizing:border-box;overflow:hidden;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:none}
-#hck-wh .ssl:focus{border-color:#2D9CDB}
+#hck-wh .ssl{position:relative;height:64px;border-radius:14px;background:#E5E7EB;border:1px solid #A7B0BA;box-sizing:border-box;overflow:hidden;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:none}
+#hck-wh .ssl:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:13px;box-shadow:inset 0 2px 5px rgba(15,23,42,.22),inset 0 -1px 2px rgba(255,255,255,.35);pointer-events:none;z-index:1}
+#hck-wh .ssl:focus{border-color:#22396F}
 #hck-wh .ssl.drag{cursor:grabbing}
 #hck-wh .srail{position:relative;height:100%;margin:0 25px}
-#hck-wh .sok{position:absolute;top:0;bottom:0;background:#8FD3A3}
-#hck-wh .sknob{position:absolute;top:50%;left:0;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#fff;border:4px solid #0F172A;box-sizing:border-box;box-shadow:0 3px 10px rgba(0,0,0,.4);pointer-events:none}
-#hck-wh .sknob:after{content:'';position:absolute;left:50%;top:8px;bottom:8px;width:4px;margin-left:-2px;border-radius:2px;background:#0F172A}
-#hck-wh .out .sknob{border-color:#C62828}
-#hck-wh .out .sknob:after{background:#C62828}
+#hck-wh .sbd{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.92);box-shadow:0 0 0 1px rgba(15,23,42,.10);z-index:1}
+#hck-wh .sknob{position:absolute;top:50%;left:0;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#fff;border:1px solid #8A94A3;box-sizing:border-box;box-shadow:0 2px 6px rgba(15,23,42,.30),0 0 0 3px rgba(255,255,255,.55);pointer-events:none;z-index:2}
+#hck-wh .sknob:after{content:'';position:absolute;left:50%;top:13px;bottom:13px;width:3px;margin-left:-1.5px;border-radius:2px;background:#475569}
 #hck-wh .ssl.drag .sknob{transform:scale(1.1)}
-#hck-wh .sscale{position:relative;height:36px;margin:0 27px}
+#hck-wh .sscale{position:relative;height:36px;margin:0 26px}
 #hck-wh .stk{position:absolute;top:2px;width:2px;height:6px;margin-left:-1px;background:#A3ADBA}
 #hck-wh .stk.m{height:9px;background:#64748B}
 #hck-wh .stk.b{height:13px;background:#1F2937}
@@ -390,6 +387,24 @@
 @media (max-width:430px){#hck-wh .whp{padding-left:10px;padding-right:10px}#hck-wh .srow{gap:5px}#hck-wh .sstep{width:54px;font-size:17px}#hck-wh .stn{font-size:14px}#hck-wh .stn.e{font-size:15px}}
 @media (max-height:720px){#hck-wh .whv .n{font-size:50px}#hck-wh .whhint{display:none}#hck-wh .whv{margin-top:2px}#hck-wh .wrl{margin-bottom:8px}}
 `;
+  /* v008 값 → 색 (막대 그라데이션·현재 숫자·배지 공용). d = 기준 안 깊이(℃, 기준선까지 거리, 안쪽 +, 밖 −). lo −999 = 아래 기준 없음
+     기준 가운데 차분한 초록 #2E7D4F → 1℃ 남으면 세이지 #8FAA74 → 기준선 샌드 #D6B25E → 1.5℃ 밖 테라코타 #C9774A → 4℃ 밖 적색 #B42318 */
+  const SL_STOP = [[3, [46, 125, 79]], [1, [143, 170, 116]], [0, [214, 178, 94]], [-1.5, [201, 119, 74]], [-4, [180, 35, 24]]];
+  function slColor(r, v) {
+    const hasLo = r.lo > -900, hasHi = r.hi < 900;
+    const d = Math.min(hasLo ? v - r.lo : 1e9, hasHi ? r.hi - v : 1e9);
+    const half = hasLo && hasHi ? (r.hi - r.lo) / 2 : 99;
+    const st = SL_STOP.map((s, i) => [i === 0 ? Math.min(3, Math.max(1.5, half)) : s[0], s[1]]);
+    const mix = (a, b, t) => a.map((x, j) => Math.round(x + (b[j] - x) * t));
+    const hex = a => '#' + a.map(x => ('0' + x.toString(16)).slice(-2)).join('');
+    const lum = a => { const f = x => { x = x / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(a[0]) + 0.7152 * f(a[1]) + 0.0722 * f(a[2]); };
+    let c = st[st.length - 1][1];
+    if (d >= st[0][0]) c = st[0][1];
+    else for (let i = 0; i < st.length - 1; i++) { const A = st[i], B = st[i + 1]; if (d <= A[0] && d >= B[0]) { c = mix(A[1], B[1], (A[0] - d) / (A[0] - B[0])); break; } }
+    /* 글자색: 같은 색을 진하게(색 그대로 어둡게, 흰 바탕 대비 약 7:1). 기준 밖이면 적색 쪽으로 반 섞어 「밖」이 분명하게 */
+    let tx = d < 0 ? mix(c, [180, 35, 24], 0.5) : c, n = 0; while (lum(tx) > 0.09 && n < 30) { tx = tx.map(x => Math.round(x * 0.92)); n++; }
+    return { d: d, z: d < 0 ? 'out' : d <= 1 ? 'near' : 'in', c: hex(c), tx: hex(tx), bg: hex(mix(c, [255, 255, 255], 0.86)), bd: hex(mix(c, [255, 255, 255], 0.35)) };
+  }
   const SL_RANGE = { '냉장': [-5, 15], '냉동': [-40, 0], '급냉': [-40, 0], '상온': [0, 40] };
   function slKind(r) {
     const t = r.t || '';
@@ -433,16 +448,19 @@
     const pct = x => (x - mn) / (mx - mn) * 100;
     const fmt = x => (x < 0 ? '−' : x > 0 ? '+' : '') + Math.abs(x).toFixed(1);
     const fmtN = x => (x < 0 ? '−' : '') + Math.abs(x);
-    /* 초록(기준 구간) 위치: 막대 끝까지 이어지면 둥근 끝 안쪽까지 칠함 */
-    const okL = pct(Math.max(mn, r.lo)), okR = pct(Math.min(mx, r.hi));
-    const okStyle = okR <= okL ? 'display:none' : 'left:' + (okL <= 0 ? '-28px' : okL.toFixed(2) + '%') + ';right:' + (okR >= 100 ? '-28px' : (100 - okR).toFixed(2) + '%');
+    /* v008 막대 배경 = slColor 그라데이션(80칸으로 나눠 부드럽게), 막대 양 끝 둥근 부분은 끝 색으로 이어 칠함. 기준선 = 흰 눈금선 */
+    const gst = []; for (let i = 0; i <= 80; i++) { const x = mn + (mx - mn) * i / 80; gst.push(slColor(r, x).c + ' ' + (i * 1.25).toFixed(2) + '%'); }
+    const railBg = 'background:linear-gradient(90deg,' + gst.join(',') + ')';
+    const sslBg = 'background:linear-gradient(90deg,' + slColor(r, mn).c + ' 50%,' + slColor(r, mx).c + ' 50%)';
+    const bds = [r.lo, r.hi].filter(x => x > mn && x < mx).map(x => '<div class="sbd" style="left:' + pct(x).toFixed(2) + '%"></div>').join('');
+    const lgBg = 'background:linear-gradient(90deg,#2E7D4F,#8FAA74 40%,#D6B25E 60%,#C9774A 78%,#B42318)';
     const el = document.createElement('div'); el.id = 'hck-wh';
     el.innerHTML = '<div class="whbg" data-x="cancel"></div><div class="whp in" role="dialog" aria-label="온도 고르기"><div class="whgrip"></div>' +
       '<div class="wht"><div class="wico" style="background:' + kd.c + '">' + E(kd.nm) + '</div><div class="wtt"><b>' + E((f.id === 'daily' && r.sec ? r.sec.t + ' · ' : '') + r.t) + '</b><span>기준 ' + E(r.std || '') + '</span></div></div>' +
       '<div class="whv"><span class="n"></span></div>' +
-      '<div class="wrl"><span class="wlab"></span><span class="lg"><i style="background:#8FD3A3"></i>기준 ' + E(r.std || '') + '</span><span class="lg"><i style="background:#FBD5D5;border:1px solid #E5A3A3"></i>기준 밖</span></div>' +
+      '<div class="wrl"><span class="wlab"></span><span class="lg"><i style="' + lgBg + '"></i>초록 기준 ' + E(r.std || '') + ' → 적색 기준 밖</span></div>' +
       '<div class="srow"><button class="sstep" data-s="-1" aria-label="0.1도 내리기">−0.1</button><div class="swrap">' +
-      '<div class="ssl" role="slider" tabindex="0" aria-label="온도 막대" aria-valuemin="' + mn + '" aria-valuemax="' + mx + '"><div class="srail"><div class="sok" style="' + okStyle + '"></div><div class="sknob"></div></div></div>' +
+      '<div class="ssl" role="slider" tabindex="0" aria-label="온도 막대" aria-valuemin="' + mn + '" aria-valuemax="' + mx + '" style="' + sslBg + '"><div class="srail" style="' + railBg + '">' + bds + '<div class="sknob"></div></div></div>' +
       '<div class="sscale"></div></div><button class="sstep" data-s="1" aria-label="0.1도 올리기">+0.1</button></div>' +
       (recent.length ? '<div class="wchips"><div class="cl">최근 기록값 (누르면 그 값으로 이동)</div>' + recent.map(x => '<button class="wchip" data-x="chip" data-v="' + x + '">' + fmt(x) + '℃</button>').join('') + '</div>' : '') +
       '<div class="whhint">막대를 좌우로 끌거나 원하는 곳을 누르세요. 「−0.1」「+0.1」로 맞추고, 길게 누르면 계속 움직입니다</div>' +
@@ -470,12 +488,14 @@
       scl.innerHTML = h;
     };
     const paint = () => {
-      const v = S.v, o = outOf(r, v);
-      pnl.className = 'whp ' + (o ? 'out' : 'in');
+      const v = S.v, o = outOf(r, v), cc = slColor(r, v), nr = !o && cc.z === 'near';
+      pnl.className = 'whp ' + (o ? 'out' : nr ? 'in near' : 'in');
       nEl.innerHTML = fmt(v) + '<small>℃</small>';
+      nEl.style.color = cc.tx;
       knob.style.left = pct(v).toFixed(2) + '%';
-      lab.textContent = o ? '기준 밖 ⚠' : '기준 안 ✓';
-      ssl.setAttribute('aria-valuenow', String(v)); ssl.setAttribute('aria-valuetext', fmt(v) + '℃ ' + (o ? '기준 밖' : '기준 안'));
+      lab.textContent = o ? '기준 밖 ⚠' : nr ? '기준 안 · 경계 근접' : '기준 안 ✓';
+      lab.style.background = o ? cc.tx : cc.bg; lab.style.color = o ? '#fff' : cc.tx; lab.style.borderColor = o ? cc.tx : cc.bd;
+      ssl.setAttribute('aria-valuenow', String(v)); ssl.setAttribute('aria-valuetext', fmt(v) + '℃ ' + (o ? '기준 밖' : nr ? '기준 안 경계 근접' : '기준 안'));
     };
     const setV = (x, buzz) => {
       x = clamp(x); if (x === S.v) return; S.v = x; paint();
