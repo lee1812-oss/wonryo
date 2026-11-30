@@ -363,7 +363,7 @@
 #hck-wh .swrap{flex:1;min-width:0}
 #hck-wh .ssl{position:relative;height:64px;border-radius:14px;background:#E5E7EB;border:1px solid #A7B0BA;box-sizing:border-box;overflow:hidden;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:none}
 #hck-wh .ssl:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:13px;box-shadow:inset 0 2px 5px rgba(15,23,42,.22),inset 0 -1px 2px rgba(255,255,255,.35);pointer-events:none;z-index:1}
-#hck-wh .ssl:focus{border-color:#22396F}
+#hck-wh .ssl:focus{border-color:#6B7A90}
 #hck-wh .ssl.drag{cursor:grabbing}
 #hck-wh .srail{position:relative;height:100%;margin:0 25px}
 #hck-wh .sbd{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.92);box-shadow:0 0 0 1px rgba(15,23,42,.10);z-index:1}
@@ -388,13 +388,13 @@
 @media (max-height:720px){#hck-wh .whv .n{font-size:50px}#hck-wh .whhint{display:none}#hck-wh .whv{margin-top:2px}#hck-wh .wrl{margin-bottom:8px}}
 `;
   /* v008 값 → 색 (막대 그라데이션·현재 숫자·배지 공용). d = 기준 안 깊이(℃, 기준선까지 거리, 안쪽 +, 밖 −). lo −999 = 아래 기준 없음
-     기준 가운데 차분한 초록 #2E7D4F → 1℃ 남으면 세이지 #8FAA74 → 기준선 샌드 #D6B25E → 1.5℃ 밖 테라코타 #C9774A → 4℃ 밖 적색 #B42318 */
-  const SL_STOP = [[3, [46, 125, 79]], [1, [143, 170, 116]], [0, [214, 178, 94]], [-1.5, [201, 119, 74]], [-4, [180, 35, 24]]];
+     기준선에서 2℃ 이상 안쪽 = 차분한 초록 #2E7D4F → 1℃ 남으면 세이지 #8FAA74 → 기준선 샌드 #D6B25E → 1.5℃ 밖 테라코타 #C9774A → 4℃ 밖 적색 #B42318 */
+  const SL_STOP = [[2, [46, 125, 79]], [1, [143, 170, 116]], [0, [214, 178, 94]], [-1.5, [201, 119, 74]], [-4, [180, 35, 24]]];
   function slColor(r, v) {
     const hasLo = r.lo > -900, hasHi = r.hi < 900;
     const d = Math.min(hasLo ? v - r.lo : 1e9, hasHi ? r.hi - v : 1e9);
     const half = hasLo && hasHi ? (r.hi - r.lo) / 2 : 99;
-    const st = SL_STOP.map((s, i) => [i === 0 ? Math.min(3, Math.max(1.5, half)) : s[0], s[1]]);
+    const st = SL_STOP.map((s, i) => [i === 0 ? Math.min(2, Math.max(1.5, half)) : s[0], s[1]]);
     const mix = (a, b, t) => a.map((x, j) => Math.round(x + (b[j] - x) * t));
     const hex = a => '#' + a.map(x => ('0' + x.toString(16)).slice(-2)).join('');
     const lum = a => { const f = x => { x = x / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(a[0]) + 0.7152 * f(a[1]) + 0.0722 * f(a[2]); };
