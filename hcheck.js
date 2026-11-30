@@ -1,4 +1,4 @@
-/* ══ HACCP 현장점검 v008 (2026-11-30 20:39 온도 막대 색을 관공서 서식 톤으로: 단색 블록 대신 부드러운 그라데이션(기준 가운데 차분한 초록 #2E7D4F → 경계 샌드 #D6B25E → 기준 밖 절제된 적색 #B42318), 기준선 흰 눈금선, 막대 1px 테두리·안쪽 그림자, 손잡이 흰 바탕·얇은 테두리, 숫자·배지 색을 손잡이 위치 색에 맞춤(값→색 함수 slColor 하나), 기준선 1℃ 안쪽은 「기준 안 · 경계 근접」) · v007 (2026-11-30 20:31 온도 입력을 휠 대신 위 가로 막대 슬라이더로: 두꺼운 막대(64px)·큰 손잡이를 좌우로 끌기/누르기 0.1℃ 단위, 기준 구간 초록·밖 연한 빨강, 양옆 −0.1/+0.1(길게 누르면 계속), 저장 src:'slider') · v006 (2026-11-30 20:15 인쇄본을 K-HACCP 출력 양식 그대로(결재칸·표 칸·체크박스) · 온도 휠 디자인(원통·기준 막대·최근 기록값 칩) · 미흡 사유·특이사항 「🎤 말로 입력」)
+/* ══ HACCP 현장점검 v009 (2026-11-30 21:01 휴대폰·태블릿 화면 맞춤: 문서 옆 넘침 0(뒤 화면 스크롤 막음), 목록 카드 배지 줄바꿈, 일지 줄 칸이 화면 폭 안에서 줄바꿈(입력칸 최소폭 0), 상단 바 좁은 화면 2줄·연도/「업데이트」 줄임, 온도 판 「확인」 아래 고정·낮은 화면 압축·회전 때 눈금 다시 그림, 화면 높이 --vh(innerHeight)·dvh는 지원 때만, 글자 clamp) · v008 (2026-11-30 20:39 온도 막대 색을 관공서 서식 톤으로: 단색 블록 대신 부드러운 그라데이션(기준 가운데 차분한 초록 #2E7D4F → 경계 샌드 #D6B25E → 기준 밖 절제된 적색 #B42318), 기준선 흰 눈금선, 막대 1px 테두리·안쪽 그림자, 손잡이 흰 바탕·얇은 테두리, 숫자·배지 색을 손잡이 위치 색에 맞춤(값→색 함수 slColor 하나), 기준선 1℃ 안쪽은 「기준 안 · 경계 근접」) · v007 (2026-11-30 20:31 온도 입력을 휠 대신 위 가로 막대 슬라이더로: 두꺼운 막대(64px)·큰 손잡이를 좌우로 끌기/누르기 0.1℃ 단위, 기준 구간 초록·밖 연한 빨강, 양옆 −0.1/+0.1(길게 누르면 계속), 저장 src:'slider') · v006 (2026-11-30 20:15 인쇄본을 K-HACCP 출력 양식 그대로(결재칸·표 칸·체크박스) · 온도 휠 디자인(원통·기준 막대·최근 기록값 칩) · 미흡 사유·특이사항 「🎤 말로 입력」)
 /* ══ HACCP 현장점검 v005 (2026-11-30 19:55 온도 칸 휠 입력: 「🎡 돌려서 고르기」 → 아래서 판이 올라와 부호·정수·소수 3개 휠(관성 스크롤·툭 치기·마우스 끌기)로 고르고 「확인」을 눌러야만 저장(src:'wheel'). 「⌨ 직접 입력」은 보조) · v004 (2026-11-30 19:37 일지 맨 아래 「🖨 저장·출력」 → 사무실 프린터(HP ePrint)로 A4 1장 · 인쇄 서버 Apps Script 「HACCP 일지 인쇄」(drawbread01), 잠금 열쇠로 확인) · v003 (2026-11-30 17:51 일지별 QR로 바로 열기 check.html?f=daily 등) · v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
    「아이패드·태블릿·휴대폰으로 돌아다니며 현장에서 직접 체크 → 값으로 저장 → 퇴근 때 조조가 K-HACCP에 일괄 반영」
    - 주소: check.html (통합재고관리 index.html을 불러와 잠금 해제 뒤 이 화면만 덮어 보여 줌. 로그인·공유 저장소는 통합재고관리와 같음)
@@ -10,7 +10,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v008', BUILT = '2026-11-30 20:39';
+  const VER = 'v009', BUILT = '2026-11-30 21:01';
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
   const PRINT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec', LS_PR = 'wonryo_hck_print';
   const LS_H = 'wonryo_hyg_v1', LS_C = 'wonryo_hck_v1', LS_ME = 'wonryo_hck_me', LS_PULL = 'wonryo_hck_pull';
@@ -340,9 +340,9 @@
      · 저장 기록 src = 'slider' (예전 'wheel'·'key' 기록도 그대로 읽힘)
      · 터치·마우스 = pointer events + touch-action:none (pointer events가 없는 옛 브라우저는 touch/mouse로 대신). 갤탭 SM-T583용으로 ?. ?? 문법 안 씀 */
   const SLIDER_CSS = `
-#hck-wh{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111}
+#hck-wh{position:fixed;top:0;left:0;right:0;bottom:0;height:100%;height:calc(var(--vh,1vh)*100);z-index:2147483000;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111}
 #hck-wh .whbg{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,.5)}
-#hck-wh .whp{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:680px;max-height:100%;overflow:auto;background:#fff;border-radius:22px 22px 0 0;padding:10px 18px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;animation:hckUp .18s ease-out;box-shadow:0 -8px 28px rgba(0,0,0,.22)}
+#hck-wh .whp{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:680px;max-height:100%;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#fff;border-radius:22px 22px 0 0;padding:10px 18px 0;box-sizing:border-box;animation:hckUp .18s ease-out;box-shadow:0 -8px 28px rgba(0,0,0,.22)}
 @keyframes hckUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
 #hck-wh .whgrip{width:44px;height:5px;border-radius:3px;background:#D5DAE0;margin:0 auto 10px}
 #hck-wh .wht{display:flex;align-items:center;gap:12px}
@@ -380,12 +380,13 @@
 #hck-wh .wchips .cl{width:100%;text-align:center;font-size:14px;font-weight:700;color:#6B7280}
 #hck-wh .wchip{min-height:54px;padding:0 18px;border-radius:999px;border:1.5px solid #CBD5E1;background:#F8FAFC;font-size:19px;font-weight:800;color:#1F2937;white-space:nowrap;font-variant-numeric:tabular-nums}
 #hck-wh .whhint{text-align:center;font-size:15px;font-weight:700;color:#6B7280;margin:6px 0 0;word-break:keep-all}
-#hck-wh .whb2{margin-top:12px}
+#hck-wh .whb2{position:-webkit-sticky;position:sticky;bottom:0;z-index:3;background:#fff;margin:12px -18px 0;padding:10px 18px 14px;padding-bottom:calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 12px -10px rgba(15,23,42,.35)}
 #hck-wh .whb2 .ok{display:block;width:100%;min-height:62px;border-radius:16px;border:0;background:#14432A;color:#fff;font-size:23px;font-weight:900;white-space:nowrap}
 #hck-wh .whb2 .sub2{display:flex;gap:8px;margin-top:8px}
 #hck-wh .whb2 .sub2 button{flex:1;min-height:54px;border-radius:14px;border:1.5px solid #CBD5E1;background:#fff;color:#374151;font-size:17px;font-weight:800;white-space:nowrap;padding:0 6px}
-@media (max-width:430px){#hck-wh .whp{padding-left:10px;padding-right:10px}#hck-wh .srow{gap:5px}#hck-wh .sstep{width:54px;font-size:17px}#hck-wh .stn{font-size:14px}#hck-wh .stn.e{font-size:15px}}
+@media (max-width:430px){#hck-wh .whp{padding-left:10px;padding-right:10px}#hck-wh .whb2{margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px}#hck-wh .whv .n{font-size:56px}#hck-wh .wrl .lg i{width:40px}#hck-wh .srow{gap:5px}#hck-wh .sstep{width:54px;font-size:17px}#hck-wh .stn{font-size:14px}#hck-wh .stn.e{font-size:15px}}
 @media (max-height:720px){#hck-wh .whv .n{font-size:50px}#hck-wh .whhint{display:none}#hck-wh .whv{margin-top:2px}#hck-wh .wrl{margin-bottom:8px}}
+@media (max-height:600px){#hck-wh .whgrip{margin-bottom:6px}#hck-wh .whv .n{font-size:42px}#hck-wh .whv .n small{font-size:24px}#hck-wh .wchips{margin-top:4px}#hck-wh .wchips .cl{display:none}#hck-wh .wrl{margin:0 0 6px}#hck-wh .whb2{margin-top:8px;padding-top:8px}#hck-wh .whb2 .ok{min-height:56px}#hck-wh .sscale{height:32px}}
 `;
   /* v008 값 → 색 (막대 그라데이션·현재 숫자·배지 공용). d = 기준 안 깊이(℃, 기준선까지 거리, 안쪽 +, 밖 −). lo −999 = 아래 기준 없음
      기준선에서 2℃ 이상 안쪽 = 차분한 초록 #2E7D4F → 1℃ 남으면 세이지 #8FAA74 → 기준선 샌드 #D6B25E → 1.5℃ 밖 테라코타 #C9774A → 4℃ 밖 적색 #B42318 */
@@ -487,6 +488,7 @@
       h += '<div class="stn e" style="left:0%">' + fmtN(mn) + '℃</div><div class="stn e" style="left:100%">' + fmtN(mx) + '℃</div>';
       scl.innerHTML = h;
     };
+    on(window, 'resize', function () { setTimeout(ticks, 80); }); /* v009 화면 회전·크기 바뀜 → 눈금 다시 그림 */
     const paint = () => {
       const v = S.v, o = outOf(r, v), cc = slColor(r, v), nr = !o && cc.z === 'near';
       pnl.className = 'whp ' + (o ? 'out' : nr ? 'in near' : 'in');
@@ -598,13 +600,14 @@
 
   const css = document.createElement('style');
   css.textContent = `
-#hck{position:fixed;inset:0;z-index:2147483000;background:#F1F3F5;color:#111;overflow:auto;-webkit-overflow-scrolling:touch;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:19px;line-height:1.45;word-break:keep-all;overflow-wrap:break-word}
+#hck{position:fixed;top:0;left:0;right:0;bottom:0;height:100%;height:calc(var(--vh,1vh)*100);z-index:2147483000;background:#F1F3F5;color:#111;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:19px;line-height:1.45;word-break:keep-all;overflow-wrap:break-word}
 #hck *{box-sizing:border-box}
+#hck select,#hck input,#hck textarea,#hck img{max-width:100%}
 #hck button,#hck input,#hck select,#hck textarea{font-family:inherit;color:#111}
 #hck button{cursor:pointer}
-#hck .top{position:sticky;top:0;z-index:20;background:#14432A;color:#fff;padding:10px 16px calc(10px);padding-top:max(10px,env(safe-area-inset-top));box-shadow:0 2px 6px rgba(0,0,0,.18)}
+#hck .top{position:-webkit-sticky;position:sticky;top:0;z-index:20;background:#14432A;color:#fff;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));box-shadow:0 2px 6px rgba(0,0,0,.18)}
 #hck .top .row1{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1100px;margin:0 auto}
-#hck .top h1{margin:0;font-size:24px;font-weight:900;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hck .top h1{margin:0;font-size:24px;font-size:clamp(18px,1vw + 14px,24px);font-weight:900;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hck .ver{font-size:15px;font-weight:700;background:#fff;color:#14432A;border-radius:8px;padding:3px 9px;white-space:nowrap}
 #hck .sync{font-size:15px;font-weight:700;padding:3px 9px;border-radius:8px;white-space:nowrap;background:#E3F5E8;color:#0B5A2A}
 #hck .fsb{min-height:50px;padding:0 16px;border-radius:12px;border:2px solid #fff;background:#fff;color:#14432A;font-size:18px;font-weight:900;white-space:nowrap}
@@ -613,11 +616,12 @@
 #hck .back{min-height:50px;padding:0 16px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:19px;font-weight:800;white-space:nowrap}
 #hck .wrap{max-width:1100px;margin:0 auto;padding:14px 14px 120px}
 #hck .datebar{display:flex;align-items:center;gap:8px;margin:4px 0 14px;flex-wrap:wrap}
-#hck .datebar .d{font-size:26px;font-weight:900;flex:1 1 auto}
+#hck .datebar .d{font-size:26px;font-size:clamp(21px,1.2vw + 16px,26px);font-weight:900;flex:1 1 auto;min-width:0}
 #hck .datebar button,#hck .datebar select{min-height:54px;padding:0 16px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;font-size:19px;font-weight:800}
 #hck .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
 #hck .num{text-align:left;background:#fff;border:2px solid #D5DAE0;border-radius:16px;padding:12px 14px}
-#hck .num b{display:block;font-size:40px;font-weight:900;line-height:1.1}
+#hck .num{min-width:0}
+#hck .num b{display:block;font-size:40px;font-size:clamp(30px,2.5vw + 22px,40px);font-weight:900;line-height:1.1}
 #hck .num span{font-size:17px;font-weight:700;color:#333}
 #hck .num.ok b{color:#0B6B2E}#hck .num.bad b{color:#C62828}
 #hck h2{font-size:21px;font-weight:900;margin:22px 0 10px;color:#14432A}
@@ -626,8 +630,10 @@
 #hck .card:active{transform:translateY(1px)}
 #hck .card .ct{font-size:22px;font-weight:900;line-height:1.3}
 #hck .card .cs{font-size:16px;font-weight:600;color:#333;margin-top:2px}
-#hck .card .cm{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:10px}
-#hck .card .ap{font-size:15px;font-weight:700;color:#444;white-space:nowrap}
+#hck .card{min-width:0;max-width:100%}
+#hck .card .cm{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:10px}
+#hck .card .ap{font-size:15px;font-weight:700;color:#444}
+#hck .card .bd{white-space:normal;max-width:100%;margin-left:auto;text-align:center}
 #hck .bd{font-size:17px;font-weight:900;padding:5px 11px;border-radius:10px;border:2px solid;white-space:nowrap}
 #hck .bd.ok{color:#0B6B2E;border-color:#0B6B2E;background:#E3F5E8}
 #hck .bd.warn{color:#8A4300;border-color:#D97706;background:#FFF1DC}
@@ -641,27 +647,28 @@
 #hck .big{width:100%;min-height:64px;border-radius:14px;border:0;background:#14432A;color:#fff;font-size:22px;font-weight:900}
 #hck .big.sub{background:#fff;color:#14432A;border:3px solid #14432A}
 #hck .fhead{background:#fff;border:2px solid #D5DAE0;border-radius:16px;padding:12px 16px;margin-bottom:12px}
-#hck .fhead .ft{font-size:25px;font-weight:900}
+#hck .fhead .ft{font-size:25px;font-size:clamp(21px,1.2vw + 16px,25px);font-weight:900}
 #hck .fhead .fs{font-size:17px;font-weight:600;color:#333}
 #hck .fhead .meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
-#hck .fhead select{min-height:54px;border-radius:12px;border:2px solid #9AA4AE;font-size:19px;font-weight:800;padding:0 10px;background:#fff}
+#hck .fhead select{max-width:100%;min-height:54px;border-radius:12px;border:2px solid #9AA4AE;font-size:19px;font-weight:800;padding:0 10px;background:#fff}
 #hck .prog{font-size:18px;font-weight:800}
 #hck .sec{background:#fff;border:2px solid #D5DAE0;border-radius:16px;margin:14px 0;overflow:hidden}
 #hck .sech{display:flex;align-items:center;gap:10px;background:#E7EFE9;padding:10px 14px;flex-wrap:wrap}
 #hck .sech b{font-size:21px;font-weight:900;flex:1 1 auto;color:#14432A}
 #hck .sech .all{min-height:54px;padding:0 16px;border-radius:12px;border:3px solid #0B6B2E;background:#fff;color:#0B6B2E;font-size:19px;font-weight:900;white-space:nowrap}
 #hck .secn{padding:8px 14px 0;font-size:16px;font-weight:600;color:#333}
-#hck .r{display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:center;padding:12px 14px;border-top:1px solid #E3E6EA}
+#hck .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center;padding:12px 14px;border-top:1px solid #E3E6EA}
 #hck .r:first-of-type{border-top:0}
+#hck .r>*{min-width:0;max-width:100%}
 #hck .q{font-size:19px;font-weight:600}
 #hck .q small{display:block;font-size:16px;font-weight:600;color:#3D4650;margin-top:2px}
 #hck .q .g{display:inline-block;font-size:14px;font-weight:800;color:#14432A;background:#E7EFE9;border-radius:6px;padding:1px 7px;margin-right:6px;vertical-align:2px}
-#hck .ch{display:flex;gap:8px}
+#hck .ch{display:flex;flex-wrap:wrap;gap:8px}
 #hck .ch button{min-width:108px;min-height:58px;padding:0 12px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;font-size:20px;font-weight:800;white-space:nowrap}
 #hck .ch button.y.on{background:#0B6B2E;border-color:#0B6B2E;color:#fff}
 #hck .ch button.n.on{background:#C62828;border-color:#C62828;color:#fff}
 #hck .why{grid-column:1/-1;display:flex;gap:8px;align-items:center}
-#hck .why input{flex:1;min-height:54px;border-radius:12px;border:2px solid #C62828;padding:0 12px;font-size:19px;background:#FFF7F7}
+#hck .why input{flex:1 1 0;min-width:0;width:100%;min-height:54px;border-radius:12px;border:2px solid #C62828;padding:0 12px;font-size:19px;background:#FFF7F7}
 #hck .tin{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 #hck .tin .sg{min-width:58px;min-height:58px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;font-size:26px;font-weight:900}
 #hck .tin .sg.on{background:#1E3A6E;color:#fff;border-color:#1E3A6E}
@@ -683,13 +690,14 @@
 #hck .txt .now{min-height:54px;padding:0 12px;margin-left:6px;border-radius:12px;border:2px solid #1E5BB8;background:#fff;color:#1E5BB8;font-size:17px;font-weight:900}
 #hck .info{padding:12px 14px;border-top:1px solid #E3E6EA;font-size:17px;font-weight:600;color:#3D4650;background:#FAFAFB}
 #hck .person{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#hck .person select{min-height:54px;border-radius:12px;border:2px solid #14432A;font-size:20px;font-weight:900;padding:0 10px;background:#fff}
+#hck .person{min-width:0;max-width:100%}
+#hck .person select{max-width:100%;min-height:54px;border-radius:12px;border:2px solid #14432A;font-size:20px;font-weight:900;padding:0 10px;background:#fff}
 #hck .person .off{min-height:54px;padding:0 14px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;font-size:17px;font-weight:800}
 #hck .person .off.on{background:#555;color:#fff;border-color:#555}
 #hck .notes{background:#fff;border:2px solid #D5DAE0;border-radius:16px;padding:12px 14px;margin:14px 0}
 #hck .notes label{display:block;font-size:18px;font-weight:900;margin:8px 0 4px}
 #hck .notes textarea{width:100%;min-height:64px;border-radius:12px;border:2px solid #9AA4AE;padding:10px;font-size:19px;font-weight:600;resize:vertical}
-#hck .fin{position:sticky;bottom:0;background:linear-gradient(rgba(241,243,245,0),#F1F3F5 30%);padding:18px 0 max(12px,env(safe-area-inset-bottom));display:flex;gap:10px}
+#hck .fin{position:-webkit-sticky;position:sticky;bottom:0;background:linear-gradient(rgba(241,243,245,0),#F1F3F5 30%);padding:18px 0 12px;padding:18px 0 max(12px,env(safe-area-inset-bottom));display:flex;gap:10px}
 #hck .fin .big{flex:1}
 #hck .prbox{margin:18px 0 6px}
 #hck .prbox .big.pr{display:block;width:100%;min-height:62px;background:#1E4E8C;color:#fff;font-size:21px}
@@ -702,9 +710,9 @@
 #hck .tin.tkb{grid-column:1/-1}
 #hck .tdone button.v{font:inherit;font-size:24px;font-weight:900;color:inherit;background:#fff;border:2px solid currentColor;border-radius:10px;padding:2px 10px;min-height:44px;margin-right:4px}
 #hck .vbar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-#hck .vbar .mic{flex:1 1 230px;min-height:58px;border-radius:12px;border:2px solid #1E4E8C;background:#fff;color:#1E4E8C;font-size:20px;font-weight:900;white-space:nowrap;padding:0 12px}
+#hck .vbar .mic{flex:1 1 230px;max-width:100%;min-height:58px;border-radius:12px;border:2px solid #1E4E8C;background:#fff;color:#1E4E8C;font-size:20px;font-weight:900;white-space:nowrap;padding:0 12px}
 #hck .vbar .mic.on{background:#C62828;border-color:#C62828;color:#fff}
-#hck .vbar .phr{min-height:54px;padding:0 14px;border-radius:27px;border:2px solid #9AA4AE;background:#fff;color:#222;font-size:17px;font-weight:800;white-space:nowrap}
+#hck .vbar .phr{max-width:100%;min-height:54px;padding:0 14px;border-radius:27px;border:2px solid #9AA4AE;background:#fff;color:#222;font-size:17px;font-weight:800;white-space:nowrap}
 #hck .vbar .vhint{flex-basis:100%;font-size:17px;font-weight:800;color:#7A3A00;word-break:keep-all}
 #hck .vbar .vhint:empty{display:none}
 #hck .vnew{border-color:#1E4E8C!important;background:#F2F7FF!important}
@@ -724,12 +732,38 @@ ${SLIDER_CSS}
  #hck .top{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:6px}
  #hck .back{min-height:46px;font-size:17px;padding:0 12px}
  #hck .txt input,#hck .txt select{width:100%;max-width:none}
-}`;
+ #hck .txt{display:flex;gap:6px}
+ #hck .txt input,#hck .txt select{flex:1 1 0;min-width:0}
+ #hck .txt .now{margin-left:0;flex:0 0 auto}
+ #hck .cards{grid-template-columns:minmax(0,1fr)}
+ #hck .top .row1{gap:6px 8px}
+ #hck .top .back{order:1}
+ #hck .top .back+h1{visibility:hidden}
+ #hck .top h1{order:2;flex:1 1 0}
+ #hck .fsb{order:3;min-height:46px;font-size:16px;padding:0 10px}
+ #hck .ver{order:4}
+ #hck .sync{order:5}
+ #hck .wrap{padding-left:10px;padding-right:10px}
+ #hck .r{padding-left:12px;padding-right:12px}
+ #hck .ch button{min-height:56px}
+ #hck .vbar .phr{white-space:normal}
+}
+@media (max-width:440px){
+ #hck .ver .vx,#hck .ver .vy{display:none}
+ #hck .top{padding-left:10px;padding-right:10px}
+ #hck .nums{gap:6px}
+ #hck .num{padding:10px 8px}
+ #hck .num span{font-size:16px}
+ #hck .datebar button,#hck .datebar select{padding:0 10px}
+ #hck .sech{padding:10px}
+}
+@media (max-width:1100px){#hck .ver .vx,#hck .ver .vy{display:none}}
+@supports (height:100dvh){#hck,#hck-wh{height:100dvh}}`;
   let sr = null;
 
   function topBar(inForm) {
     return '<div class="top"><div class="row1">' + (inForm ? '<button class="back" data-a="home">◀ 목록</button>' : '') +
-      '<h1>🧾 HACCP 현장점검</h1><span class="ver">' + VER + ' · ' + BUILT + ' 업데이트</span><span class="sync" id="hck-sync">확인 중</span>' + fsBtn() + '</div></div>';
+      '<h1>🧾 HACCP 현장점검</h1><span class="ver">' + VER + ' · <span class="vy">' + BUILT.slice(0, 5) + '</span>' + BUILT.slice(5) + '<span class="vx"> 업데이트</span></span><span class="sync" id="hck-sync">확인 중</span>' + fsBtn() + '</div></div>';
   }
   /* v002 전체 화면: 「앱 설치」가 안 되는 오래된 태블릿(갤탭 SM-T583)은 바로가기로 열어 주소창이 보임 → 버튼 한 번으로 주소창·알림줄 숨김.
      한 번 켜 두면(기억) 다음에 열었을 때 화면 아무 곳이나 처음 누를 때 다시 전체 화면이 됨(브라우저 규칙상 자동은 불가, 누름이 필요). */
@@ -1133,9 +1167,24 @@ ${SLIDER_CSS}
     say('조조에게 반영 요청을 보냈습니다'); home();
   }
 
+  /* v009 화면 맞춤: 갤탭 SM-T583(안드로이드 8, 오래된 크롬)은 100vh·dvh가 주소창 높이를 못 맞출 수 있음
+     → window.innerHeight를 CSS 변수 --vh에 넣고, 크기 바뀜·화면 회전 때 다시 계산. dvh는 지원할 때만(@supports).
+     뒤에 깔린 통합 재고관리 화면이 휴대폰 폭보다 넓어 문서 전체가 옆으로 밀리던 것 → 이 앱이 떠 있는 동안 문서 스크롤을 막음. */
+  function fitVh() { try { document.documentElement.style.setProperty('--vh', (window.innerHeight * 0.01) + 'px'); } catch (e) {} }
+  function fitInit() {
+    fitVh();
+    try {
+      document.documentElement.classList.add('hck-on');
+      if (!document.getElementById('hck-doc-css')) { const ds = document.createElement('style'); ds.id = 'hck-doc-css'; ds.textContent = 'html.hck-on,html.hck-on body{overflow:hidden!important;max-width:100%!important;overscroll-behavior:none}'; (document.head || document.documentElement).appendChild(ds); }
+    } catch (e) {}
+    let tm = 0; const re = function () { fitVh(); clearTimeout(tm); tm = setTimeout(fitVh, 350); };
+    window.addEventListener('resize', re); window.addEventListener('orientationchange', function () { fitVh(); setTimeout(fitVh, 300); setTimeout(fitVh, 800); });
+    document.addEventListener('fullscreenchange', re); document.addEventListener('webkitfullscreenchange', re);
+  }
   function open() {
     if (box) return;
     const host = document.createElement('div'); host.id = 'hck-host'; document.body.appendChild(host);
+    fitInit(); /* v009 화면 높이(--vh)·뒤 화면 넘침 막기 */
     sr = host.attachShadow({ mode: 'open' }); sr.appendChild(css); /* 통합재고관리 화면의 글자·칸 모양이 섞이지 않게 따로 그림 */
     box = document.createElement('div'); box.id = 'hck'; sr.appendChild(box);
     const t = document.createElement('div'); t.id = 'hck-toast'; sr.appendChild(t);
