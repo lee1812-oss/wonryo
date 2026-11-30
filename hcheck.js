@@ -1,4 +1,4 @@
-/* ══ HACCP 현장점검 v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
+/* ══ HACCP 현장점검 v003 (2026-11-30 17:51 일지별 QR로 바로 열기 check.html?f=daily 등) · v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
    「아이패드·태블릿·휴대폰으로 돌아다니며 현장에서 직접 체크 → 값으로 저장 → 퇴근 때 조조가 K-HACCP에 일괄 반영」
    - 주소: check.html (통합재고관리 index.html을 불러와 잠금 해제 뒤 이 화면만 덮어 보여 줌. 로그인·공유 저장소는 통합재고관리와 같음)
    - 일일일지(일반위생관리 및 공정점검표)는 생산실 키오스크 field_hygiene.js와 같은 기록(code 'hyg~날짜')을 같이 쓴다.
@@ -9,7 +9,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v002', BUILT = '2026-11-30 17:45';
+  const VER = 'v003', BUILT = '2026-11-30 17:51';
   const LS_H = 'wonryo_hyg_v1', LS_C = 'wonryo_hck_v1', LS_ME = 'wonryo_hck_me', LS_PULL = 'wonryo_hck_pull';
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
   const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -662,7 +662,13 @@
     box.addEventListener('input', onInput);
     box.addEventListener('focusout', ev => { const tg = ev.target; if (tg && tg.dataset && /^(note|txt|memo)$/.test(tg.dataset.in || '')) onInput({ target: tg, type: 'change' }); });
     try { document.title = 'HACCP 현장점검'; } catch (e) {}
-    home();
+    /* v003 일지 QR: 코팅한 일지에 붙인 QR(check.html?f=일지)로 열면 그 일지를 바로 보여 주고, 점검자를 먼저 고르게 표시 */
+    let qf = ''; try { qf = new URLSearchParams(location.search).get('f') || ''; } catch (e) {}
+    const qform = qf && FORMS.find(x => x.id === qf);
+    if (qform) {
+      cur = qform; formView(); box.scrollTop = 0;
+      if (!me()) setTimeout(() => { const s = box.querySelector('select[data-a="me"]'); if (s) { s.style.outline = '4px solid #C62828'; s.style.outlineOffset = '2px'; } say('먼저 「점검자」에서 이름을 골라 주세요'); }, 300);
+    } else home();
     pull();
     setInterval(() => { if (!document.hidden) pull(); }, 60000);
     setInterval(paintSync, 5000);
