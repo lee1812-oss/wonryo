@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14432A">
+<title>HACCP 현장점검</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon_192.png">
+<link rel="apple-touch-icon" href="icon_apple.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HACCP 점검">
+<style>
+html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}
+#app-top{position:fixed;top:0;left:0;right:0;z-index:10;background:#14432A;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top))}
+#app-top b{font-size:19px;white-space:nowrap}
+#app-top span{font-size:14px;font-weight:700;opacity:.92;white-space:nowrap}
+#app-ld{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;padding:80px 20px 20px;text-align:center;font-size:19px;line-height:1.7;word-break:keep-all;color:#1F2A24}
+#app-ld b{display:block;font-size:26px;margin-bottom:6px;color:#14432A}
+#app-ld button,.hl-go{margin-top:16px;min-height:56px;padding:8px 24px;font-size:19px;font-weight:800;border-radius:14px;border:0;background:#14432A;color:#fff;font-family:inherit;cursor:pointer}
+#app-login{z-index:20;position:fixed;top:0;left:0;right:0;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:76px 16px 24px;display:flex;align-items:flex-start;justify-content:center}
+.hl-card{width:100%;max-width:440px;margin:auto 0;background:#fff;border:1px solid #CFD8D2;border-radius:16px;padding:24px 22px;box-shadow:0 10px 30px rgba(20,67,42,.12)}
+.hl-card h1{margin:0 0 6px;font-size:24px;color:#14432A;word-break:keep-all}
+.hl-card p{margin:0 0 6px;font-size:17px;line-height:1.6;color:#2B3A31;word-break:keep-all}
+.hl-card label{display:block;font-size:17px;font-weight:800;margin-top:16px;color:#1F2A24}
+.hl-card input[type=text],.hl-card input[type=password]{width:100%;font-size:19px;min-height:54px;padding:10px 14px;border:2px solid #B9C7BE;border-radius:10px;margin-top:6px;font-family:inherit;color:#111;background:#fff}
+.hl-card input:focus{outline:none;border-color:#14432A}
+.hl-opt{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+.hl-opt label{display:flex;align-items:center;gap:8px;margin:0;font-size:17px;font-weight:700;color:#2B3A31}
+.hl-opt input{width:24px;height:24px;accent-color:#14432A}
+.hl-go{width:100%;margin-top:18px}
+.hl-go[disabled]{opacity:.6}
+.hl-err{display:none;margin-top:14px;padding:10px 12px;border-radius:10px;background:#FDECEC;color:#9B1C1C;font-size:17px;font-weight:700;line-height:1.5}
+.hl-note{margin-top:14px;font-size:16px;color:#44524A;line-height:1.6;word-break:keep-all}
+</style>
+</head>
+<body>
+<div id="app-top"><b>🧾 HACCP 현장점검</b><span id="app-ver">v010 · 2026-11-30 21:12</span></div>
+<div id="app-ld"><div><b>🧾 HACCP 현장점검</b>불러오는 중입니다…</div></div>
+<script>
+/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v010 · 2026-11-30 21:12 ══
+   - 2026-11-30 이혜영 님 요청: 「생산실 앱과 일부 연동돼 있어서 열 때 생산일지가 잠깐 보였다가 넘어간다 → 완전히 분리해서 별도 앱으로」
+   - 예전(check.html v001~v009): 통합재고관리 index.html(약 2MB) 전체를 불러와 잠금을 푼 뒤 hcheck.js 화면을 덮어 씌움 → 뒤 화면이 잠깐 보였음.
+   - 지금: 통합재고관리를 전혀 불러오지 않음. 로그인(아이디·비밀번호 → 공유 저장소 열쇠)과 공유 저장소 보내기·받기에
+     필요한 최소 코드만 이 파일에 복사해 둠(index.html v050 잠금 문지기·shareApi·nbQueue·sharePush와 같은 규칙).
+   - 같은 주소(lee1812-oss.github.io)라 기기에 저장된 점검자·점검 기록·로그인 아이디가 그대로 이어짐.
+   - 데이터는 그대로: 같은 공유 저장소, 같은 저장 키(hyg~날짜 / hck~날짜~양식 / hckreq~). 비밀번호·열쇠는 이 파일에 없음.
+   - 열쇠는 비밀번호에서 만들어 이 기기에만 보관(창마다 sessionStorage, 「비밀번호 저장」이면 localStorage). */
+window.HCHECK_APP = true;
+(function () {
+  'use strict';
+  var APP_VER = 'v010', APP_BUILT = '2026-11-30 21:12';
+  var ITER = 210000, SHARE_SALT = 'wonryo-share-v1', ACCT_ITER = 600000, LOGIN_ID = '빵을그리다';
+  var TE = new TextEncoder(), TD = new TextDecoder();
+  /* 기기 저장 키 — 통합재고관리와 같이 쓰는 것(읽기 위주)과 이 앱 것 */
+  var MAIN_LSK = 'wonryo_lock_v1', MAIN_SSK = 'wonryo_sess_v1', MAIN_IDK = 'wonryo_login_id', MAIN_STORE = 'wonryo_subulbu_v1';
+  var WHO = 'wonryo_who', LOGQ = 'wonryo_loginq_v1', ACK = 'wonryo_accts_v1', DEVK = 'wr_devid_v278';
+  var SSK = 'wonryo_hck_sess', LSK = 'wonryo_hck_rem', IDK = 'wonryo_hck_id', PREF = 'wonryo_hck_login_pref';
+  var OUTK = 'wonryo_hck_outbox_v1', MIGK = 'wonryo_hck_mig_v010', URLK = 'wonryo_hck_shareurl';
+  var DEFAULT_SHARE_URL = 'https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
+  var OLD_SHARE_URLS = ['https://script.google.com/macros/s/AKfycbxM0LELDMSjzNn34ohd7twyfKRV6WqVA3ikvkKUaMjuPnjG-kmfVhpxKfnNiuhfqwXUKA/exec'];
+  var RELAY_DEFAULT = 'https://script.google.com/macros/s/AKfycbwc4iYf-iUXLIkw_9mENM2nRyX5BNdz4TveLP5cKE-5CXd2hiTQ34kDxSanQFJk9O8S3g/exec';
+  var ST = { share: '', who: '' };
+
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  function jget(s) { try { return JSON.parse(s || 'null'); } catch (e) { return null; } }
+  function normId(v) { return String(v == null ? '' : v).replace(/\s/g, '').slice(0, 30); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function b64d(str) { var s = atob(str), b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+  function validUrl(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(String(u || '').trim()); }
+  function shareUrl() { var u = lsGet(URLK); return validUrl(u) && OLD_SHARE_URLS.indexOf(u) < 0 ? u : DEFAULT_SHARE_URL; }
+
+  /* ── 열쇠 만들기 (통합재고관리 v050 잠금 문지기와 같은 규칙) ── */
+  function derive(pw, salt, iter) {
+    return crypto.subtle.importKey('raw', TE.encode(pw), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    });
+  }
+  function deriveShare(pw) {
+    return crypto.subtle.importKey('raw', TE.encode(pw), 'PBKDF2', false, ['deriveBits']).then(function (base) {
+      return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: TE.encode(SHARE_SALT), iterations: ITER, hash: 'SHA-256' }, base, 256);
+    }).then(function (bits) { var b = new Uint8Array(bits), s = ''; for (var i = 0; i < b.length; i++) s += ('0' + b[i].toString(16)).slice(-2); return s; });
+  }
+  function openAcct(a, userPw) {
+    return derive(userPw, b64d(a.s), a.i || ACCT_ITER).then(function (k) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(a.iv) }, k, b64d(a.ct));
+    }).then(function (pt) { return TD.decode(pt); });
+  }
+  /* 계정(사람마다 아이디) — 중계에 보관된 값. 받으면 이 기기에도 보관(통합재고관리와 같은 칸) */
+  function relayUrl() { var u = lsGet('wonryo_relay_url'); return u || RELAY_DEFAULT; }
+  function acctCache() { return jget(lsGet(ACK)) || {}; }
+  function fetchAcct(id) {
+    var ac = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, 7000);
+    return fetch(relayUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'acct', id: id }), signal: ac ? ac.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { clearTimeout(tm); if (!j || !j.ok || !('acct' in j)) return undefined; var c = acctCache(); if (j.acct) c[id] = j.acct; else delete c[id]; lsSet(ACK, JSON.stringify(c)); return j.acct || null; })
+      .catch(function () { clearTimeout(tm); return undefined; });
+  }
+  function getAcct(id) { return fetchAcct(id).then(function (a) { return a === undefined ? (acctCache()[id] || null) : a; }); }
+
+  /* ── 공유 저장소 (통합재고관리 shareApi·nbQueue·sharePush와 같은 형식) ── */
+  function post(url, key, payload, ms) {
+    var body = { key: key }; for (var k in payload) body[k] = payload[k];
+    var ac = window.AbortController ? new AbortController() : null, tm = ms ? setTimeout(function () { if (ac) ac.abort(); }, ms) : 0;
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined })
+      .then(function (r) { return r.json(); }).then(function (j) { clearTimeout(tm); return j; }, function (e) { clearTimeout(tm); throw e; });
+  }
+  /* 열쇠 확인: 맞으면 true, 틀리면 false, 인터넷이 안 되면 null */
+  function checkKey(key) {
+    return post(shareUrl(), key, { action: 'ping' }, 15000).then(function (j) { return !!(j && j.ok); }, function () { return null; });
+  }
+  window.shareOn = function () { return validUrl(shareUrl()); };
+  window.shareApi = function (payload) {
+    var k = ST.share || '';
+    if (!k) return Promise.reject(new Error('로그인이 필요합니다'));
+    return post(shareUrl(), k, payload || {}, 60000).then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || '요청 실패'); return j; });
+  };
+  function devId() {
+    var own = lsGet(DEVK);
+    if (!own) { own = (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? '휴대폰' : 'PC') + '-' + Math.random().toString(36).slice(2, 6); lsSet(DEVK, own); }
+    return own;
+  }
+  function rowKey(r) { return r.week + '|' + r.code + '|' + r.kind; }
+  function outbox() { var o = jget(lsGet(OUTK)); return o && Array.isArray(o) ? o : []; }
+  function outboxSet(o) { lsSet(OUTK, JSON.stringify(o)); }
+  var pushT = 0, busy = false, batchN = 40, fails = 0;
+  function pushSoon() { clearTimeout(pushT); pushT = setTimeout(push, 1200); }
+  window.nbQueue = function (row) {
+    if (!row) return;
+    var k = rowKey(row), o = outbox().filter(function (r) { return rowKey(r) !== k; });
+    o.push(row); outboxSet(o); pushSoon();
+  };
+  function push() {
+    if (busy || !ST.share) return;
+    var o = outbox(); if (!o.length) return;
+    busy = true;
+    var n = Math.max(1, Math.min(200, batchN)), batch = o.slice(0, n);
+    var who = ''; try { who = localStorage.getItem('wonryo_hck_me') || ST.who || ''; } catch (e) {}
+    window.shareApi({ rows: batch, user: who, device: devId() }).then(function () {
+      var sent = {}; batch.forEach(function (b) { sent[b.ts + '|' + rowKey(b)] = 1; });
+      outboxSet(outbox().filter(function (b) { return !sent[b.ts + '|' + rowKey(b)]; }));
+      fails = 0; batchN = Math.min(200, n * 2); busy = false;
+      if (outbox().length) pushSoon();
+    }, function () {
+      fails++; batchN = Math.max(1, Math.floor(n / 2)); busy = false;
+      if (navigator.onLine !== false && fails < 8) setTimeout(push, 4000);
+    });
+  }
+  setInterval(function () { if (!document.hidden && outbox().length) push(); }, 30000);
+  window.addEventListener('online', function () { fails = 0; push(); });
+
+  /* 처음 한 번: 예전 check.html(통합재고관리 안)에서 못 보내고 남은 점검 줄을 이 앱 대기열로 복사 (원래 자료는 건드리지 않음) */
+  function migrate() {
+    if (lsGet(MIGK)) return;
+    try {
+      var S = jget(lsGet(MAIN_STORE));
+      if (S && S.settings && validUrl(S.settings.shareUrl) && OLD_SHARE_URLS.indexOf(String(S.settings.shareUrl).trim()) < 0) lsSet(URLK, String(S.settings.shareUrl).trim());
+      var old = (S && S.share && Array.isArray(S.share.outbox) ? S.share.outbox : []).filter(function (r) { return r && r.kind === 'plog' && /^(hyg~|hck~|hckreq~)/.test(String(r.code || '')); });
+      if (old.length) {
+        var o = outbox(), have = {}; o.forEach(function (r) { have[r.ts + '|' + rowKey(r)] = 1; });
+        old.forEach(function (r) { if (!have[r.ts + '|' + rowKey(r)]) o.push(r); });
+        outboxSet(o);
+      }
+    } catch (e) {}
+    lsSet(MIGK, new Date().toISOString());
+  }
+
+  /* hcheck.js·조조 도구가 쓰는 창구 (예전 통합재고관리 WLOCK과 같은 이름) */
+  window.WLOCK = {
+    isOn: function () { return !!ST.share; },
+    shareKey: function () { return ST.share || ''; },
+    who: function () { return ST.who || ssGet(WHO) || ''; },
+    logout: function () { try { sessionStorage.removeItem(SSK); } catch (e) {} lsDel(LSK); location.reload(); }
+  };
+  window.HCORE = { ver: APP_VER, built: APP_BUILT, outbox: outbox, push: push };
+
+  /* ── 화면 ── */
+  var ld = document.getElementById('app-ld');
+  function loadApp() {
+    migrate();
+    if (window.__hck) { var hh = document.getElementById('hck-host'); if (hh) hh.style.display = ''; if (ld) ld.style.display = 'none'; push(); return; }
+    var s = document.createElement('script');
+    s.src = 'hcheck.js?v=' + APP_VER;
+    s.onload = function () { setTimeout(function () { if (ld) ld.style.display = 'none'; }, 400); push(); };
+    s.onerror = function () { ld.innerHTML = '<div><b>🧾 HACCP 현장점검</b>인터넷 연결을 확인한 뒤 다시 열어 주세요.<br><button onclick="location.reload()">다시 열기</button></div>'; };
+    document.body.appendChild(s);
+  }
+  function enter(key, who, how, remember) {
+    ST.share = key; ST.who = who || '';
+    ssSet(SSK, JSON.stringify({ sh: key, id: who || '' }));
+    if (who) ssSet(WHO, who);
+    if (remember === true) lsSet(LSK, JSON.stringify({ sh: key, id: who || '' }));
+    else if (remember === false) lsDel(LSK);
+    if (how) { /* 접속 이력: 통합재고관리와 같은 줄에 쌓아 두면 그 앱이 열릴 때 관리자 화면으로 보냄 */
+      var q = jget(lsGet(LOGQ)) || []; q.push({ t: new Date().toISOString(), id: who || '', ua: 'HACCP 점검 · ' + (/Mobi|iPhone/i.test(navigator.userAgent) ? '휴대폰' : /Android|iPad|Tablet/i.test(navigator.userAgent) ? '태블릿' : 'PC'), how: 'hck-' + how });
+      while (q.length > 50) q.shift(); lsSet(LOGQ, JSON.stringify(q));
+    }
+    loadApp();
+  }
+  /* 저장된 열쇠로 바로 들어간 경우: 뒤에서 한 번 확인 — 비밀번호가 바뀌었거나 계정이 지워졌으면 로그인 화면 */
+  function verifyLater(key, who, src) {
+    setTimeout(function () {
+      checkKey(key).then(function (ok) {
+        if (ok === false) { badStored(src, '저장된 비밀번호가 바뀌었습니다. 다시 로그인해 주세요.'); return; }
+        if (ok && who && who !== LOGIN_ID) fetchAcct(who).then(function (a) { if (a === null) badStored(src, '등록되지 않은 아이디입니다. 관리자에게 문의해 주세요.'); });
+      });
+    }, 1500);
+  }
+  function badStored(src, msg) {
+    try { sessionStorage.removeItem(SSK); } catch (e) {}
+    if (src === 'rem') lsDel(LSK);
+    ST.share = '';
+    var h = document.getElementById('hck-host'); if (h) h.style.display = 'none';
+    showLogin(msg);
+  }
+  function showLogin(msg) {
+    if (ld) ld.style.display = 'none';
+    var pref = jget(lsGet(PREF)) || {};
+    var savedId = lsGet(IDK) || lsGet(MAIN_IDK) || '';
+    var box = document.getElementById('app-login');
+    if (!box) { box = document.createElement('div'); box.id = 'app-login'; document.body.appendChild(box); }
+    box.style.display = '';
+    box.innerHTML = '<div class="hl-card"><h1>🔒 로그인</h1>' +
+      '<p>통합재고관리와 <b>같은 아이디·비밀번호</b>로 들어갑니다.</p>' +
+      '<label>아이디<input type="text" class="hl-id" autocomplete="username" autocapitalize="off" value="' + esc(savedId) + '" placeholder="아이디"></label>' +
+      '<label>비밀번호<input type="password" class="hl-pw" autocomplete="current-password" placeholder="비밀번호"></label>' +
+      '<div class="hl-opt"><label><input type="checkbox" class="hl-sid"' + (pref.noId ? '' : ' checked') + '>아이디 저장</label>' +
+      '<label><input type="checkbox" class="hl-rem"' + (pref.noPw ? '' : ' checked') + '>비밀번호 저장</label></div>' +
+      '<div class="hl-err"' + (msg ? ' style="display:block"' : '') + '>' + esc(msg || '') + '</div>' +
+      '<button class="hl-go">로그인</button>' +
+      '<div class="hl-note">이 기기에서 처음 한 번만 로그인하면 다음부터는 바로 열립니다(「비밀번호 저장」 켜 둠). 비밀번호를 여러 번 틀려도 점검 기록은 지워지지 않습니다.</div></div>';
+    var idI = box.querySelector('.hl-id'), pw = box.querySelector('.hl-pw'), go = box.querySelector('.hl-go'), er = box.querySelector('.hl-err');
+    var sid = box.querySelector('.hl-sid'), remC = box.querySelector('.hl-rem'), busyL = false;
+    setTimeout(function () { try { (idI.value ? pw : idI).focus(); } catch (e) {} }, 60);
+    function fail(m) { busyL = false; go.disabled = false; go.textContent = '로그인'; er.textContent = m; er.style.display = 'block'; }
+    function attempt() {
+      if (busyL) return; er.style.display = 'none';
+      var who = normId(idI.value), val = pw.value, how = 'pw';
+      if (!who || who.slice(0, 2) === '__') { fail('아이디를 넣어 주세요.'); idI.focus(); return; }
+      if (!val) { fail('비밀번호를 넣어 주세요.'); pw.focus(); return; }
+      if (!(window.crypto && crypto.subtle)) { fail('이 브라우저는 로그인을 처리할 수 없습니다. 크롬 최신 버전으로 열어 주세요.'); return; }
+      busyL = true; go.disabled = true; go.textContent = '로그인 중…';
+      getAcct(who).then(function (a) {
+        if (a) return openAcct(a, val).then(function (m) { how = 'acct'; return m; }, function () { if (who === LOGIN_ID) return val; throw new Error('pw'); });
+        if (who !== LOGIN_ID) throw new Error('id');
+        return val;
+      }).then(function (master) { return deriveShare(master); })
+        .then(function (key) {
+          return checkKey(key).then(function (ok) {
+            if (ok === false) throw new Error('pw');
+            if (ok === null && how !== 'acct') throw new Error('net');
+            try { if (sid.checked) localStorage.setItem(IDK, who); else localStorage.removeItem(IDK); localStorage.setItem(PREF, JSON.stringify({ noId: !sid.checked, noPw: !remC.checked })); } catch (e) {}
+            box.style.display = 'none'; box.innerHTML = '';
+            if (ld) { ld.style.display = ''; }
+            enter(key, who, how, !!remC.checked);
+          });
+        })
+        .catch(function (e) {
+          var m = e && e.message;
+          if (m === 'id') { fail('등록되지 않은 아이디입니다. 관리자에게 문의해 주세요.'); idI.focus(); return; }
+          if (m === 'net') { fail('인터넷 연결을 확인한 뒤 다시 눌러 주세요.'); return; }
+          fail('비밀번호가 맞지 않습니다. 다시 넣어 주세요.'); pw.value = ''; pw.focus();
+        });
+    }
+    go.addEventListener('click', attempt);
+    [idI, pw].forEach(function (el) { el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); attempt(); } }); });
+  }
+
+  /* ── 시작: 이 창 → 이 앱 저장 → 통합재고관리에 저장된 로그인(읽기만) 순서로 열쇠를 찾고, 없으면 로그인 화면 ── */
+  function start() {
+    var s = jget(ssGet(SSK));
+    if (s && s.sh) { ST.share = s.sh; ST.who = s.id || ''; loadApp(); return; }
+    var r = jget(lsGet(LSK));
+    if (r && r.sh) { enter(r.sh, r.id || '', 'saved'); verifyLater(r.sh, r.id || '', 'rem'); return; }
+    var m = jget(ssGet(MAIN_SSK)) || jget(lsGet(MAIN_LSK));
+    if (m && m.sh) {
+      var mid = ssGet(WHO) || lsGet('wonryo_login_remid') || lsGet(MAIN_IDK) || '';
+      var keep = !!jget(lsGet(MAIN_LSK)); /* 통합재고관리에서 「비밀번호 저장」을 켠 기기면 이 앱도 기억 */
+      enter(m.sh, mid, 'main', keep ? true : undefined); verifyLater(m.sh, mid, keep ? 'rem' : 'sess'); return;
+    }
+    showLogin('');
+  }
+  start();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>

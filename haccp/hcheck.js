@@ -1,0 +1,1211 @@
+/* ══ HACCP 현장점검 v010 (2026-11-30 21:12 별도 앱으로 분리: 주소 haccp/ · 통합재고관리 index.html을 불러오지 않음 → 열 때 생산일지 화면이 보이지 않음. 로그인·공유 저장소 접속은 haccp/index.html의 최소 코드(같은 아이디·비밀번호, 같은 저장 키). 대기열은 이 앱 자체(wonryo_hck_outbox_v1), 옛 check.html은 haccp/로 자동 이동) */
+/* ══ HACCP 현장점검 v009 (2026-11-30 21:01 휴대폰·태블릿 화면 맞춤: 문서 옆 넘침 0(뒤 화면 스크롤 막음), 목록 카드 배지 줄바꿈, 일지 줄 칸이 화면 폭 안에서 줄바꿈(입력칸 최소폭 0), 상단 바 좁은 화면 2줄·연도/「업데이트」 줄임, 온도 판 「확인」 아래 고정·낮은 화면 압축·회전 때 눈금 다시 그림, 화면 높이 --vh(innerHeight)·dvh는 지원 때만, 글자 clamp) · v008 (2026-11-30 20:39 온도 막대 색을 관공서 서식 톤으로: 단색 블록 대신 부드러운 그라데이션(기준 가운데 차분한 초록 #2E7D4F → 경계 샌드 #D6B25E → 기준 밖 절제된 적색 #B42318), 기준선 흰 눈금선, 막대 1px 테두리·안쪽 그림자, 손잡이 흰 바탕·얇은 테두리, 숫자·배지 색을 손잡이 위치 색에 맞춤(값→색 함수 slColor 하나), 기준선 1℃ 안쪽은 「기준 안 · 경계 근접」) · v007 (2026-11-30 20:31 온도 입력을 휠 대신 위 가로 막대 슬라이더로: 두꺼운 막대(64px)·큰 손잡이를 좌우로 끌기/누르기 0.1℃ 단위, 기준 구간 초록·밖 연한 빨강, 양옆 −0.1/+0.1(길게 누르면 계속), 저장 src:'slider') · v006 (2026-11-30 20:15 인쇄본을 K-HACCP 출력 양식 그대로(결재칸·표 칸·체크박스) · 온도 휠 디자인(원통·기준 막대·최근 기록값 칩) · 미흡 사유·특이사항 「🎤 말로 입력」)
+/* ══ HACCP 현장점검 v005 (2026-11-30 19:55 온도 칸 휠 입력: 「🎡 돌려서 고르기」 → 아래서 판이 올라와 부호·정수·소수 3개 휠(관성 스크롤·툭 치기·마우스 끌기)로 고르고 「확인」을 눌러야만 저장(src:'wheel'). 「⌨ 직접 입력」은 보조) · v004 (2026-11-30 19:37 일지 맨 아래 「🖨 저장·출력」 → 사무실 프린터(HP ePrint)로 A4 1장 · 인쇄 서버 Apps Script 「HACCP 일지 인쇄」(drawbread01), 잠금 열쇠로 확인) · v003 (2026-11-30 17:51 일지별 QR로 바로 열기 check.html?f=daily 등) · v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
+   「아이패드·태블릿·휴대폰으로 돌아다니며 현장에서 직접 체크 → 값으로 저장 → 퇴근 때 조조가 K-HACCP에 일괄 반영」
+   - 주소: haccp/ (v010부터 별도 앱. 옛 check.html·check.html?f=일지는 haccp/로 자동 이동. 로그인·공유 저장소는 통합재고관리와 같은 아이디·열쇠)
+   - 일일일지(일반위생관리 및 공정점검표)는 생산실 키오스크 field_hygiene.js와 같은 기록(code 'hyg~날짜')을 같이 쓴다.
+     → 키오스크에서 누른 칸과 태블릿에서 누른 칸이 서로 합쳐진다(칸마다 나중에 누른 쪽).
+   - 나머지 일지는 공유 저장소 plog 줄 code 'hck~날짜~양식'으로 저장. 퇴근 반영 요청은 'hckreq~날짜~시각', 조조 반영 완료는 'hckreq~날짜~done~시각'.
+   - 값은 사람이 누르거나 입력한 것만 저장한다. 온도·숫자를 미리 채우지 않는다(임의 값 금지). 「모두 양호」는 사람이 누를 때만, 이미 「미흡」인 칸은 바꾸지 않는다.
+   - 생산일지·CCP(오븐·급냉·크림·금속)는 생산실 키오스크(field.html) 그대로. 종사자 건강상태는 직원 각자 건강일지 앱 그대로. */
+(function () {
+  if (!window.HCHECK_APP || window.__hck) return;
+  window.__hck = true;
+  const VER = 'v010', BUILT = '2026-11-30 21:12';
+  /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
+  const PRINT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec', LS_PR = 'wonryo_hck_print';
+  const LS_H = 'wonryo_hyg_v1', LS_C = 'wonryo_hck_v1', LS_ME = 'wonryo_hck_me', LS_PULL = 'wonryo_hck_pull';
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const hmNow = () => { const n = new Date(); return pad(n.getHours()) + ':' + pad(n.getMinutes()); };
+  const nowIso = () => new Date().toISOString();
+  const dObj = s => new Date(s + 'T00:00:00');
+  const md = s => { const x = dObj(s); return (x.getMonth() + 1) + '/' + x.getDate() + '(' + WD[x.getDay()] + ')'; };
+  const hmOf = iso => { try { const x = new Date(iso); return pad(x.getHours()) + ':' + pad(x.getMinutes()); } catch (e) { return ''; } };
+  const NAMES = ['이혜영', '박태일', '이정현', '김명우', '오승태', '서재우', '황정기', '김영복'];
+  const W1P = ['박태일', '이정현', '김명우', '오승태']; /* 9월부터 K-HACCP W1에 매주 적힌 4명 (바꿀 수 있음) */
+
+  /* ── 선택지 이름 ── */
+  const L = {
+    ok: ['양호', '미흡'], done: ['완료', '미흡'], fit: ['적합', '부적합'], yn: ['예', '아니오'], norm: ['이상 무', '이상 있음'],
+    clean: ['청결', '불량'], acc: ['미착용', '착용'], wound: ['무', '유'], gb: ['양호', '불량'], jb: ['적', '부'], dev: ['이상없음', '이상 발생']
+  };
+
+  /* ── 일지 양식 (K-HACCP 원본 양식 항목·순서 그대로) ── */
+  const okRows = (pre, arr, o, extra) => arr.map((t, i) => Object.assign({ k: pre + i, t: Array.isArray(t) ? t[0] : t, h: Array.isArray(t) ? t[1] : '', ty: 'ok', o }, extra || {}));
+  const FORMS = [
+    { id: 'daily', t: '일일일지', full: '일반위생관리 및 공정점검표', cyc: 'day', cycT: '매일', ap: '박태일', store: 'hyg', o: 'ok',
+      secs: [
+        { t: '작업 전', rows: [
+          { k: '0', g: '개인 위생', t: '위생복장과 외출복장이 구분하여 보관되고 있는가?' },
+          { k: '1', g: '개인 위생', t: '종사자의 건강상태가 양호하고 개인장신구 등을 소지하지 않으며, 청결한 위생복장을 착용하고 작업하고 있는가?' },
+          { k: '2', g: '개인 위생', t: '위생설비는 정상작동하며 잘 관리되고 있는가?' },
+          { k: '3', g: '방충 방서', t: '작업장은 밀폐가 잘 이루어지고 있으며, 방충시설에는 이상이 없는가?' },
+          { k: '4', g: '설비', t: '파손되거나 고장난 제조설비가 있는가?', h: '고장난 설비가 없으면 「양호」' }] },
+        { t: '작업 중', note: '창고 온도: 온도계를 보고 「↔ 막대로 고르기」로 숫자를 맞춘 뒤 「확인」 → 누른 시각이 같이 남습니다', rows: [
+          { k: 'mid|냉장창고', t: '냉장창고', ty: 'temp', lo: 0, hi: 10, std: '0～10℃' },
+          { k: 'mid|냉동창고', t: '냉동창고', ty: 'temp', lo: -999, hi: -18, std: '-18℃ 이하' },
+          { k: 'mid|급냉창고', t: '(빵) 급냉창고', ty: 'temp', lo: -35, hi: -30, std: '-35～-30℃' },
+          { k: '5', g: '위생 공정 관리', t: '작업 중 흡연, 음식물 섭취, 껌 씹는 행위를 하지 않는가?' },
+          { k: '6', g: '위생 공정 관리', t: '작업실 및 화장실 출입시 손 및 신발을 세척 또는 소독하는가?' },
+          { k: '7', g: '위생 공정 관리', t: '원료, 완제품을 오염되지 않도록 위생적으로 운반, 처리 또는 포장 하는가?' },
+          { k: '8', g: '위생 공정 관리', t: '작업공정이 제품에 따라 적절히 관리되는가?' },
+          { k: '9', g: '위생 공정 관리', t: '모니터링장비(온도계 등)는 사용전후 세척·소독을 실시하고 있는가?' }] },
+        { t: '작업 후', rows: [
+          { k: '10', g: '청소 소독', t: '작업장 바닥, 위생시설, 제조설비(식품과 직접 닿는 부분)의 청소·소독 상태는 양호한가?' },
+          { k: '11', g: '청소 소독', t: '바닥, 배수구, 벽은 이물질을 제거하고 깨끗이 청소되어 있는가?' },
+          { k: '12', g: '점검', t: '중요관리점 모니터링 일지를 작성 주기에 맞게 작성하고, 한계기준 이탈시 적절히 개선조치 하였는가?' }] },
+        { t: '퇴근 시', rows: [
+          { k: 'end|냉장창고', t: '냉장창고', ty: 'temp', lo: 0, hi: 10, std: '0～10℃' },
+          { k: 'end|냉동창고', t: '냉동창고', ty: 'temp', lo: -999, hi: -18, std: '-18℃ 이하' },
+          { k: 'end|급냉창고', t: '(빵) 급냉창고', ty: 'temp', lo: -35, hi: -30, std: '-35～-30℃' }] }
+      ], notes: [['sp', '특이사항', '특이사항 없음'], ['ac', '개선조치 및 결과', '개선조치 없음']] },
+
+    { id: 'd5', t: 'D5 세척·소독', full: '기계·기구류의 세척 및 소독 관리 대장 (작업 후)', cyc: 'day', cycT: '매일 작업 후', ap: '박태일', o: 'done',
+      top: '소독제: 에탄올(발효알콜 75%)',
+      secs: [
+        { t: '청결 구역', rows: [
+          ['금속검출기', '전원차단 후 희석액을 천에 묻혀 컨베이어 주변을 닦아 전체적으로 소독한 후 자연건조'],
+          ['컨벡션오븐', '전원차단 후 세척 후 희석액을 살포한 후 희석액에 침지한 행주로 물기를 제거 후 자연건조'],
+          ['발효기, 도우컨', '전원차단 후 세척 후 희석액을 살포한 후 희석액에 침지한 행주로 물기를 제거 후 자연건조'],
+          ['살균 소독기', '세척 후 소독제를 살포한 후 희석액에 침지한 행주로 물기를 닦음'],
+          ['작업대', '세척 후 물기 제거한 표면에 고른 분무 후 자연건조'],
+          ['도마, 칼 등 도구', '세척 후 물기 제거한 표면에 고른 분무 후 자연건조'],
+          ['분할기', '전원 차단 후 찌꺼기를 제거 후 부속품에 고른 분무 후 자연건조'],
+          ['둥글리기', '전원 차단 후 찌꺼기를 제거 후 부속품에 고른 분무 후 자연건조'],
+          ['행주, 수세미 등', '세척 후 희석액에 5분간 침지하고 자연건조']].map((x, i) => ({ k: 'i' + (i + 1), t: (i + 1) + '. ' + x[0], h: x[1] })) },
+        { t: '반죽실', rows: [
+          ['믹서기', '전원 차단 후 세제 등으로 찌꺼기를 제거 후 세척 후 물기 제거한 표면에 고른 분무 후 자연건조'],
+          ['탐침온도계', '전원 차단 후 탐침선을 중성세제로 세척 및 헹굼 후 희석액을 분무 후 자연 건조'],
+          ['작업대', '세척 후 물기 제거한 표면에 고른 분무 후 자연건조'],
+          ['스티키매트', '주 1회 교체']].map((x, i) => ({ k: 'i' + (i + 10), t: (i + 10) + '. ' + x[0], h: x[1] })) },
+        { t: '일반 구역', rows: [
+          ['작업화', '세척 후 희석액을 분무 후 위생화 살균건조탈취기에 보관'],
+          ['작업복', '주 1회 세탁 후 희석액 분무 후 자연건조'],
+          ['스티키매트', '주 1회 교체']].map((x, i) => ({ k: 'i' + (i + 14), t: (i + 14) + '. ' + x[0], h: x[1] })) }
+      ], notes: [['ac', '개선조치사항', '개선조치 없음']] },
+
+    { id: 'w1', t: 'W1 직원 위생', full: '생산실 직원 위생 점검일지', cyc: 'mon', cycT: '매주 월요일', ap: '박태일', people: 4,
+      secs: [], notes: [] },
+
+    { id: 'w2', t: 'W2 위생설비', full: '위생설비 점검 체크리스트', cyc: 'mon', cycT: '매주 월요일', ap: '이혜영', o: 'norm',
+      secs: [{ t: '체크 항목', rows: okRows('i', [
+        '1. 에어샤워기는 정상적으로 작동하고 있는가? (출입문의 작동상태)',
+        '2. 에어샤워 출입 시 송풍구 방향은 에어샤워를 할 수 있는 방향으로 설치되어 있는가?',
+        ['3. 에어필터는 월 1회 이상 교체 또는 세척하는가? (교환 또는 세척일자 기록)', '양식 개선조치 칸: 마지막주 금요일 세척'],
+        '4. 손 세척 설비는 정상적으로 작동하는가? (수동 자동센서, 알코올 소독기)',
+        '5. 물비누, 종이타올, 알코올은 1/2 이상 남아 있는가?',
+        '6. 휴지통은 청결하게 관리되고 있는가?',
+        ['7. 작업장 및 사무실 에어컨 필터는 분기별 1회 이상 교체하고 있는가? (교환 또는 세척일자 기록)', '양식 개선조치 칸: 1월, 4월, 7월, 10월 세척']]) }],
+      notes: [] },
+
+    { id: 'w4', t: 'W4 작업장 위생', full: '작업장 위생점검 체크리스트 (생산공정)', cyc: 'mon', cycT: '매주 월요일', ap: '박태일', o: 'fit',
+      secs: [{ t: '생산공정', rows: okRows('i', [
+        ['작업장 바닥', '이물질, 검은때 없음'], ['내벽', '이물질 검은때, 먼지, 곰팡이 없음'], ['천장', '응축수 고여 있지 않음'],
+        ['배관/덕트', '먼지, 검은때, 이물질 없음'], ['문', '이물질, 검은때 없음'], ['창문, 창틀', '먼지, 이물질 없음'],
+        ['조명시설', '먼지 없음'], ['배수로', '퇴적물, 악취 없음'], ['방충망, 포충등', '먼지, 이물질, 검은때 없음 · 방충망 훼손 여부']]) }],
+      notes: [] },
+
+    { id: 'weekly', t: '주간일지', full: '일반위생관리 및 공정점검표 (주간) + 방충·방서 점검표', cyc: 'fri', cycT: '매주 금요일', ap: '박태일', o: 'yn',
+      secs: [
+        { t: '청소 소독', rows: okRows('i', [
+          '쥐덫, 해충유인 포획장치에 포획된 개체수는 정기적으로 확인하고 있는가?',
+          '냉장, 냉동, 실온 창고 내부 청소 상태는 양호한가?',
+          '작업장 벽, 제조설비(제품과 직접 닿지 않는 부분)에 대한 청소·소독 상태는 양호한가?',
+          '위생복 세탁은 실시하였는가?']) },
+        { t: '방충·방서 점검표 (포획 개체수)', note: '트랩을 보고 마리 수를 넣으세요. 하나도 없으면 「포획 없음 (0)」을 누르면 됩니다', rows: [
+          { k: 'b1', t: '포충등 1', h: '작업장 내부 (급냉실 우)', ty: 'nums', cols: ['파리', '나방', '모기', '하루살이', '기타'] },
+          { k: 'b2', t: '포충등 2', h: '반죽실 (믹서기 상)', ty: 'nums', cols: ['파리', '나방', '모기', '하루살이', '기타'] },
+          { k: 'b3', t: '포충등 3', h: '물류 출입구 (냉동창고 2)', ty: 'nums', cols: ['파리', '나방', '모기', '하루살이', '기타'] },
+          { ty: 'info', t: '바퀴트랩 1~8: 소독업체에 외주처리하고 있으며, 정기적으로 소독관리하고 있음 (외부용역업체의 소독증명서 첨부 참조) → 입력 없음' },
+          { k: 'r1', t: '쥐트랩 1', h: '복도 (물류출입문 좌)', ty: 'nums', cols: ['쥐', '기타'] },
+          { k: 'r2', t: '쥐트랩 2', h: '복도 (물류출입문 우)', ty: 'nums', cols: ['쥐', '기타'] },
+          { k: 'r3', t: '쥐트랩 3', h: '사무실 외부 (출입문 좌)', ty: 'nums', cols: ['쥐', '기타'] },
+          { k: 'r4', t: '쥐트랩 4', h: '사무실 외부 (출입문 우)', ty: 'nums', cols: ['쥐', '기타'] }] }
+      ], notes: [['sp', '특이사항 (청소 소독)', '특이사항 없음'], ['ac', '개선조치 및 결과 (청소 소독)', '개선 조치 사항 없음'], ['bsp', '방충·방서 기준이탈(원인파악)', '이상없음'], ['bac', '방충·방서 개선조치', '이상없음']] },
+
+    { id: 'w8', t: 'W8 창고 보관', full: '창고 보관(냉동/냉장/실온) 위생 점검 일지', cyc: 'fri', cycT: '매주 금요일', ap: '이혜영', o: 'ok',
+      secs: [
+        { t: '창고 온도', note: '온도계를 보고 직접 입력 → 「기록」. 기준 안이면 양호, 밖이면 미흡으로 자동 표시됩니다', rows: [
+          { k: 't1', t: '1. 부자재 창고', ty: 'temp', lo: 1, hi: 35, std: '1～35℃' },
+          { k: 't2', t: '2. 원료보관 창고', ty: 'temp', lo: 1, hi: 35, std: '1～35℃' },
+          { k: 't3', t: '3. 냉장 창고 1번', ty: 'temp', lo: 0, hi: 10, std: '0～10℃' },
+          { k: 't4', t: '4. 냉동 창고 1번 (급속냉동)', ty: 'temp', lo: -35, hi: -30, std: '-35～-30℃' },
+          { k: 't5', t: '5. 냉동 창고 2번', ty: 'temp', lo: -999, hi: -18, std: '-18℃ 이하' },
+          { k: 't6', t: '6. 냉동 창고 A번', ty: 'temp', lo: -999, hi: -18, std: '-18℃ 이하' }] },
+        { t: '창고 위생', rows: okRows('i', [
+          '7. 파손된 원료는 없는가?', '8. 유통기한이 경과된 원료가 보관되어 있지 않은가?', '9. 개봉된 제품 및 원료의 밀봉은 잘 되어있는가?',
+          '10. 원료 선입선출이 용이하도록 적재되어 있는가?', '11. 창고의 온도 기록일지는 관리되고 있는가?', '12. 방충, 방서 등 트랩은 정기적으로 교체되는가?',
+          '13. 보관 창고 출입문은 항상 닫혀 있는가?', '14. 거미줄 제거는 잘되고 있는가?', '15. 바닥 청결상태는 양호한가?', '16. 원·부재료 등은 품목별로 이격 관리되고 있는가?'].map((t, i) => t), 'ok').map((r, i) => Object.assign(r, { k: 'i' + (i + 7) })) }
+      ], notes: [] },
+
+    { id: 'monthly', t: '월간일지', full: '일반위생관리 및 공정점검표 (월간) + CCP 검증점검표(빵류)', cyc: 'firstmon', cycT: '매월 첫째 월요일', ap: '황정기', o: 'ok',
+      secs: [
+        { t: '월간 점검', rows: [
+          { k: 'm1', g: '청소', t: '작업장 전체 청소 상태는 양호한가?' },
+          { k: 'm2', g: '교육', t: '종사자 위생교육을 실시하였는가?' },
+          { k: 'm3', g: '검증', t: '중요관리점(CCP) 검증표를 작성하였는가?' }] },
+        { t: 'CCP 검증 · 가열 오븐 공정', o: 'yn', rows: [
+          { k: 'o1', t: '종사자가 주기적으로 가열온도 및 가열시간, 가열 후 품온을 확인하고, 그 내용을 기록하고 있습니까?' },
+          { k: 'o2', t: '가열기의 온도계, 타이머는 연 1회 이상 검·교정이 이루어지고 있습니까?' },
+          { k: 'o3', t: '모니터링 행동관찰 시각', ty: 'time' },
+          { k: 'o4', t: '종사자가 한계기준 이탈 시 실시해야 하는 개선조치 방법을 알고 있으며, 이탈 및 개선조치 내용이 기록되고 있습니까?' },
+          { k: 'o5', t: '모니터링 담당자 인터뷰 시각', ty: 'time' }] },
+        { t: 'CCP 검증 · 급냉 공정', o: 'yn', rows: [
+          { k: 'f1', t: '종사자가 주기적으로 급냉실 온도를 확인하고, 그 내용을 기록하고 있습니까?' },
+          { k: 'f2', t: '급냉실의 온도계 및 모니터링용 타이머는 연 1회 이상 검·교정이 이루어지고 있습니까?' },
+          { k: 'f3', t: '종사자가 급냉온도 및 시간을 확인하는 방법을 정확히 알고 있습니까?' },
+          { k: 'f4', t: '모니터링 행동관찰 시각', ty: 'time' },
+          { k: 'f5', t: '종사자가 한계기준 이탈 시 실시해야 하는 개선조치 방법을 알고 있으며, 이탈 및 개선조치 내용이 기록되고 있습니까?' },
+          { k: 'f6', t: '모니터링 담당자 인터뷰 시각', ty: 'time' }] },
+        { t: 'CCP 검증 · 크림 배합 공정', o: 'yn', rows: [
+          { k: 'c1', t: '종사자가 주기적으로 크림배합 후 온도, 배합량, 배합시간, 사용시간을 확인하고, 그 내용을 기록하고 있습니까?' },
+          { k: 'c2', t: '크림배합 온도 측정에 사용되는 온도계와 타이머는 연 1회 이상 검·교정이 이루어지고 있습니까?' },
+          { k: 'c3', t: '종사자가 크림배합 후 온도, 배합시간, 사용시간을 확인하는 방법을 정확히 알고 있습니까?' },
+          { k: 'c4', t: '모니터링 행동관찰 시각', ty: 'time' },
+          { k: 'c5', t: '종사자가 한계기준 이탈 시 실시해야 하는 개선조치 방법을 알고 있으며, 이탈 및 개선조치 내용이 기록되고 있습니까?' },
+          { k: 'c6', t: '모니터링 담당자 인터뷰 시각', ty: 'time' }] },
+        { t: 'CCP 검증 · 금속 검출 공정', o: 'yn', rows: [
+          { k: 'x1', t: '종사자가 주기적으로 테스트피스를 통해 금속검출기의 감도 이상 유무를 확인하고 있습니까?' },
+          { k: 'x2', t: '금속검출기는 연 1회 검·교정(또는 정기점검)이 이루어지고 있습니까?' },
+          { k: 'x3', t: '종사자가 금속검출기 감도를 확인하는 방법을 정확히 알고 있습니까?' },
+          { k: 'x4', t: '모니터링 행동관찰 시각', ty: 'time' },
+          { k: 'x5', t: '종사자가 한계기준 이탈 시 실시해야 하는 개선조치 방법을 알고 있으며, 이탈 및 개선조치 내용이 기록되고 있습니까?' },
+          { k: 'x6', t: '모니터링 담당자 인터뷰 시각', ty: 'time' }] }
+      ], notes: [['sp', '특이사항 (월간 점검)', '특이사항 없음'], ['ac', '개선조치 및 결과 (월간 점검)', '개선조치 없음'], ['csp', 'CCP 검증 한계기준 이탈내용', '이탈 없음'], ['cac', 'CCP 검증 개선조치 및 결과', '개선조치 없음']] },
+
+    { id: 'w3', t: 'W3 설비 작동', full: '설비(기계)별 작동여부 점검표 (청결구역)', cyc: 'firstmon', cycT: '매월 첫째주 월요일', ap: '박태일', o: 'dev',
+      secs: [{ t: '설비별 작동 여부', note: '「이상 발생」을 누르면 특이사항·A/S 교체여부를 적는 칸이 열립니다', rows: okRows('i', ['분할기', '둥글리기', '금속검출기', '컨벡션 오븐 1', '컨벡션 오븐 2', '컨벡션 오븐 3', '컨벡션 오븐 4', '발효기 1', '발효기 2',
+        '살균소독기 1', '살균소독기 2', '믹서기 1', '믹서기 2', '믹서기 3', '믹서기 4', '도우컨디셔너 1', '도우컨디셔너 2', '데크오븐', '포충등 1', '포충등 2']).map((r, i) => Object.assign(r, { k: 'i' + (i + 1), t: (i + 1) + '. ' + r.t })) }],
+      notes: [] },
+
+    { id: 'm3', t: 'M3 방역(소독)', full: '작업장·창고의 방역(소독)실시 관리대장', cyc: 'month', cycT: '매월 1회', ap: '이혜영', o: 'gb',
+      top: '외부 업체 의뢰시: 소독 및 방역 전용 제품 사용 · 자사 공장 운용시: 에탄올 희석액',
+      secs: [
+        { t: '방역 정보', noAll: 1, rows: [
+          { k: 'who', t: '방역 담당자', ty: 'name', req: 1 },
+          { k: 'ext', t: '외부 소독 및 방역 (업체 의뢰)', ty: 'ok', o: 'yn' }] },
+        { t: '구역별 방역 상태', rows: okRows('a', ['복도', '탈의실', '위생 전실', '청결 구역', '반죽실', '외포장실', '창고', '실온 보관실', '사무실', '공장 외부']) }
+      ], notes: [] },
+
+    { id: 'e4', t: 'E4 폐기물', full: '폐기물 관리 대장', cyc: 'any', cycT: '필요할 때', ap: '황정기',
+      secs: [{ t: '폐기물', rows: [
+        { k: 'kind', t: '폐기물 종류', ty: 'text', ph: '예) 음식물 쓰레기 봉투', req: 1 },
+        { k: 'gen', t: '발생량', ty: 'text', ph: '예) 2봉', req: 1 },
+        { k: 'out', t: '처리량', ty: 'text', ph: '예) 2봉', req: 1 },
+        { k: 'how', t: '처리방법', ty: 'text', ph: '처리한 방법을 적어 주세요', req: 1 }] }],
+      notes: [] },
+
+    { id: 'garlic', t: '냉동마늘 해동', full: '해동 관리일지 (냉동다진마늘, 원산지 중국)', cyc: 'any', cycT: '해동할 때', ap: '박태일', o: 'jb',
+      top: '해동시간 48시간 이내 사용 · 해동온도 10℃ 이하 · 기준 초과 시 폐기',
+      secs: [
+        { t: '해동 정보', rows: [
+          { k: 'qty', t: '해동 중량 (봉, 1봉 = 1,000g)', ty: 'text', ph: '예) 2', req: 1 },
+          { k: 'lot', t: '로트번호 (소비기한)', ty: 'text', ph: '포장에 적힌 로트번호·소비기한', req: 1 },
+          { k: 'sd', t: '해동 시작 일자', ty: 'date', req: 1 },
+          { k: 'st', t: '해동 시작 시각', ty: 'time', req: 1 },
+          { k: 'ed', t: '해동 종료 일자', ty: 'date' },
+          { k: 'et', t: '해동 종료 시각', ty: 'time' },
+          { k: 'tmp', t: '냉장실 온도', ty: 'temp', lo: 0, hi: 10, std: '0～10℃' }] },
+        { t: '관능검사', rows: okRows('s', ['이취', '이색', '포장']).concat([{ k: 'fit', t: '적합 / 부적합', ty: 'ok', o: 'fit' }]) }
+      ], notes: [['ac', '발생 · 개선조치', '이상 없음']] }
+  ];
+  /* W1: 직원 4명 × 위생 9항목 */
+  const W1I = [['상의', 'clean'], ['하의', 'clean'], ['위생모', 'clean'], ['위생화·작업화·위생장화', 'clean'], ['위생 마스크', 'clean'], ['앞치마·토시', 'clean'], ['위생장갑', 'clean'], ['액세서리 착용여부', 'acc'], ['작업자 건강상태 (상처)', 'wound']];
+  (function () { const f = FORMS.find(x => x.id === 'w1'); for (let p = 0; p < f.people; p++) f.secs.push({ t: '직원 ' + (p + 1), person: 'p' + p, rows: W1I.map((x, i) => ({ k: 'p' + p + '|' + i, t: x[0], ty: 'ok', o: x[1] })) }); })();
+  FORMS.forEach(f => f.secs.forEach(s => s.rows.forEach(r => { if (!r.ty) r.ty = 'ok'; if (r.ty === 'ok' && !r.o) r.o = s.o || f.o || 'ok'; })));
+  const formOf = id => FORMS.find(f => f.id === id);
+  const rowsOf = f => { const out = []; f.secs.forEach(s => s.rows.forEach(r => out.push(Object.assign({ sec: s }, r)))); return out; };
+
+  /* ── 저장 (이 기기 + 공유 저장소) ── */
+  function ldb(k) { try { const o = JSON.parse(localStorage.getItem(k) || '{}'); return o && o.recs ? o : { recs: {} }; } catch (e) { return { recs: {} }; } }
+  function sdb(k, o) { const ks = Object.keys(o.recs).sort(); const max = k === LS_H ? 150 : 900; if (ks.length > max) ks.slice(0, ks.length - max).forEach(x => delete o.recs[x]); try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) { say('이 기기 저장 공간이 부족합니다'); } }
+  const lsOf = f => f.store === 'hyg' ? LS_H : LS_C;
+  const keyOf = (f, d) => f.store === 'hyg' ? d : d + '~' + f.id;
+  const blank = (f, d) => f.store === 'hyg' ? { d, it: {}, tp: {}, ts: '' } : { d, f: f.id, it: {}, tp: {}, ts: '' };
+  const later = (a, b) => (!a ? b : !b ? a : ((b.mt || '') > (a.mt || '') ? b : a));
+  function merge(a, b) {
+    const out = Object.assign({}, a, { it: {}, tp: {} });
+    if (b.f) out.f = b.f;
+    ['it', 'tp'].forEach(sec => { const ks = new Set([...Object.keys(a[sec] || {}), ...Object.keys(b[sec] || {})]); ks.forEach(k => { const v = later((a[sec] || {})[k], (b[sec] || {})[k]); if (v) out[sec][k] = v; }); });
+    const nk = new Set(['sp', 'ac', 'done', 'bsp', 'bac', 'csp', 'cac']); Object.keys(b).forEach(k => { if (/^(sp|ac|done|[bc](sp|ac))$/.test(k)) nk.add(k); });
+    nk.forEach(k => { const v = later(a[k], b[k]); if (v) out[k] = v; else delete out[k]; });
+    out.ts = (a.ts || '') > (b.ts || '') ? a.ts : (b.ts || '');
+    return out;
+  }
+  function getRec(f, d) { const o = ldb(lsOf(f)); return o.recs[keyOf(f, d)] || blank(f, d); }
+  const qT = {};
+  function put(f, rec) {
+    rec.ts = nowIso();
+    const ls = lsOf(f), o = ldb(ls), k = keyOf(f, rec.d);
+    o.recs[k] = o.recs[k] ? merge(o.recs[k], rec) : rec; sdb(ls, o);
+    const snap = o.recs[k];
+    clearTimeout(qT[k]);
+    qT[k] = setTimeout(() => {
+      try {
+        if (typeof shareOn === 'function' && shareOn() && typeof nbQueue === 'function') {
+          const hyg = f.store === 'hyg';
+          nbQueue({ ts: snap.ts, week: '', code: hyg ? 'hyg~' + snap.d : 'hck~' + snap.d + '~' + f.id, name: hyg ? '일반위생 점검표' : 'HACCP 현장점검 ' + f.t, kind: 'plog', note: JSON.stringify({ x: hyg ? 'hyg' : 'hck', n: JSON.stringify(snap) }) });
+        }
+      } catch (e) {}
+      paintSync();
+    }, 600);
+  }
+  function applyRow(row) {
+    try {
+      const o = JSON.parse(row.note || '{}'); if (!o) return false;
+      if (o.x === 'hckreq') { const D = ldb(LS_C); D.req = D.req || {}; const k = String(row.code || ''); if (D.req[k]) return false; D.req[k] = o; sdb(LS_C, D); return true; }
+      if (o.x !== 'hyg' && o.x !== 'hck') return false;
+      const r = JSON.parse(o.n || '{}'); if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.d || '')) return false;
+      const ls = o.x === 'hyg' ? LS_H : LS_C, k = o.x === 'hyg' ? r.d : r.d + '~' + r.f; if (o.x === 'hck' && !formOf(r.f)) return false;
+      const D = ldb(ls), cur = D.recs[k]; const m = cur ? merge(cur, r) : merge(o.x === 'hyg' ? { d: r.d, it: {}, tp: {}, ts: '' } : { d: r.d, f: r.f, it: {}, tp: {}, ts: '' }, r);
+      if (cur && JSON.stringify(m) === JSON.stringify(cur)) return false; D.recs[k] = m; sdb(ls, D); return true;
+    } catch (e) { return false; }
+  }
+  const mine = r => r && r.kind === 'plog' && /^(hyg~|hck~|hckreq~)/.test(String(r.code || ''));
+  function takeRows(rows) { let ch = 0; (rows || []).forEach(r => { if (mine(r) && applyRow(r)) ch++; }); return ch; }
+  /* 통합재고관리가 스스로 받는 자료에서도 점검 줄을 골라 합침 */
+  try {
+    if (typeof shareApi === 'function' && !shareApi.__hck) {
+      const _api = shareApi;
+      shareApi = async function (p) { const j = await _api.apply(this, arguments); try { if (p && p.action === 'pull' && j && Array.isArray(j.rows) && takeRows(j.rows)) redraw(); } catch (e) {} return j; };
+      shareApi.__hck = true;
+    }
+  } catch (e) {}
+  let pulling = false, pullErr = '', lastPullOk = '';
+  async function pull(force) {
+    if (pulling || typeof shareApi !== 'function') return; pulling = true;
+    try {
+      let since = localStorage.getItem(LS_PULL) || '';
+      if (!since || force) { const s = new Date(); s.setDate(s.getDate() - 40); since = s.toISOString(); }
+      else since = new Date(new Date(since).getTime() - 15 * 60000).toISOString();
+      const started = nowIso();
+      const j = await shareApi({ action: 'pull', since });
+      if (j && Array.isArray(j.rows)) { if (takeRows(j.rows)) redraw(); localStorage.setItem(LS_PULL, started); lastPullOk = hmNow(); pullErr = ''; }
+    } catch (e) { pullErr = (e && e.message) || '연결 안 됨'; }
+    pulling = false; paintSync();
+  }
+  function outboxN() { try { return ((window.HCORE && HCORE.outbox()) || []).filter(mine).length; } catch (e) { return 0; } }
+
+  /* ── 점검자 (이 기기에 기억) ── */
+  const me = () => { try { return localStorage.getItem(LS_ME) || ''; } catch (e) { return ''; } };
+  const setMe = n => { try { localStorage.setItem(LS_ME, n); } catch (e) {} };
+
+  /* ── 상태 계산 ── */
+  const outOf = (r, v) => v != null && v !== '' && !isNaN(+v) && (+v < r.lo || +v > r.hi);
+  function personOff(rec, p) { const e = rec.it[p + '|off']; return !!(e && e.v === 1); }
+  function counts(f, rec) {
+    let need = 0, got = 0, bad = 0, noteMiss = 0;
+    rowsOf(f).forEach(r => {
+      if (r.sec.person && personOff(rec, r.sec.person)) return;
+      if (r.ty === 'ok') { need++; const e = rec.it[r.k]; if (e && (e.v === 'y' || e.v === 'n')) { got++; if (e.v === 'n') { bad++; if (!String(e.note || '').trim()) noteMiss++; } } }
+      else if (r.ty === 'temp') { need++; const e = rec.tp[r.k]; if (e && e.v != null && e.v !== '') { got++; if (outOf(r, e.v)) bad++; } }
+      else if (r.ty === 'nums') { need++; if (r.cols.every((c, i) => { const e = rec.it[r.k + '|' + i]; return e && e.v !== '' && e.v != null; })) got++; }
+      else if (r.req && r.ty !== 'info') { need++; const e = rec.it[r.k]; if (e && String(e.v || '').trim()) got++; }
+    });
+    return { need, got, bad, noteMiss, done: !!(rec.done && rec.done.v) };
+  }
+  function dueOn(f, d) {
+    const x = dObj(d), w = x.getDay();
+    if (f.cyc === 'day') return true;
+    if (f.cyc === 'mon') return w === 1;
+    if (f.cyc === 'fri') return w === 5;
+    if (f.cyc === 'firstmon') return w === 1 && x.getDate() <= 7;
+    return false;
+  }
+  function monthDone(f, d) { const o = ldb(LS_C), m = d.slice(0, 7); let hit = ''; Object.keys(o.recs).forEach(k => { const r = o.recs[k]; if (r.f === f.id && k.slice(0, 7) === m && r.done && r.done.v) hit = hit && hit > r.d ? hit : r.d; }); return hit; }
+  function badge(f, d) {
+    const rec = getRec(f, d), c = counts(f, rec);
+    if (c.done && c.bad) return { cls: 'warn', t: '완료 · 미흡 ' + c.bad };
+    if (c.done) return { cls: 'ok', t: '✔ 완료' };
+    if (c.got === 0 && !anyVal(rec)) return { cls: 'todo', t: '미작성' };
+    return { cls: c.bad ? 'bad' : 'mid', t: '작성 중 ' + c.got + '/' + c.need + (c.bad ? ' · 미흡 ' + c.bad : '') };
+  }
+  const anyVal = rec => Object.keys(rec.it || {}).length + Object.keys(rec.tp || {}).length > 0;
+
+  /* ── 화면 ── */
+  let D = ymd(new Date()), cur = null, box = null, toastT = 0;
+  const pend = {}; /* 온도 입력 중인 값 (기록 누르기 전) */
+  const say = m => { const t = sr && sr.getElementById('hck-toast'); if (!t) return; t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); };
+  /* ══════════ 온도 슬라이더 v007 시작 (v008 색 바꿈) ══════════ (CSS = SLIDER_CSS, 함수 = slColor · slKind · slRecent · slLast · sliderClose · sliderOpen)
+     키오스크 위생점검표도 이 덩어리를 그대로 가져다 쓴다. 바깥에서 빌려 쓰는 것: sr(그림 붙일 곳) E getRec rowsOf outOf saveTemp needMe formView pend box ldb lsOf D
+     · 위 가로 막대를 좌우로 끌거나 아무 곳이나 누르면 0.1℃ 단위로 값이 바뀜. 양옆 「−0.1」「+0.1」로 미세 조정(길게 누르면 계속).
+     · 막대 배경(v008): 값→색 함수 slColor 하나로 그라데이션. 기준 가운데 차분한 초록 → 기준선에 가까울수록 샌드 → 넘으면 적색. 한쪽 기준(−18℃ 이하)은 기준 쪽 끝이 초록.
+       숫자·배지도 같은 색. 「기준 안 ✓」/「기준 안 · 경계 근접」(기준선 1℃ 안쪽)/「기준 밖 ⚠」 글자 라벨 같이 표시(흑백 인쇄·색약 대비).
+     · 막대 범위: 냉장 −5~15℃, 냉동·급냉 −40~0℃, 상온 0~40℃ (그 칸 값·최근 기록이 범위 밖이면 5℃ 단위로 넓힘)
+     · 「확인」을 누르기 전에는 칸에 아무것도 넣거나 저장하지 않는다. 손잡이 처음 위치는 화면 안 출발점일 뿐 기록이 아니다.
+     · 처음 위치: 그 칸 값 → 그 칸(같은 창고 작업 중/퇴근 시 포함)의 마지막 기록 → 창고 종류별 출발점(냉장 +2.0, 냉동 −18.5, 급냉 −33.5, 상온 +18.0)
+     · 둥근 칩 = 그 칸의 「최근 실제 기록값」만 (최대 5개). 기록이 없으면 칩 없음.
+     · 저장 기록 src = 'slider' (예전 'wheel'·'key' 기록도 그대로 읽힘)
+     · 터치·마우스 = pointer events + touch-action:none (pointer events가 없는 옛 브라우저는 touch/mouse로 대신). 갤탭 SM-T583용으로 ?. ?? 문법 안 씀 */
+  const SLIDER_CSS = `
+#hck-wh{position:fixed;top:0;left:0;right:0;bottom:0;height:100%;height:calc(var(--vh,1vh)*100);z-index:2147483000;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111}
+#hck-wh .whbg{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,.5)}
+#hck-wh .whp{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:680px;max-height:100%;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#fff;border-radius:22px 22px 0 0;padding:10px 18px 0;box-sizing:border-box;animation:hckUp .18s ease-out;box-shadow:0 -8px 28px rgba(0,0,0,.22)}
+@keyframes hckUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+#hck-wh .whgrip{width:44px;height:5px;border-radius:3px;background:#D5DAE0;margin:0 auto 10px}
+#hck-wh .wht{display:flex;align-items:center;gap:12px}
+#hck-wh .wico{flex:0 0 auto;width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:900;letter-spacing:-.5px}
+#hck-wh .wtt{flex:1;min-width:0}
+#hck-wh .wtt b{display:block;font-size:20px;font-weight:900;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hck-wh .wtt span{display:block;font-size:16px;font-weight:700;color:#4B5563}
+#hck-wh .whv{text-align:center;margin:6px 0 0}
+#hck-wh .whv .n{font-size:66px;font-weight:900;letter-spacing:-2px;line-height:1.08;color:#0F172A;font-variant-numeric:tabular-nums}
+#hck-wh .whv .n small{font-size:30px;font-weight:800;margin-left:6px;letter-spacing:0}
+#hck-wh .wrl{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:2px 0 12px;font-size:16px;font-weight:700;color:#374151}
+#hck-wh .wlab{font-size:18px;font-weight:900;padding:5px 16px;border-radius:999px;white-space:nowrap;border:1.5px solid #CBD5E1;letter-spacing:-.2px}
+#hck-wh .wrl .lg{white-space:nowrap}
+#hck-wh .wrl .lg i{display:inline-block;width:58px;height:10px;border-radius:5px;vertical-align:1px;margin-right:6px;border:1px solid #B8C0CA;box-sizing:border-box}
+#hck-wh .srow{display:flex;align-items:flex-start;gap:8px}
+#hck-wh .sstep{flex:0 0 auto;width:62px;height:64px;border-radius:16px;border:2px solid #94A3B8;background:#F8FAFC;color:#0F172A;font-size:19px;font-weight:900;padding:0;white-space:nowrap;font-variant-numeric:tabular-nums;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:inherit}
+#hck-wh .sstep.on{background:#E2E8F0;border-color:#0F172A}
+#hck-wh .swrap{flex:1;min-width:0}
+#hck-wh .ssl{position:relative;height:64px;border-radius:14px;background:#E5E7EB;border:1px solid #A7B0BA;box-sizing:border-box;overflow:hidden;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:none}
+#hck-wh .ssl:after{content:'';position:absolute;top:0;left:0;right:0;bottom:0;border-radius:13px;box-shadow:inset 0 2px 5px rgba(15,23,42,.22),inset 0 -1px 2px rgba(255,255,255,.35);pointer-events:none;z-index:1}
+#hck-wh .ssl:focus{border-color:#6B7A90}
+#hck-wh .ssl.drag{cursor:grabbing}
+#hck-wh .srail{position:relative;height:100%;margin:0 25px}
+#hck-wh .sbd{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.92);box-shadow:0 0 0 1px rgba(15,23,42,.10);z-index:1}
+#hck-wh .sknob{position:absolute;top:50%;left:0;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#fff;border:1px solid #8A94A3;box-sizing:border-box;box-shadow:0 2px 6px rgba(15,23,42,.30),0 0 0 3px rgba(255,255,255,.55);pointer-events:none;z-index:2}
+#hck-wh .sknob:after{content:'';position:absolute;left:50%;top:13px;bottom:13px;width:3px;margin-left:-1.5px;border-radius:2px;background:#475569}
+#hck-wh .ssl.drag .sknob{transform:scale(1.1)}
+#hck-wh .sscale{position:relative;height:36px;margin:0 26px}
+#hck-wh .stk{position:absolute;top:2px;width:2px;height:6px;margin-left:-1px;background:#A3ADBA}
+#hck-wh .stk.m{height:9px;background:#64748B}
+#hck-wh .stk.b{height:13px;background:#1F2937}
+#hck-wh .stn{position:absolute;top:15px;-webkit-transform:translateX(-50%);transform:translateX(-50%);font-size:15px;font-weight:800;color:#334155;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.2}
+#hck-wh .stn.e{font-size:16px;font-weight:900;color:#0F172A}
+#hck-wh .wchips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0 2px}
+#hck-wh .wchips .cl{width:100%;text-align:center;font-size:14px;font-weight:700;color:#6B7280}
+#hck-wh .wchip{min-height:54px;padding:0 18px;border-radius:999px;border:1.5px solid #CBD5E1;background:#F8FAFC;font-size:19px;font-weight:800;color:#1F2937;white-space:nowrap;font-variant-numeric:tabular-nums}
+#hck-wh .whhint{text-align:center;font-size:15px;font-weight:700;color:#6B7280;margin:6px 0 0;word-break:keep-all}
+#hck-wh .whb2{position:-webkit-sticky;position:sticky;bottom:0;z-index:3;background:#fff;margin:12px -18px 0;padding:10px 18px 14px;padding-bottom:calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 12px -10px rgba(15,23,42,.35)}
+#hck-wh .whb2 .ok{display:block;width:100%;min-height:62px;border-radius:16px;border:0;background:#14432A;color:#fff;font-size:23px;font-weight:900;white-space:nowrap}
+#hck-wh .whb2 .sub2{display:flex;gap:8px;margin-top:8px}
+#hck-wh .whb2 .sub2 button{flex:1;min-height:54px;border-radius:14px;border:1.5px solid #CBD5E1;background:#fff;color:#374151;font-size:17px;font-weight:800;white-space:nowrap;padding:0 6px}
+@media (max-width:430px){#hck-wh .whp{padding-left:10px;padding-right:10px}#hck-wh .whb2{margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px}#hck-wh .whv .n{font-size:56px}#hck-wh .wrl .lg i{width:40px}#hck-wh .srow{gap:5px}#hck-wh .sstep{width:54px;font-size:17px}#hck-wh .stn{font-size:14px}#hck-wh .stn.e{font-size:15px}}
+@media (max-height:720px){#hck-wh .whv .n{font-size:50px}#hck-wh .whhint{display:none}#hck-wh .whv{margin-top:2px}#hck-wh .wrl{margin-bottom:8px}}
+@media (max-height:600px){#hck-wh .whgrip{margin-bottom:6px}#hck-wh .whv .n{font-size:42px}#hck-wh .whv .n small{font-size:24px}#hck-wh .wchips{margin-top:4px}#hck-wh .wchips .cl{display:none}#hck-wh .wrl{margin:0 0 6px}#hck-wh .whb2{margin-top:8px;padding-top:8px}#hck-wh .whb2 .ok{min-height:56px}#hck-wh .sscale{height:32px}}
+`;
+  /* v008 값 → 색 (막대 그라데이션·현재 숫자·배지 공용). d = 기준 안 깊이(℃, 기준선까지 거리, 안쪽 +, 밖 −). lo −999 = 아래 기준 없음
+     기준선에서 2℃ 이상 안쪽 = 차분한 초록 #2E7D4F → 1℃ 남으면 세이지 #8FAA74 → 기준선 샌드 #D6B25E → 1.5℃ 밖 테라코타 #C9774A → 4℃ 밖 적색 #B42318 */
+  const SL_STOP = [[2, [46, 125, 79]], [1, [143, 170, 116]], [0, [214, 178, 94]], [-1.5, [201, 119, 74]], [-4, [180, 35, 24]]];
+  function slColor(r, v) {
+    const hasLo = r.lo > -900, hasHi = r.hi < 900;
+    const d = Math.min(hasLo ? v - r.lo : 1e9, hasHi ? r.hi - v : 1e9);
+    const half = hasLo && hasHi ? (r.hi - r.lo) / 2 : 99;
+    const st = SL_STOP.map((s, i) => [i === 0 ? Math.min(2, Math.max(1.5, half)) : s[0], s[1]]);
+    const mix = (a, b, t) => a.map((x, j) => Math.round(x + (b[j] - x) * t));
+    const hex = a => '#' + a.map(x => ('0' + x.toString(16)).slice(-2)).join('');
+    const lum = a => { const f = x => { x = x / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(a[0]) + 0.7152 * f(a[1]) + 0.0722 * f(a[2]); };
+    let c = st[st.length - 1][1];
+    if (d >= st[0][0]) c = st[0][1];
+    else for (let i = 0; i < st.length - 1; i++) { const A = st[i], B = st[i + 1]; if (d <= A[0] && d >= B[0]) { c = mix(A[1], B[1], (A[0] - d) / (A[0] - B[0])); break; } }
+    /* 글자색: 같은 색을 진하게(색 그대로 어둡게, 흰 바탕 대비 약 7:1). 기준 밖이면 적색 쪽으로 반 섞어 「밖」이 분명하게 */
+    let tx = d < 0 ? mix(c, [180, 35, 24], 0.5) : c, n = 0; while (lum(tx) > 0.09 && n < 30) { tx = tx.map(x => Math.round(x * 0.92)); n++; }
+    return { d: d, z: d < 0 ? 'out' : d <= 1 ? 'near' : 'in', c: hex(c), tx: hex(tx), bg: hex(mix(c, [255, 255, 255], 0.86)), bd: hex(mix(c, [255, 255, 255], 0.35)) };
+  }
+  const SL_RANGE = { '냉장': [-5, 15], '냉동': [-40, 0], '급냉': [-40, 0], '상온': [0, 40] };
+  function slKind(r) {
+    const t = r.t || '';
+    let kd;
+    if (r.hi < 0 && r.lo >= -40) kd = { d: -33.5, nm: '급냉', c: '#0D1C42' };
+    else if (r.hi < 0) kd = { d: -18.5, nm: '냉동', c: '#22396F' };
+    else if (r.hi <= 10) kd = { d: 2, nm: '냉장', c: '#2D9CDB' };
+    else kd = { d: 18, nm: '상온', c: '#8A949E' };
+    if (/급냉/.test(t)) { kd.nm = '급냉'; kd.c = '#0D1C42'; } else if (/냉동/.test(t)) { kd.nm = '냉동'; kd.c = '#22396F'; } else if (/냉장/.test(t)) { kd.nm = '냉장'; kd.c = '#2D9CDB'; }
+    const rg = SL_RANGE[kd.nm] || [r.lo - 10, r.hi + 10]; kd.mn = rg[0]; kd.mx = rg[1];
+    return kd;
+  }
+  /* 그 칸(같은 창고 작업 중/퇴근 시 포함)의 실제 기록값, 최근 것부터 (값이 같으면 한 번만) */
+  function slRecent(f, k, max) {
+    const o = ldb(lsOf(f)), all = [];
+    const ks = [k]; if (/^mid\|/.test(k)) ks.push(k.replace(/^mid\|/, 'end|')); if (/^end\|/.test(k)) ks.push(k.replace(/^end\|/, 'mid|'));
+    Object.keys(o.recs).forEach(key => {
+      const rc = o.recs[key]; if (!rc || !rc.tp) return; if (f.store !== 'hyg' && rc.f !== f.id) return;
+      ks.forEach(kk => { const e = rc.tp[kk]; if (e && e.v != null && e.v !== '' && !isNaN(+e.v)) all.push({ t: (rc.d || '') + ' ' + (e.at || e.mt || ''), v: +(+e.v).toFixed(1) }); });
+    });
+    all.sort((a, b) => (a.t < b.t ? 1 : a.t > b.t ? -1 : 0));
+    const out = [], seen = {};
+    for (let i = 0; i < all.length && out.length < (max || 5); i++) { const s = all[i].v.toFixed(1); if (seen[s]) continue; seen[s] = 1; out.push(all[i].v); }
+    return out;
+  }
+  function slLast(f, k) { const a = slRecent(f, k, 1); return a.length ? a[0] : null; }
+  let sl = null;
+  function sliderClose() { const s = sl; sl = null; if (!s) return; if (s.off) s.off(); if (s.el && s.el.parentNode) s.el.parentNode.removeChild(s.el); }
+  function sliderOpen(f, k) {
+    sliderClose();
+    const r = rowsOf(f).find(x => x.k === k); if (!r) return;
+    const kd = slKind(r), rec = getRec(f, D), cur0 = rec.tp[k];
+    const recent = slRecent(f, k, 5);
+    const isNum = e => !!e && e.v != null && e.v !== '' && !isNaN(+e.v);
+    let start = isNum(cur0) ? +cur0.v : (recent.length ? recent[0] : kd.d);
+    start = Math.round(start * 10) / 10;
+    /* 범위: 창고 종류별 기본, 그 칸 값·최근 기록이 밖이면 5℃ 단위로 넓힘 */
+    let mn = kd.mn, mx = kd.mx;
+    [start].concat(recent).forEach(x => { if (x < mn) mn = Math.floor(x / 5) * 5; if (x > mx) mx = Math.ceil(x / 5) * 5; });
+    const clamp = x => Math.round(Math.max(mn, Math.min(mx, x)) * 10) / 10;
+    const pct = x => (x - mn) / (mx - mn) * 100;
+    const fmt = x => (x < 0 ? '−' : x > 0 ? '+' : '') + Math.abs(x).toFixed(1);
+    const fmtN = x => (x < 0 ? '−' : '') + Math.abs(x);
+    /* v008 막대 배경 = slColor 그라데이션(80칸으로 나눠 부드럽게), 막대 양 끝 둥근 부분은 끝 색으로 이어 칠함. 기준선 = 흰 눈금선 */
+    const gst = []; for (let i = 0; i <= 80; i++) { const x = mn + (mx - mn) * i / 80; gst.push(slColor(r, x).c + ' ' + (i * 1.25).toFixed(2) + '%'); }
+    const railBg = 'background:linear-gradient(90deg,' + gst.join(',') + ')';
+    const sslBg = 'background:linear-gradient(90deg,' + slColor(r, mn).c + ' 50%,' + slColor(r, mx).c + ' 50%)';
+    const bds = [r.lo, r.hi].filter(x => x > mn && x < mx).map(x => '<div class="sbd" style="left:' + pct(x).toFixed(2) + '%"></div>').join('');
+    const lgBg = 'background:linear-gradient(90deg,#2E7D4F,#8FAA74 40%,#D6B25E 60%,#C9774A 78%,#B42318)';
+    const el = document.createElement('div'); el.id = 'hck-wh';
+    el.innerHTML = '<div class="whbg" data-x="cancel"></div><div class="whp in" role="dialog" aria-label="온도 고르기"><div class="whgrip"></div>' +
+      '<div class="wht"><div class="wico" style="background:' + kd.c + '">' + E(kd.nm) + '</div><div class="wtt"><b>' + E((f.id === 'daily' && r.sec ? r.sec.t + ' · ' : '') + r.t) + '</b><span>기준 ' + E(r.std || '') + '</span></div></div>' +
+      '<div class="whv"><span class="n"></span></div>' +
+      '<div class="wrl"><span class="wlab"></span><span class="lg"><i style="' + lgBg + '"></i>초록 기준 ' + E(r.std || '') + ' → 적색 기준 밖</span></div>' +
+      '<div class="srow"><button class="sstep" data-s="-1" aria-label="0.1도 내리기">−0.1</button><div class="swrap">' +
+      '<div class="ssl" role="slider" tabindex="0" aria-label="온도 막대" aria-valuemin="' + mn + '" aria-valuemax="' + mx + '" style="' + sslBg + '"><div class="srail" style="' + railBg + '">' + bds + '<div class="sknob"></div></div></div>' +
+      '<div class="sscale"></div></div><button class="sstep" data-s="1" aria-label="0.1도 올리기">+0.1</button></div>' +
+      (recent.length ? '<div class="wchips"><div class="cl">최근 기록값 (누르면 그 값으로 이동)</div>' + recent.map(x => '<button class="wchip" data-x="chip" data-v="' + x + '">' + fmt(x) + '℃</button>').join('') + '</div>' : '') +
+      '<div class="whhint">막대를 좌우로 끌거나 원하는 곳을 누르세요. 「−0.1」「+0.1」로 맞추고, 길게 누르면 계속 움직입니다</div>' +
+      '<div class="whb2"><button class="ok" data-x="ok">확인</button><div class="sub2"><button data-x="cancel">취소</button><button data-x="kbd">⌨ 직접 입력</button></div></div></div>';
+    sr.appendChild(el);
+    const pnl = el.querySelector('.whp'), nEl = el.querySelector('.whv .n'), lab = el.querySelector('.wlab');
+    const ssl = el.querySelector('.ssl'), rail = el.querySelector('.ssl .srail'), knob = el.querySelector('.sknob'), scl = el.querySelector('.sscale');
+    const S = { el: el, v: start, vb: 0, ready: false, offs: [] };
+    sl = S;
+    const on = (t, ty, fn, op) => { t.addEventListener(ty, fn, op || false); S.offs.push(function () { t.removeEventListener(ty, fn, op || false); }); };
+    S.off = () => { S.offs.forEach(fn => { try { fn(); } catch (e) {} }); S.offs = []; if (S.stopHold) S.stopHold(); };
+    /* 눈금: 0.5℃ 작은 눈금(좁으면 1℃), 숫자는 1·5·10℃ 중 글자가 겹치지 않는 간격, 양끝은 범위 숫자 */
+    const ticks = () => {
+      const w = scl.getBoundingClientRect().width || 200, pc = w / (mx - mn);
+      const sm = pc * 0.5 >= 4 ? 0.5 : (pc >= 4 ? 1 : 5);
+      const st = [1, 5, 10, 20].filter(s => s * pc >= 34)[0] || 20;
+      let h = '';
+      for (let i = 0; mn + i * sm <= mx + 1e-6; i++) {
+        const x = Math.round((mn + i * sm) * 10) / 10;
+        const big = Math.abs(x / st - Math.round(x / st)) < 1e-6 || x === mn || x === mx, mid = Math.abs(x - Math.round(x)) < 1e-6;
+        h += '<div class="stk' + (big ? ' b' : mid ? ' m' : '') + '" style="left:' + pct(x).toFixed(2) + '%"></div>';
+      }
+      for (let x = Math.ceil(mn / st) * st; x <= mx + 1e-6; x += st) { if (x === mn || x === mx) continue; if ((x - mn) * pc < 26 || (mx - x) * pc < 26) continue; h += '<div class="stn" style="left:' + pct(x).toFixed(2) + '%">' + fmtN(x) + '</div>'; }
+      h += '<div class="stn e" style="left:0%">' + fmtN(mn) + '℃</div><div class="stn e" style="left:100%">' + fmtN(mx) + '℃</div>';
+      scl.innerHTML = h;
+    };
+    on(window, 'resize', function () { setTimeout(ticks, 80); }); /* v009 화면 회전·크기 바뀜 → 눈금 다시 그림 */
+    const paint = () => {
+      const v = S.v, o = outOf(r, v), cc = slColor(r, v), nr = !o && cc.z === 'near';
+      pnl.className = 'whp ' + (o ? 'out' : nr ? 'in near' : 'in');
+      nEl.innerHTML = fmt(v) + '<small>℃</small>';
+      nEl.style.color = cc.tx;
+      knob.style.left = pct(v).toFixed(2) + '%';
+      lab.textContent = o ? '기준 밖 ⚠' : nr ? '기준 안 · 경계 근접' : '기준 안 ✓';
+      lab.style.background = o ? cc.tx : cc.bg; lab.style.color = o ? '#fff' : cc.tx; lab.style.borderColor = o ? cc.tx : cc.bd;
+      ssl.setAttribute('aria-valuenow', String(v)); ssl.setAttribute('aria-valuetext', fmt(v) + '℃ ' + (o ? '기준 밖' : nr ? '기준 안 경계 근접' : '기준 안'));
+    };
+    const setV = (x, buzz) => {
+      x = clamp(x); if (x === S.v) return; S.v = x; paint();
+      if (buzz && S.ready && navigator.vibrate && Date.now() - S.vb > 40) { S.vb = Date.now(); try { navigator.vibrate(6); } catch (e) {} }
+    };
+    const fromX = cx => { const rc = rail.getBoundingClientRect(); return mn + (cx - rc.left) / (rc.width || 1) * (mx - mn); };
+    /* 막대 끌기·누르기 */
+    let drag = null;
+    const dn = cx => { drag = 1; ssl.classList.add('drag'); setV(fromX(cx), true); };
+    const mv = cx => { if (drag) setV(fromX(cx), true); };
+    const up = () => { drag = null; ssl.classList.remove('drag'); };
+    if (window.PointerEvent) {
+      on(ssl, 'pointerdown', ev => { if (ev.button > 0) return; ev.preventDefault(); try { ssl.setPointerCapture(ev.pointerId); } catch (e) {} try { ssl.focus(); } catch (e) {} dn(ev.clientX); });
+      on(ssl, 'pointermove', ev => { if (drag) { ev.preventDefault(); mv(ev.clientX); } });
+      on(ssl, 'pointerup', up); on(ssl, 'pointercancel', up); on(ssl, 'lostpointercapture', up);
+    } else {
+      on(ssl, 'touchstart', ev => { ev.preventDefault(); dn(ev.touches[0].clientX); }, { passive: false });
+      on(ssl, 'touchmove', ev => { ev.preventDefault(); mv(ev.touches[0].clientX); }, { passive: false });
+      on(ssl, 'touchend', up); on(ssl, 'touchcancel', up);
+      on(ssl, 'mousedown', ev => { if (ev.button !== 0) return; ev.preventDefault(); dn(ev.clientX); });
+      on(window, 'mousemove', ev => mv(ev.clientX)); on(window, 'mouseup', up);
+    }
+    on(ssl, 'keydown', ev => {
+      const d = { ArrowLeft: -0.1, ArrowDown: -0.1, ArrowRight: 0.1, ArrowUp: 0.1, PageDown: -1, PageUp: 1 }[ev.key];
+      if (d) { ev.preventDefault(); setV(S.v + d, true); }
+    });
+    /* −0.1 / +0.1: 한 번 누르면 0.1, 길게 누르면 계속 (오래 누를수록 빨라짐) */
+    let hT = 0, hBtn = null;
+    S.stopHold = () => { clearTimeout(hT); hT = 0; if (hBtn) hBtn.classList.remove('on'); hBtn = null; };
+    const hold = (b, ev) => {
+      ev.preventDefault(); S.stopHold(); hBtn = b; b.classList.add('on');
+      const d = +b.dataset.s / 10; let n = 0;
+      const rep = () => { setV(S.v + d, true); n++; hT = setTimeout(rep, n > 15 ? 40 : 90); };
+      setV(S.v + d, true); hT = setTimeout(rep, 450);
+    };
+    [].forEach.call(el.querySelectorAll('.sstep'), b => {
+      if (window.PointerEvent) {
+        on(b, 'pointerdown', ev => { if (ev.button > 0) return; try { b.setPointerCapture(ev.pointerId); } catch (e) {} hold(b, ev); });
+        on(b, 'pointerup', S.stopHold); on(b, 'pointercancel', S.stopHold); on(b, 'lostpointercapture', S.stopHold);
+      } else {
+        on(b, 'touchstart', ev => hold(b, ev), { passive: false }); on(b, 'touchend', S.stopHold); on(b, 'touchcancel', S.stopHold);
+        on(b, 'mousedown', ev => hold(b, ev)); on(b, 'mouseup', S.stopHold); on(b, 'mouseleave', S.stopHold);
+      }
+      on(b, 'contextmenu', ev => ev.preventDefault());
+    });
+    on(window, 'resize', ticks);
+    ticks(); paint();
+    requestAnimationFrame(() => { if (sl === S) ticks(); });
+    setTimeout(() => { S.ready = true; }, 250);
+    el.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x;
+      if (x === 'chip') { setV(+b.dataset.v, false); return; }
+      if (x === 'cancel') { sliderClose(); return; }
+      if (x === 'kbd') { sliderClose(); (pend[k] || (pend[k] = {})).kb = true; formView(); const inp = box.querySelector('input[data-in="temp"][data-k="' + k + '"]'); if (inp) inp.focus(); return; }
+      if (x === 'ok') { if (!needMe()) { sliderClose(); return; } const v = S.v; sliderClose(); saveTemp(f, k, v, 'slider'); }
+    });
+  }
+  /* ══════════ 온도 슬라이더 v007 끝 ══════════ */
+
+  /* ══════════ v006 말로 입력 (미흡 사유·특이사항·개선조치·이탈사항 칸) ══════════
+     · 🎤 누르고 말하면 칸 끝에 글자로 이어 붙임 (기존 글 안 지움). 다시 누르면 멈춤.
+     · 저장은 기존 방식 그대로: 받아쓴 글을 사람이 보고 고친 뒤 칸 밖을 누르면 저장 (자동으로 값을 지어내지 않음)
+     · 브라우저 받아쓰기가 안 되면(지원 안 함·권한 거부·오류) 휴대폰 키보드 🎤 안내 */
+  const PHR = ['즉시 재청소함', '담당자에게 알림', '재점검 예정'];
+  let mic = null;
+  function vFix(s) { return String(s || '').replace(/햇섭|햇삽|해섭|해석/g, '해썹').replace(/금속\s*냉동/g, '급속냉동').replace(/KSOP|케이에스오피/gi, 'K-HACCP').replace(/\s+/g, ' ').trim(); }
+  function vField(kind, k) { const all = box.querySelectorAll('input[data-in="' + kind + '"],textarea[data-in="' + kind + '"]'); for (let i = 0; i < all.length; i++) if (all[i].dataset.k === k) return all[i]; return null; }
+  function vOn(kind, k) { return !!(mic && mic.kind === kind && mic.k === k); }
+  function vbar(kind, k) {
+    const on = vOn(kind, k);
+    return '<div class="vbar" data-vk="' + E(kind + '~' + k) + '"><button class="mic' + (on ? ' on' : '') + '" data-a="mic" data-in="' + kind + '" data-k="' + E(k) + '">' + (on ? '⏹ 듣는 중… (다시 누르면 멈춤)' : '🎤 말로 입력') + '</button>' +
+      PHR.map(t => '<button class="phr" data-a="phr" data-in="' + kind + '" data-k="' + E(k) + '" data-t="' + E(t) + '">' + E(t) + '</button>').join('') + '<div class="vhint"></div></div>';
+  }
+  function vPaint() { [].forEach.call(box.querySelectorAll('button.mic'), b => { const on = vOn(b.dataset.in, b.dataset.k); b.classList.toggle('on', on); b.textContent = on ? '⏹ 듣는 중… (다시 누르면 멈춤)' : '🎤 말로 입력'; }); }
+  function vHint(kind, k, msg) { [].forEach.call(box.querySelectorAll('.vbar'), v => { if (v.dataset.vk === kind + '~' + k) { const h = v.querySelector('.vhint'); if (h) h.textContent = msg || ''; } }); }
+  function vAppend(kind, k, txt) { const el = vField(kind, k); if (!el || !txt) return null; const c0 = el.value.replace(/\s+$/, ''); el.value = c0 + (c0 ? ' ' : '') + txt; el.classList.add('vnew'); return el; }
+  function vFocus(el) { if (!el) return; try { el.focus(); const n = el.value.length; if (el.setSelectionRange) el.setSelectionRange(n, n); } catch (e) {} }
+  function vNo(kind, k, why) { vHint(kind, k, '이 기기에서는 바로 받아쓰기가 안 됩니다. 칸을 누른 뒤 휴대폰 키보드의 🎤 버튼을 눌러 말하세요' + (why === 'not-allowed' || why === 'service-not-allowed' ? ' (마이크 권한이 꺼져 있음)' : '')); say('휴대폰 키보드의 🎤 버튼을 눌러 말하세요'); vFocus(vField(kind, k)); }
+  function micStop() { if (mic && mic.r) { try { mic.r.stop(); } catch (e) {} } }
+  function micToggle(kind, k) {
+    if (mic) { const same = vOn(kind, k); micStop(); if (same) return; }
+    if (!needMe()) return;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { vNo(kind, k, ''); return; }
+    let r; try { r = new SR(); } catch (e) { vNo(kind, k, ''); return; }
+    r.lang = 'ko-KR'; r.continuous = false; r.interimResults = false; r.maxAlternatives = 1;
+    const m = { r: r, kind: kind, k: k, got: false, err: '' }; mic = m;
+    r.onresult = ev => { for (let i = ev.resultIndex; i < ev.results.length; i++) { const x = ev.results[i]; if (x.isFinal) { const t = vFix(x[0].transcript); if (t && vAppend(kind, k, t)) m.got = true; } } };
+    r.onerror = ev => { m.err = (ev && ev.error) || 'error'; };
+    r.onend = () => {
+      if (mic === m) mic = null; vPaint();
+      if (m.got) { vHint(kind, k, '받아쓴 글을 확인하고 고칠 곳은 고쳐 주세요. 칸 밖을 누르면 저장됩니다'); vFocus(vField(kind, k)); return; }
+      if (m.err === 'no-speech' || (!m.err)) { vHint(kind, k, '말소리가 들리지 않았습니다. 다시 누르고 말해 주세요'); return; }
+      if (m.err !== 'aborted') vNo(kind, k, m.err);
+    };
+    try { r.start(); } catch (e) { mic = null; vNo(kind, k, 'start'); return; }
+    vPaint(); vHint(kind, k, '');
+  }
+  /* ══════════ 말로 입력 끝 ══════════ */
+
+  const css = document.createElement('style');
+  css.textContent = `
+#hck{position:fixed;top:0;left:0;right:0;bottom:0;height:100%;height:calc(var(--vh,1vh)*100);z-index:2147483000;background:#F1F3F5;color:#111;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:19px;line-height:1.45;word-break:keep-all;overflow-wrap:break-word}
+#hck *{box-sizing:border-box}
+#hck select,#hck input,#hck textarea,#hck img{max-width:100%}
+#hck button,#hck input,#hck select,#hck textarea{font-family:inherit;color:#111}
+#hck button{cursor:pointer}
+#hck .top{position:-webkit-sticky;position:sticky;top:0;z-index:20;background:#14432A;color:#fff;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));box-shadow:0 2px 6px rgba(0,0,0,.18)}
+#hck .top .row1{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1100px;margin:0 auto}
+#hck .top h1{margin:0;font-size:24px;font-size:clamp(18px,1vw + 14px,24px);font-weight:900;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hck .ver{font-size:15px;font-weight:700;background:#fff;color:#14432A;border-radius:8px;padding:3px 9px;white-space:nowrap}
+#hck .sync{font-size:15px;font-weight:700;padding:3px 9px;border-radius:8px;white-space:nowrap;background:#E3F5E8;color:#0B5A2A}
+#hck .fsb{min-height:50px;padding:0 16px;border-radius:12px;border:2px solid #fff;background:#fff;color:#14432A;font-size:18px;font-weight:900;white-space:nowrap}
+#hck .sync.wait{background:#FFF1DC;color:#8A4300}
+#hck .sync.err{background:#FDE2E2;color:#9B1C1C}
+#hck .back{min-height:50px;padding:0 16px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:19px;font-weight:800;white-space:nowrap}
+#hck .wrap{max-width:1100px;margin:0 auto;padding:14px 14px 120px}
+#hck .datebar{display:flex;align-items:center;gap:8px;margin:4px 0 14px;flex-wrap:wrap}
+#hck .datebar .d{font-size:26px;font-size:clamp(21px,1.2vw + 16px,26px);font-weight:900;flex:1 1 auto;min-width:0}
+#hck .datebar button,#hck .datebar select{min-height:54px;padding:0 16px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;font-size:19px;font-weight:800}
+#hck .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+#hck .num{text-align:left;background:#fff;border:2px solid #D5DAE0;border-radius:16px;padding:12px 14px}
+#hck .num{min-width:0}
+#hck .num b{display:block;font-size:40px;font-size:clamp(30px,2.5vw + 22px,40px);font-weight:900;line-height:1.1}
+#hck .num span{font-size:17px;font-weight:700;color:#333}
+#hck .num.ok b{color:#0B6B2E}#hck .num.bad b{color:#C62828}
+#hck h2{font-size:21px;font-weight:900;margin:22px 0 10px;color:#14432A}
+#hck .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+#hck .card{display:flex;flex-direction:column;align-items:stretch;text-align:left;background:#fff;border:2px solid #C9D0D7;border-radius:16px;padding:14px 16px;min-height:118px;font-size:19px}
+#hck .card:active{transform:translateY(1px)}
+#hck .card .ct{font-size:22px;font-weight:900;line-height:1.3}
+#hck .card .cs{font-size:16px;font-weight:600;color:#333;margin-top:2px}
+#hck .card{min-width:0;max-width:100%}
+#hck .card .cm{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:10px}
+#hck .card .ap{font-size:15px;font-weight:700;color:#444}
+#hck .card .bd{white-space:normal;max-width:100%;margin-left:auto;text-align:center}
+#hck .bd{font-size:17px;font-weight:900;padding:5px 11px;border-radius:10px;border:2px solid;white-space:nowrap}
+#hck .bd.ok{color:#0B6B2E;border-color:#0B6B2E;background:#E3F5E8}
+#hck .bd.warn{color:#8A4300;border-color:#D97706;background:#FFF1DC}
+#hck .bd.bad{color:#fff;border-color:#C62828;background:#C62828}
+#hck .bd.mid{color:#1E4E9B;border-color:#1E5BB8;background:#E6EEFB}
+#hck .bd.todo{color:#555;border-color:#9AA4AE;background:#F4F5F7}
+#hck .card.due{border-color:#14432A;border-width:3px}
+#hck .card.link{background:#F7F8FA;border-style:dashed}
+#hck .reqbox{margin-top:26px;background:#fff;border:3px solid #14432A;border-radius:18px;padding:16px}
+#hck .reqbox p{margin:6px 0 12px;font-size:18px;font-weight:600}
+#hck .big{width:100%;min-height:64px;border-radius:14px;border:0;background:#14432A;color:#fff;font-size:22px;font-weight:900}
+#hck .big.sub{background:#fff;color:#14432A;border:3px solid #14432A}
+#hck .fhead{background:#fff;border:2px solid #D5DAE0;border-radius:16px;padding:12px 16px;margin-bottom:12px}
+#hck .fhead .ft{font-size:25px;font-size:clamp(21px,1.2vw + 16px,25px);font-weight:900}
+#hck .fhead .fs{font-size:17px;font-weight:600;color:#333}
+#hck .fhead .meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+#hck .fhead select{max-width:100%;min-height:54px;border-radius:12px;border:2px solid #9AA4AE;font-size:19px;font-weight:800;padding:0 10px;background:#fff}
+#hck .prog{font-size:18px;font-weight:800}
+#hck .sec{background:#fff;border:2px solid #D5DAE0;border-radius:16px;margin:14px 0;overflow:hidden}
+#hck .sech{display:flex;align-items:center;gap:10px;background:#E7EFE9;padding:10px 14px;flex-wrap:wrap}
+#hck .sech b{font-size:21px;font-weight:900;flex:1 1 auto;color:#14432A}
+#hck .sech .all{min-height:54px;padding:0 16px;border-radius:12px;border:3px solid #0B6B2E;background:#fff;color:#0B6B2E;font-size:19px;font-weight:900;white-space:nowrap}
+#hck .secn{padding:8px 14px 0;font-size:16px;font-weight:600;color:#333}
+#hck .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center;padding:12px 14px;border-top:1px solid #E3E6EA}
+#hck .r:first-of-type{border-top:0}
+#hck .r>*{min-width:0;max-width:100%}
+#hck .q{font-size:19px;font-weight:600}
+#hck .q small{display:block;font-size:16px;font-weight:600;color:#3D4650;margin-top:2px}
+#hck .q .g{display:inline-block;font-size:14px;font-weight:800;color:#14432A;background:#E7EFE9;border-radius:6px;padding:1px 7px;margin-right:6px;vertical-align:2px}
+#hck .ch{display:flex;flex-wrap:wrap;gap:8px}
+#hck .ch button{min-width:108px;min-height:58px;padding:0 12px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;font-size:20px;font-weight:800;white-space:nowrap}
+#hck .ch button.y.on{background:#0B6B2E;border-color:#0B6B2E;color:#fff}
+#hck .ch button.n.on{background:#C62828;border-color:#C62828;color:#fff}
+#hck .why{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+#hck .why input{flex:1 1 0;min-width:0;width:100%;min-height:54px;border-radius:12px;border:2px solid #C62828;padding:0 12px;font-size:19px;background:#FFF7F7}
+#hck .tin{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#hck .tin .sg{min-width:58px;min-height:58px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;font-size:26px;font-weight:900}
+#hck .tin .sg.on{background:#1E3A6E;color:#fff;border-color:#1E3A6E}
+#hck .tin input::placeholder{font-size:17px;font-weight:700;color:#6B7280}
+#hck .tin input{width:130px;min-height:58px;border-radius:12px;border:2px solid #1E5BB8;font-size:26px;font-weight:900;text-align:center;background:#FFFBEA}
+#hck .tin .rec{min-height:58px;padding:0 18px;border-radius:12px;border:0;background:#1E5BB8;color:#fff;font-size:20px;font-weight:900}
+#hck .tdone{grid-column:1/-1;font-size:18px;font-weight:800}
+#hck .tdone .v{font-size:24px}
+#hck .tdone.out{color:#B91C1C}
+#hck .tdone.in{color:#0B5A2A}
+#hck .lab{font-size:15px;font-weight:900;padding:2px 8px;border-radius:6px;margin-left:6px;vertical-align:3px}
+#hck .lab.in{background:#E3F5E8;color:#0B5A2A}#hck .lab.out{background:#C62828;color:#fff}
+#hck .ng{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:flex-end}
+#hck .ng label{display:flex;flex-direction:column;align-items:center;font-size:15px;font-weight:800}
+#hck .ng input{width:66px;min-height:54px;border-radius:10px;border:2px solid #9AA4AE;font-size:22px;font-weight:900;text-align:center}
+#hck .ng .zero{min-height:54px;padding:0 12px;border-radius:10px;border:2px solid #0B6B2E;background:#fff;color:#0B6B2E;font-size:17px;font-weight:900}
+#hck .ng .tot{font-size:16px;font-weight:900;padding:0 6px;align-self:center}
+#hck .txt input,#hck .txt select{width:260px;max-width:60vw;min-height:54px;border-radius:12px;border:2px solid #9AA4AE;padding:0 10px;font-size:19px;font-weight:700;background:#fff}
+#hck .txt .now{min-height:54px;padding:0 12px;margin-left:6px;border-radius:12px;border:2px solid #1E5BB8;background:#fff;color:#1E5BB8;font-size:17px;font-weight:900}
+#hck .info{padding:12px 14px;border-top:1px solid #E3E6EA;font-size:17px;font-weight:600;color:#3D4650;background:#FAFAFB}
+#hck .person{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#hck .person{min-width:0;max-width:100%}
+#hck .person select{max-width:100%;min-height:54px;border-radius:12px;border:2px solid #14432A;font-size:20px;font-weight:900;padding:0 10px;background:#fff}
+#hck .person .off{min-height:54px;padding:0 14px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;font-size:17px;font-weight:800}
+#hck .person .off.on{background:#555;color:#fff;border-color:#555}
+#hck .notes{background:#fff;border:2px solid #D5DAE0;border-radius:16px;padding:12px 14px;margin:14px 0}
+#hck .notes label{display:block;font-size:18px;font-weight:900;margin:8px 0 4px}
+#hck .notes textarea{width:100%;min-height:64px;border-radius:12px;border:2px solid #9AA4AE;padding:10px;font-size:19px;font-weight:600;resize:vertical}
+#hck .fin{position:-webkit-sticky;position:sticky;bottom:0;background:linear-gradient(rgba(241,243,245,0),#F1F3F5 30%);padding:18px 0 12px;padding:18px 0 max(12px,env(safe-area-inset-bottom));display:flex;gap:10px}
+#hck .fin .big{flex:1}
+#hck .prbox{margin:18px 0 6px}
+#hck .prbox .big.pr{display:block;width:100%;min-height:62px;background:#1E4E8C;color:#fff;font-size:21px}
+#hck .prbox .big.pr[disabled]{opacity:.6}
+#hck .prst{text-align:center;font-size:16px;font-weight:700;color:#1E4E8C;margin-top:8px;word-break:keep-all}
+#hck .warnbox{background:#FFF1DC;border:2px solid #D97706;color:#7A3A00;border-radius:12px;padding:10px 14px;font-size:18px;font-weight:700;margin:10px 0}
+#hck .topinfo{font-size:17px;font-weight:700;color:#14432A;margin-top:6px}
+#hck .tin .whb{min-height:58px;padding:0 18px;border-radius:12px;border:2px solid #14432A;background:#14432A;color:#fff;font-size:20px;font-weight:900}
+#hck .tin .kbb{min-height:58px;padding:0 14px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;color:#333;font-size:17px;font-weight:800}
+#hck .tin.tkb{grid-column:1/-1}
+#hck .tdone button.v{font:inherit;font-size:24px;font-weight:900;color:inherit;background:#fff;border:2px solid currentColor;border-radius:10px;padding:2px 10px;min-height:44px;margin-right:4px}
+#hck .vbar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#hck .vbar .mic{flex:1 1 230px;max-width:100%;min-height:58px;border-radius:12px;border:2px solid #1E4E8C;background:#fff;color:#1E4E8C;font-size:20px;font-weight:900;white-space:nowrap;padding:0 12px}
+#hck .vbar .mic.on{background:#C62828;border-color:#C62828;color:#fff}
+#hck .vbar .phr{max-width:100%;min-height:54px;padding:0 14px;border-radius:27px;border:2px solid #9AA4AE;background:#fff;color:#222;font-size:17px;font-weight:800;white-space:nowrap}
+#hck .vbar .vhint{flex-basis:100%;font-size:17px;font-weight:800;color:#7A3A00;word-break:keep-all}
+#hck .vbar .vhint:empty{display:none}
+#hck .vnew{border-color:#1E4E8C!important;background:#F2F7FF!important}
+${SLIDER_CSS}
+#hck-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(30px);opacity:0;transition:.25s;background:#111;color:#fff;font-size:19px;font-weight:800;padding:14px 22px;border-radius:14px;z-index:2147483001;pointer-events:none;max-width:90vw;text-align:center;font-family:Pretendard,'Noto Sans KR',sans-serif}
+#hck-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:700px){
+ #hck{font-size:18px}
+ #hck .r{grid-template-columns:1fr}
+ #hck .ch button{flex:1;min-width:0}
+ #hck .tin{justify-content:flex-start}
+ #hck .ng{justify-content:flex-start}
+ #hck .nums{grid-template-columns:repeat(3,1fr)}
+ #hck .num b{font-size:32px}
+ #hck .top h1{font-size:19px}
+ #hck .ver,#hck .sync{font-size:13px;padding:2px 7px}
+ #hck .top{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:6px}
+ #hck .back{min-height:46px;font-size:17px;padding:0 12px}
+ #hck .txt input,#hck .txt select{width:100%;max-width:none}
+ #hck .txt{display:flex;gap:6px}
+ #hck .txt input,#hck .txt select{flex:1 1 0;min-width:0}
+ #hck .txt .now{margin-left:0;flex:0 0 auto}
+ #hck .cards{grid-template-columns:minmax(0,1fr)}
+ #hck .top .row1{gap:6px 8px}
+ #hck .top .back{order:1}
+ #hck .top .back+h1{visibility:hidden}
+ #hck .top h1{order:2;flex:1 1 0}
+ #hck .fsb{order:3;min-height:46px;font-size:16px;padding:0 10px}
+ #hck .ver{order:4}
+ #hck .sync{order:5}
+ #hck .wrap{padding-left:10px;padding-right:10px}
+ #hck .r{padding-left:12px;padding-right:12px}
+ #hck .ch button{min-height:56px}
+ #hck .vbar .phr{white-space:normal}
+}
+@media (max-width:440px){
+ #hck .ver .vx,#hck .ver .vy{display:none}
+ #hck .top{padding-left:10px;padding-right:10px}
+ #hck .nums{gap:6px}
+ #hck .num{padding:10px 8px}
+ #hck .num span{font-size:16px}
+ #hck .datebar button,#hck .datebar select{padding:0 10px}
+ #hck .sech{padding:10px}
+}
+@media (max-width:1100px){#hck .ver .vx,#hck .ver .vy{display:none}}
+@supports (height:100dvh){#hck,#hck-wh{height:100dvh}}`;
+  let sr = null;
+
+  function topBar(inForm) {
+    return '<div class="top"><div class="row1">' + (inForm ? '<button class="back" data-a="home">◀ 목록</button>' : '') +
+      '<h1>🧾 HACCP 현장점검</h1><span class="ver">' + VER + ' · <span class="vy">' + BUILT.slice(0, 5) + '</span>' + BUILT.slice(5) + '<span class="vx"> 업데이트</span></span><span class="sync" id="hck-sync">확인 중</span>' + fsBtn() + '</div></div>';
+  }
+  /* v002 전체 화면: 「앱 설치」가 안 되는 오래된 태블릿(갤탭 SM-T583)은 바로가기로 열어 주소창이 보임 → 버튼 한 번으로 주소창·알림줄 숨김.
+     한 번 켜 두면(기억) 다음에 열었을 때 화면 아무 곳이나 처음 누를 때 다시 전체 화면이 됨(브라우저 규칙상 자동은 불가, 누름이 필요). */
+  const LS_FS = 'wonryo_hck_fs';
+  function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsCan() { const d = document.documentElement; if (!(d.requestFullscreen || d.webkitRequestFullscreen)) return false; try { if (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches) return false; } catch (e) {} return true; }
+  function fsBtn() { return fsCan() ? '<button class="fsb" data-a="fs" id="hck-fs">' + (fsEl() ? '⤡ 전체 화면 끄기' : '⛶ 전체 화면') + '</button>' : ''; }
+  function fsOn(silent) { const d = document.documentElement; const bad = () => { try { localStorage.setItem(LS_FS, '0'); } catch (e) {} if (!silent) say('이 기기에서는 전체 화면을 켤 수 없습니다'); }; try { const p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen(); if (p && p.catch) p.catch(bad); } catch (e) { bad(); } }
+  function fsOff() { try { const p = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  function fsToggle() { if (fsEl()) { try { localStorage.setItem(LS_FS, '0'); } catch (e) {} fsOff(); } else { try { localStorage.setItem(LS_FS, '1'); } catch (e) {} fsOn(); } }
+  function fsPaint() { const b = sr && sr.getElementById ? sr.getElementById('hck-fs') : null; if (b) b.textContent = fsEl() ? '⤡ 전체 화면 끄기' : '⛶ 전체 화면'; }
+  document.addEventListener('fullscreenchange', fsPaint); document.addEventListener('webkitfullscreenchange', fsPaint);
+  document.addEventListener('click', ev => { let want = false; try { want = localStorage.getItem(LS_FS) === '1'; } catch (e) {} if (!want || fsEl() || !fsCan()) return; const t = ev.target; if (t && t.closest && t.closest('[data-a="fs"]')) return; fsOn(true); }, true);
+  function paintSync() {
+    const el = sr && sr.getElementById('hck-sync'); if (!el) return;
+    const n = outboxN();
+    let on = false; try { on = typeof shareOn === 'function' && shareOn() && !!(window.WLOCK && WLOCK.shareKey && WLOCK.shareKey()); } catch (e) {}
+    if (!on) { el.className = 'sync err'; el.textContent = '⚠ 공유 연결 안 됨 · 이 기기에만 저장'; return; }
+    if (n) { el.className = 'sync wait'; el.textContent = '⏳ 보내는 중 ' + n + '건'; return; }
+    if (pullErr) { el.className = 'sync err'; el.textContent = '⚠ 인터넷 확인 · 이 기기에 저장됨'; return; }
+    el.className = 'sync'; el.textContent = '✔ 저장됨' + (lastPullOk ? ' · ' + lastPullOk + ' 동기화' : '');
+  }
+
+  function cardHtml(f, extraCls) {
+    const b = badge(f, D);
+    return '<button class="card ' + (extraCls || '') + '" data-a="open" data-f="' + f.id + '"><span class="ct">' + E(f.t) + '</span><span class="cs">' + E(f.full) + '</span>' +
+      '<span class="cm"><span class="ap">' + E(f.cycT) + ' · 승인 ' + E(f.ap) + '</span><span class="bd ' + b.cls + '">' + E(b.t) + '</span></span></button>';
+  }
+  function reqState(d) {
+    const o = ldb(LS_C), rq = o.req || {}; let req = '', done = '';
+    Object.keys(rq).forEach(k => { if (k.indexOf('hckreq~' + d + '~') !== 0) return; const t = k.split('~').pop(); if (/~done~/.test(k)) { if (t > done) done = t; } else if (t > req) req = t; });
+    return { req, done };
+  }
+  function home() {
+    cur = null;
+    const due = FORMS.filter(f => dueOn(f, D)), mon = FORMS.filter(f => f.cyc === 'month'), anyF = FORMS.filter(f => f.cyc === 'any'), rest = FORMS.filter(f => !dueOn(f, D) && f.cyc !== 'month' && f.cyc !== 'any');
+    let doneN = 0, badN = 0; due.forEach(f => { const c = counts(f, getRec(f, D)); if (c.done) doneN++; badN += c.bad; });
+    FORMS.filter(f => !dueOn(f, D)).forEach(f => { const r = getRec(f, D); if (anyVal(r)) badN += counts(f, r).bad; });
+    const today = ymd(new Date()), x = dObj(D);
+    let h = topBar(false) + '<div class="wrap">';
+    h += '<div class="datebar"><button data-a="day" data-n="-1">◀ 전날</button><span class="d">' + (x.getMonth() + 1) + '월 ' + x.getDate() + '일 (' + WD[x.getDay()] + ')' + (D === today ? ' · 오늘' : D < today ? ' · <span style="color:#C62828">지난 날짜</span>' : ' · <span style="color:#1E5BB8">앞 날짜</span>') + '</span>' +
+      (D !== today ? '<button data-a="today">오늘로</button>' : '') + '<button data-a="day" data-n="1">다음날 ▶</button>' +
+      '<select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>';
+    h += '<div class="nums"><div class="num"><b>' + due.length + '</b><span>오늘 할 일지</span></div><div class="num ok"><b>' + doneN + '</b><span>완료</span></div><div class="num ' + (badN ? 'bad' : '') + '"><b>' + badN + '</b><span>미흡·기준 밖</span></div></div>';
+    h += '<h2>오늘 할 일지 (' + WD[x.getDay()] + '요일)</h2><div class="cards">' + due.map(f => cardHtml(f, 'due')).join('') + '</div>';
+    h += '<h2>이번 달 1회</h2><div class="cards">' + mon.map(f => { const md0 = monthDone(f, D); return md0 && md0 !== D ? cardHtml(f).replace('<span class="bd todo">미작성</span>', '<span class="bd ok">✔ ' + md(md0) + ' 완료</span>') : cardHtml(f, md0 ? '' : 'due'); }).join('') + '</div>';
+    h += '<h2>필요할 때 쓰는 일지</h2><div class="cards">' + anyF.map(f => cardHtml(f)).join('') + '</div>';
+    h += '<h2>다른 요일 일지 (오늘 할 차례는 아니지만 열어서 쓸 수 있음)</h2><div class="cards">' + rest.map(f => cardHtml(f)).join('') + '</div>';
+    h += '<h2>다른 곳에서 쓰는 일지</h2><div class="cards">' +
+      '<a class="card link" href="field.html" style="text-decoration:none;color:#111"><span class="ct">🍞 생산일지 · CCP 일지</span><span class="cs">오븐 가열·급속냉동·크림배합·금속검출·생산량</span><span class="cm"><span class="ap">생산실 키오스크 화면</span><span class="bd mid">열기 ›</span></span></a>' +
+      '<div class="card link"><span class="ct">🩺 종사자 건강상태</span><span class="cs">직원 각자 건강일지 앱에서 작성 (조조가 매일 K-HACCP에 옮김)</span><span class="cm"><span class="ap">이 화면에서는 쓰지 않음</span></span></div></div>';
+    const rs = reqState(D);
+    h += '<div class="reqbox"><b style="font-size:22px">🌙 퇴근 전: 조조에게 K-HACCP 반영 요청</b><p>오늘 점검한 값을 조조가 K-HACCP 일지에 옮겨 적습니다. 다 끝나면 아래 버튼을 눌러 주세요.' +
+      (rs.done ? '<br><span style="color:#0B6B2E">✔ 조조 반영 완료 ' + hmOf(rs.done) + '</span>' : rs.req ? '<br><span style="color:#1E5BB8">⏳ 요청 보냄 ' + hmOf(rs.req) + ' · 조조가 반영하면 여기에 표시됩니다</span>' : '') +
+      '</p><button class="big" data-a="req">조조에게 반영 요청 보내기</button></div>';
+    h += '</div>';
+    box.innerHTML = h; paintSync();
+  }
+
+  function rowHtml(f, rec, r) {
+    if (r.ty === 'info') return '<div class="info">' + E(r.t) + '</div>';
+    const q = '<div class="q">' + (r.g ? '<span class="g">' + E(r.g) + '</span>' : '') + E(r.t) + (r.h ? '<small>' + E(r.h) + '</small>' : '') + (r.std ? '<small>기준 ' + E(r.std) + '</small>' : '') + '</div>';
+    if (r.ty === 'ok') {
+      const e = rec.it[r.k] || {}, lb = L[r.o] || L.ok;
+      let h = '<div class="r">' + q + '<div class="ch"><button class="y' + (e.v === 'y' ? ' on' : '') + '" data-a="set" data-k="' + r.k + '" data-v="y">' + (e.v === 'y' ? '✔ ' : '') + lb[0] + '</button><button class="n' + (e.v === 'n' ? ' on' : '') + '" data-a="set" data-k="' + r.k + '" data-v="n">' + (e.v === 'n' ? '✖ ' : '') + lb[1] + '</button></div>';
+      if (e.v === 'n') h += '<div class="why"><input data-in="note" data-k="' + r.k + '" placeholder="무엇이 문제인가요? (이탈 내용·조치)" value="' + E(e.note || '') + '"></div>' + vbar('note', r.k);
+      return h + '</div>';
+    }
+    if (r.ty === 'temp') {
+      const e = rec.tp[r.k], p = pend[r.k] || {};
+      const neg = p.neg != null ? p.neg : r.hi < 0;
+      const has = e && e.v != null && e.v !== '';
+      /* v007: 기본은 막대 슬라이더(↔ 막대로 고르기). 숫자판 입력은 「⌨ 직접 입력」을 눌렀을 때만 보임 */
+      let h = '<div class="r">' + q + '<div class="tin"><button class="whb" data-a="slide" data-k="' + r.k + '">↔ ' + (has ? '다시 고르기' : '막대로 고르기') + '</button>' + (p.kb || p.raw ? '' : '<button class="kbb" data-a="kbd" data-k="' + r.k + '">⌨ 직접 입력</button>') + '</div>';
+      if (p.kb || p.raw) h += '<div class="tin tkb"><button class="sg' + (neg ? ' on' : '') + '" data-a="sign" data-k="' + r.k + '" title="영하(−) 켜고 끄기">−</button><input data-in="temp" data-k="' + r.k + '" inputmode="decimal" placeholder="' + (e ? '다시 입력' : '℃') + '" value="' + E(p.raw || '') + '"><button class="rec" data-a="rec" data-k="' + r.k + '">기록</button><button class="kbb" data-a="kbx" data-k="' + r.k + '">닫기</button></div>';
+      if (has) { const o = outOf(r, e.v); h += '<div class="tdone ' + (o ? 'out' : 'in') + '"><button class="v" data-a="slide" data-k="' + r.k + '" title="눌러서 막대로 다시 고르기">' + (+e.v).toFixed(1) + '℃</button> · ' + E(e.hm || '') + ' 기록 · ' + E(e.by || '') + '<span class="lab ' + (o ? 'out' : 'in') + '">' + (o ? '기준 밖' : '기준 안') + '</span></div>'; }
+      return h + '</div>';
+    }
+    if (r.ty === 'nums') {
+      let tot = 0, all = true; const ins = r.cols.map((c, i) => { const e = rec.it[r.k + '|' + i]; const v = e && e.v !== '' && e.v != null ? e.v : ''; if (v === '') all = false; else tot += +v || 0; return '<label>' + E(c) + '<input data-in="num" data-k="' + r.k + '|' + i + '" inputmode="numeric" value="' + E(v) + '"></label>'; }).join('');
+      return '<div class="r">' + q + '<div class="ng">' + ins + '<span class="tot">합계 ' + (all ? tot : '-') + '</span><button class="zero" data-a="zero" data-k="' + r.k + '">포획 없음 (0)</button></div></div>';
+    }
+    const e = rec.it[r.k] || {};
+    if (r.ty === 'time') return '<div class="r">' + q + '<div class="txt"><input type="time" data-in="txt" data-k="' + r.k + '" value="' + E(e.v || '') + '"><button class="now" data-a="now" data-k="' + r.k + '">지금 시각</button></div></div>';
+    if (r.ty === 'date') return '<div class="r">' + q + '<div class="txt"><input type="date" data-in="txt" data-k="' + r.k + '" value="' + E(e.v || '') + '"></div></div>';
+    if (r.ty === 'name') return '<div class="r">' + q + '<div class="txt"><select data-in="txt" data-k="' + r.k + '"><option value="">고르기</option>' + NAMES.map(n => '<option' + (n === e.v ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div></div>';
+    return '<div class="r">' + q + '<div class="txt"><input data-in="txt" data-k="' + r.k + '" placeholder="' + E(r.ph || '') + '" value="' + E(e.v || '') + '"></div></div>';
+  }
+  /* ── v006 인쇄용 A4 한 장 = K-HACCP 출력 양식 그대로 (결재칸·표 칸 순서·문구·선 굵기·글자 크기) · 입력된 값만, 빈칸은 빈칸 ──
+     인쇄 서버(구글 HTML→PDF)는 바탕색을 못 그리므로 체크 표시는 K-HACCP 체크박스 모양 그림(PNG)으로 넣는다 */
+  const CB_ON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAC8klEQVR4AeyZu2tUQRSHD1kRJUFYExQUsdDKxkrQykIMWNj56GxstBGMouAfICg+wEYbGzsfnYWgWFgpWNlYaSE+QElcEIMiBs0Hey6zYV73ObOQhcOZPXPmzPebObk3sBP/xvwzIWP+sQq49XxRDt5YkK3nv2ZhsMBkO+sRAR8WlmT/1Xm58uSnvP3y15afJAYLTLDBaEKMCDhxdyDvvi2Z81mNYYPRhCoEcEUkmJM5jmGEVdkKAY/f/NZY9t5kLQTQZ9mTDwFN1kLAcG7s3KqA1FeW1Q1s29iTfTvWljqTLAQA/uh0X15dmhH1xGKUJBcAKODmyRN7eKofwy/JBdw8vsEKighTlDVpOZhUAO3ig/w0CP9bk0xACP7l+z/y8XumAmgb38kvd4Zcf7qIC1rnNzA3OynH9qz3gh25PRBuwJs0nOxUAKd+bnZquLXdlYGnQmcCgKfv2dRlZ+//iD55rVFCgEjso02Lq2ddCP7B61+C6ZpYHyVAAXjhAIInFrMJeeT7cul3Tt+X45qLErDyqQEUb0q8q7DGWatjmweevrfNxcSiBNC/K4sBHxLBbdnWai2e83XgqRMUACiJNmPOJSIG/uidga1sqVhQAKfENbuq2kTQNr6TpxY9T23GdSwogOKhzUwRTb+o2N9nUQI4Ka4b7yqmIpp+Ubn203iUAJKBjxFBrsu4SV87utb54tECKBIjgjyb8ZLCbHN1YqUEsFEVEZw6p8/6pq20AADKiAC+7rOePV1WSQDFYkSQ0yY8HJUFsBhA1x+2zpHXptUSAJiC4vmOMabn8Xxv02oLAA7QvZfnBeNXHTy9z1zb1ogAhUSIjrvyjQroCtrcZ1WAeRopxsUN7NqyJsX+lfY0WQsBh3evq1TMuqjloMlaCDhzYFJ2buq1vHX98jDCqpUKAQTunexnLQJ4GGFVGxGwfbonLy7MyMVDU2L2mSan8rDABBuMJseIAJ3gip7NTcvna5uzMFhgUj7TWwWYCbmP/wMAAP///ActtQAAAAZJREFUAwA60FG/XAOEkwAAAABJRU5ErkJggg==';
+  const CB_OFF = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAACd0lEQVR4AeyaMa8pQRTHT2g0GoVEIxE6HQpKSh2NRiK+gg/iK4hEo6FTUlKg0xGJRqLQaDS8d3+TzMZ1N7n73rx9u+9lJGf2zDgz8/ufs9vsbOTHP/6LyDe/y+Uip9MpEGPvb/DEVcDhcJDRaCT9fl+Gw6GMx+NAjL1hgGW/37tq+SJgPp/LZDKR8/ksj8fDddLfHIQBlul0KrC97/1JAAGbzUbFRCIRKZVKUq/XpdVqBWLsDQMsQMEGI742RwAlIoA/MpmMdLtdqVarks/nJZ1OB2LsDQMsMMEGI7c4PuYIWK1W9AW1tVpNEomE6oehgQUm2OBZLpdclDkC9BNfKBRCBa8oPxpEwPbhimbFVwIY4GFhIJlMcgmlaTZYYQZSCbjf7/jK4vG4uoaxeWXTzEpAGGG9MlkBXjPlV5ytgF+Z9bqurYDXTPkVZyvgV2a9rmsr4DVTfsX9QgX8QjBb1wowy5/5bFsB8xyarWArYJY/89m2AuY5NFvBVsAsf+azbQXMc2i2gq2AWf7MZ9sKmOfQbIX/owKxWMxJw+12c/ywOa9smllVgPfu0WhU8er37qoTskazwQozeEoAjh7YbrdyvV4ZCpXBBBtQmhXfEVCpVOjL8/lUx5lMUAO/0/zhObBwOgkbS5fLZS7KHAHZbFaKxaIaPB6PMhgMZLFYyG63C+SUnq8D2BsGWGACDsZcLoerzBFAj5NAAvBRu16vZTabBXJKz9cB7A0DLDDBBiO+tk8CGCSg0WhIKpUSHhbGgjQYYGk2mwLbO8sXAQRQona7Lb1eTzqdTiCn9HwdwN4wwMItDtu7uQp4DeKJD+qknr1fWdz8nwAAAP//XULauAAAAAZJREFUAwA3Bee/l7SiqwAAAABJRU5ErkJggg==';
+  function printHtml(f, rec, o) {
+    o = o || {};
+    const X = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const BR = s => X(s).replace(/\n/g, '<br>');
+    const d = rec.d || o.date;
+    const LB = o.L;
+    const cb = on => '<img class="cb" src="' + (on ? CB_ON : CB_OFF) + '">';
+    const off = p => { const e = rec.it[p + '|off']; return !!(e && e.v === 1); };
+    const val = k => { const e = rec.it[k]; return e && e.v != null ? String(e.v) : ''; };
+    const by = o.by || '';
+    /* 미흡 사유는 K-HACCP 양식에 따로 칸이 없어 특이사항 칸에 그대로 옮긴다 (적힌 글 그대로) */
+    const bad = [];
+    f.secs.forEach(s => s.rows.forEach(r => { if (r.ty === 'ok' || !r.ty) { const e = rec.it[r.k]; if (e && e.v === 'n') bad.push((r.g ? '[' + r.g + '] ' : '') + (r.t.length > 22 ? r.t.slice(0, 22) + '…' : r.t) + ' 미흡' + (e.note ? ': ' + e.note : '')); } }));
+    const memo = (key, emp) => { const v = String((rec[key] || {}).v || '').trim(); return v; };
+    const spTxt = [memo('sp')].concat(bad).filter(Boolean).join('\n');
+    const acTxt = memo('ac');
+    const tempCell = r => {
+      const e = rec.tp[r.k];
+      if (!e || e.v == null || e.v === '') return '<td class="b5 c tv"></td>';
+      const out = !isNaN(+e.v) && (+e.v < r.lo || +e.v > r.hi);
+      return '<td class="b5 c tv"><span class="tvn' + (out ? ' red' : '') + '">' + X((+e.v).toFixed(1)) + '</span>' + (e.hm || out ? '<div class="tm' + (out ? ' red' : '') + '">' + X(e.hm || '') + (out ? ' 기준밖' : '') + '</div>' : '') + '</td>';
+    };
+    const okCells = (e, lastBold) => '<td class="b5 c">' + cb(e && e.v === 'y') + '</td><td class="b6 c">' + cb(e && e.v === 'n') + '</td>';
+    const ap = f.ap || '';
+    /* 결재칸 (K-HACCP 출력 오른쪽 위). 실제 결재 전이라 도장·「작성완료/승인완료」 없이 이름만 */
+    const apv = '<table class="apv"><tr><td class="ak" rowspan="4">결재</td><td class="as"></td><td class="as"></td></tr>' +
+      '<tr><td class="ast"></td><td class="ast"></td></tr><tr><td class="an">' + X(by) + '</td><td class="an">' + X(ap) + '</td></tr>' +
+      '<tr><td class="an">작성자</td><td class="an">승인자</td></tr></table>';
+    let body = '';
+    if (f.id === 'daily') {
+      const R = {}; f.secs.forEach(s => s.rows.forEach(r => { R[r.k] = r; }));
+      const q = k => '<td class="b5 qq" colspan="4">' + X(R[k].t) + '</td>' + okCells(rec.it[k]);
+      const tq = '냉장/냉동실은 적정 온도를 유지하는가?<br>․냉장 0～10℃ / ․냉동 -18℃ 이하<br>․급냉 -35～-30℃';
+      const tr3 = (p, cls) => ['냉장창고', '냉동창고', '급냉창고'].map((nm, i) => (i ? '<tr class="' + cls + '">' : '') + '<td class="b5 c">' + X(R[p + '|' + nm].t) + '</td>' + tempCell(R[p + '|' + nm]) + '<td class="b6 c">℃</td></tr>').join('');
+      body = '<table class="kt"><colgroup><col style="width:19.2mm"><col style="width:13.21mm"><col style="width:38.75mm"><col style="width:23.71mm"><col style="width:20.82mm"><col style="width:35.61mm"><col style="width:19.23mm"><col style="width:19.23mm"></colgroup>' +
+        '<tr class="rT"><td class="b13 ttl" colspan="8">일반위생관리 및 공정점검표</td></tr>' +
+        '<tr class="rI"><td class="b14 c inf" colspan="2">점검일자</td><td class="b3 c infv" colspan="2">' + X(d) + '</td><td class="b3 c inf" colspan="2">점검자</td><td class="b15 c infv" colspan="2">' + X(by) + '</td></tr>' +
+        '<tr class="rH"><td class="b8 c" rowspan="2">주기</td><td class="b7 c" rowspan="2">관리</td><td class="b7 c" colspan="4" rowspan="2">점 검 내 용</td><td class="b9 c" colspan="2">점검결과</td></tr>' +
+        '<tr class="rH"><td class="b7 c">양호</td><td class="b9 c">미흡</td></tr>' +
+        '<tr class="r1"><td class="b8 c" rowspan="5">일일<br>(작업전)</td><td class="b7 c" rowspan="3">개인<br>위생</td>' + q('0') + '</tr>' +
+        '<tr class="r1">' + q('1') + '</tr><tr class="r1">' + q('2') + '</tr>' +
+        '<tr class="r1"><td class="b7 c">방충<br>방서</td>' + q('3') + '</tr>' +
+        '<tr class="r1"><td class="b7 c">설비</td>' + q('4') + '</tr>' +
+        '<tr class="r2"><td class="b8 c" rowspan="8">일일<br>(작업중)</td><td class="b7 c" rowspan="3">작업<br>공정<br>관리</td><td class="b5 tq" colspan="3" rowspan="3">' + tq + '</td>' + tr3('mid', 'r2') +
+        '<tr class="r3"><td class="b7 c" rowspan="5">위생<br>공정<br>관리</td>' + q('5') + '</tr>' +
+        ['6', '7', '8', '9'].map(k => '<tr class="r3">' + q(k) + '</tr>').join('') +
+        '<tr class="r4"><td class="b8 c" rowspan="3">일일<br>(작업후)</td><td class="b7 c" rowspan="2">청소<br>소독</td>' + q('10') + '</tr>' +
+        '<tr class="r4">' + q('11') + '</tr>' +
+        '<tr class="r4"><td class="b7 c">점검</td>' + q('12') + '</tr>' +
+        '<tr class="r4"><td class="b8 c" rowspan="3">일일<br>(퇴근시)</td><td class="b7 c" rowspan="3">작업<br>공정<br>관리</td><td class="b5 tq" colspan="3" rowspan="3">' + tq.replace(/․/g, '· ') + '</td>' + tr3('end', 'r4') +
+        '<tr class="rF"><td class="b8 c" colspan="3">특이사항</td><td class="b7 c" colspan="3">개선조치 및 결과</td><td class="b7 c">조치자</td><td class="b9 c">승인자</td></tr>' +
+        '<tr class="rV"><td class="b10 c sm" colspan="3">' + (spTxt ? BR(spTxt) : '특이사항 없음') + '</td><td class="b11 sm" colspan="3">' + (acTxt ? BR(acTxt) : '개선조치 없음') + '</td><td class="b11 c sm">' + X(by) + '</td><td class="b12 c sm">' + X(ap) + '</td></tr>' +
+        '</table>';
+    } else {
+      /* 나머지 일지: K-HACCP 출력과 같은 틀(제목 칸·점검일자 줄·구분/점검 내용/점검결과·체크박스·특이사항 줄) */
+      let h = '';
+      const sub = [f.cycT ? '■ ' + f.cycT : '', f.top ? '■ ' + f.top : ''].filter(Boolean).join('　');
+      h += '<tr class="rT"><td class="b13 ttl2" colspan="4">' + X(f.full) + (sub ? '<div class="sub">' + X(sub) + '</div>' : '') + '</td></tr>';
+      h += '<tr class="rI"><td class="b14 c inf" style="width:16%">점검일자</td><td class="b3 c infv" style="width:44%">' + X(d) + '</td><td class="b3 c inf" style="width:20%">점검자</td><td class="b15 c infv">' + X(by) + '</td></tr>';
+      let inner = '';
+      if (f.id === 'w1') {
+        const ps = f.secs.filter(s => s.person);
+        const nm = s => (rec.it[s.person + '|name'] || {}).v || (o.W1P || [])[+s.person.slice(1)] || '';
+        inner += '<tr class="rH"><td class="b8 c" style="width:28%">점검 항목</td>' + ps.map((s, i) => '<td class="' + (i === ps.length - 1 ? 'b9' : 'b7') + ' c">' + X(s.t) + '<br>' + X(nm(s)) + '</td>').join('') + '</tr>';
+        ps[0].rows.forEach((r, i) => {
+          inner += '<tr class="r1"><td class="b8 qq">' + X(r.t) + '</td>' + ps.map((s, j) => {
+            const cl = j === ps.length - 1 ? 'b6' : 'b5';
+            if (off(s.person)) return '<td class="' + cl + ' c sm">점검 안 함</td>';
+            const e = rec.it[s.person + '|' + i], lb = LB[r.o] || LB.ok;
+            if (!e || !e.v) return '<td class="' + cl + ' c"></td>';
+            return '<td class="' + cl + ' c sm">' + cb(true) + ' ' + X(e.v === 'y' ? lb[0] : lb[1]) + (e.v === 'n' && e.note ? '<div class="red">' + X(e.note) + '</div>' : '') + '</td>';
+          }).join('') + '</tr>';
+        });
+        inner += '<tr class="r1"><td class="b10 qq">관리기준 이탈사항</td>' + ps.map((s, j) => '<td class="' + (j === ps.length - 1 ? 'b12' : 'b11') + ' c sm">' + (off(s.person) ? '' : X(val(s.person + '|dev'))) + '</td>').join('') + '</tr>';
+        body = '<table class="kt">' + h + '</table><table class="kt" style="border-top:0">' + inner + '</table>';
+      } else {
+        f.secs.forEach(s => {
+          const okr = s.rows.find(r => r.ty === 'ok' || !r.ty), lb = LB[(okr || {}).o || f.o || 'ok'] || LB.ok;
+          const rs = s.rows.filter(r => r.ty !== 'info');
+          inner += '<tr class="rH"><td class="b8 c" style="width:15%">구 분</td><td class="b7 c">점 검 내 용</td>' + (okr ? '<td class="b7 c" style="width:11%">' + X(lb[0]) + '</td><td class="b9 c" style="width:11%">' + X(lb[1]) + '</td>' : '<td class="b9 c" colspan="2" style="width:22%">기 록</td>') + '</tr>';
+          rs.forEach((r, i) => {
+            const first = i === 0 ? '<td class="b8 c" rowspan="' + rs.length + '">' + X(s.t) + '</td>' : '';
+            const qx = (r.g ? '[' + X(r.g) + '] ' : '') + X(r.t) + (r.h ? '<div class="hh">' + X(r.h) + '</div>' : '') + (r.std ? '<div class="hh">기준 ' + X(r.std) + '</div>' : '');
+            if (r.ty === 'ok' || !r.ty) { const e = rec.it[r.k]; inner += '<tr class="r1">' + first + '<td class="b5 qq">' + qx + (e && e.v === 'n' && e.note ? '<div class="red">└ ' + X(e.note) + '</div>' : '') + '</td>' + (okr ? okCells(e) : '<td class="b6 c" colspan="2">' + (e && e.v ? X(e.v === 'y' ? lb[0] : lb[1]) : '') + '</td>') + '</tr>'; return; }
+            let v = '';
+            if (r.ty === 'temp') { const e = rec.tp[r.k]; if (e && e.v != null && e.v !== '') { const out = !isNaN(+e.v) && (+e.v < r.lo || +e.v > r.hi); v = '<span class="' + (out ? 'red' : '') + '">' + (+e.v).toFixed(1) + '℃</span>' + (e.hm ? '<div class="tm">' + X(e.hm) + (out ? ' 기준밖' : '') + '</div>' : ''); } }
+            else if (r.ty === 'nums') { const all = r.cols.every((c, j) => val(r.k + '|' + j) !== ''); v = r.cols.map((c, j) => { const x = val(r.k + '|' + j); return X(c) + ' ' + (x === '' ? '&nbsp;&nbsp;' : X(x)); }).join(' · ') + (all ? ' · 합계 ' + r.cols.reduce((a, c, j) => a + (+val(r.k + '|' + j) || 0), 0) : ''); }
+            else v = X(val(r.k));
+            inner += '<tr class="r1">' + first + '<td class="b5 qq">' + qx + '</td><td class="b6 c sm" colspan="2">' + v + '</td></tr>';
+          });
+        });
+        const ns = f.notes || [];
+        if (ns.length) {
+          const hasSp = ns.some(n => n[0] === 'sp');
+          const spT = (hasSp ? [memo('sp')] : []).concat(bad).filter(Boolean).join('\n');
+          inner += '<tr class="rF">' + (hasSp || bad.length ? '<td class="b8 c" colspan="2">특이사항</td>' : '') + '<td class="' + (hasSp || bad.length ? 'b7' : 'b8') + ' c" colspan="' + (hasSp || bad.length ? 1 : 3) + '">' + X((ns.find(n => n[0] === 'ac') || ns[0])[1]) + '</td><td class="b9 c">조치자 / 승인자</td></tr>';
+          inner += '<tr class="rV">' + (hasSp || bad.length ? '<td class="b10 c sm" colspan="2">' + (spT ? BR(spT) : '특이사항 없음') + '</td>' : '') + '<td class="b11 sm" colspan="' + (hasSp || bad.length ? 1 : 3) + '">' + (acTxt ? BR(acTxt) : '개선조치 없음') + '</td><td class="b12 c sm">' + X(by) + ' / ' + X(ap) + '</td></tr>';
+        } else if (bad.length) {
+          inner += '<tr class="rF"><td class="b8 c" colspan="4">특이사항</td></tr><tr class="rV"><td class="b10 sm" colspan="4">' + BR(bad.join('\n')) + '</td></tr>';
+        }
+        body = '<table class="kt">' + h + '</table><table class="kt" style="border-top:0">' + inner + '</table>';
+      }
+    }
+    const done = rec.done && rec.done.v;
+    const css = '@page{size:A4 portrait;margin:8mm 10mm 7mm 10mm}' +
+      'body{margin:0;font-family:"Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif;font-size:11pt;color:#000;line-height:1.3}' +
+      'table{border-collapse:collapse}' +
+      '.apv{margin-left:auto;margin-right:0;border-collapse:collapse}' +
+      '.apv td{border:1px solid #9A9A9A;text-align:center;font-size:9.5pt;padding:0.5pt 2pt;color:#000}' +
+      '.apv .ak{width:42pt;font-size:13pt}.apv .as{width:72pt;height:10pt;font-size:8.5pt}.apv .ast{height:25pt}.apv .an{height:11pt}' +
+      '.kt{width:189.76mm;table-layout:fixed;margin-top:8pt}' +
+      '.kt td{padding:1pt 4.5pt;vertical-align:middle;font-size:11pt;line-height:1.25;word-break:keep-all;overflow-wrap:break-word}' +
+      '.c{text-align:center}.qq{text-align:left}.kt td.sm{font-size:10pt}.red{color:#C00000}' +
+      '.b3,.b5,.b7{border:1px solid #000}' +
+      '.b6,.b9,.b15{border:1px solid #000;border-right:2px solid #000}' +
+      '.b8,.b14{border:1px solid #000;border-left:2px solid #000}' +
+      '.b13{border:2px solid #000;border-bottom:1px solid #000}' +
+      '.b10{border:1px solid #000;border-left:2px solid #000;border-bottom:2px solid #000}' +
+      '.b11{border:1px solid #000;border-bottom:2px solid #000}' +
+      '.b12{border:1px solid #000;border-right:2px solid #000;border-bottom:2px solid #000}' +
+      '.kt td.ttl{font-size:26pt;font-weight:bold;text-align:center;height:40pt;letter-spacing:0.5pt}' +
+      '.kt td.ttl2{font-size:21pt;font-weight:bold;text-align:center;height:38pt}.sub{font-size:10.5pt;font-weight:normal;margin-top:2pt}' +
+      '.kt td.inf{font-size:12pt;height:17pt}.kt td.infv{font-size:12pt}' +
+      '.kt .rH td{height:16pt}' +
+      '.r1 td{height:22pt}.r2 td{height:19pt}.r3 td{height:20.5pt}.r4 td{height:24.5pt}.rF td{height:16pt}.rV td{height:22pt}' +
+      '.kt td.tq{font-size:10.5pt;line-height:1.4}' +
+      '.cb{width:12.5pt;height:12.5pt;vertical-align:middle}' +
+      '.tvn{font-size:12pt;font-weight:bold}.tm{font-size:7.5pt;line-height:1.1}.tv{padding:0.5pt 1pt}' +
+      '.hh{font-size:8.5pt;color:#222;line-height:1.15}' +
+      '.ft{margin-top:6pt;font-size:7.5pt;color:#333;text-align:right}';
+    const ft = '<div class="ft">현장점검 앱 출력 · 출력 ' + X(o.at || '') + ' · 앱 ' + X(o.ver || '') + ' · ' + (done ? '작성 완료' + (rec.done.mt ? ' ' + X(new Date(rec.done.mt).toTimeString().slice(0, 5)) : '') : '작성 중') + ' · 빈칸 = 앱에 입력 안 됨' + (o.test ? ' · <b>시험 출력</b>' : '') + '</div>';
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + X(f.t) + ' ' + X(d) + '</title><style>' + css + '</style></head><body>' + apv + body + ft + '</body></html>';
+  }
+
+  function formView() {
+    const f = cur, rec = getRec(f, D), c = counts(f, rec);
+    let h = topBar(true) + '<div class="wrap">';
+    h += '<div class="fhead"><div class="ft">' + E(f.t) + (c.done ? ' <span class="bd ok">✔ 완료</span>' : '') + '</div><div class="fs">' + E(f.full) + ' · ' + E(f.cycT) + ' · 승인 ' + E(f.ap) + '</div>' + (f.top ? '<div class="topinfo">' + E(f.top) + '</div>' : '') +
+      '<div class="meta"><span class="prog">' + md(D) + ' · 입력 ' + c.got + '/' + c.need + (c.bad ? ' · <span style="color:#C62828">미흡·기준 밖 ' + c.bad + '</span>' : '') + '</span><select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div></div>';
+    if (!dueOn(f, D) && f.cyc !== 'any' && f.cyc !== 'month') h += '<div class="warnbox">※ 오늘(' + WD[dObj(D).getDay()] + '요일)은 이 일지를 쓰는 날(' + E(f.cycT) + ')이 아닙니다. 그래도 쓰면 이 날짜로 저장됩니다.</div>';
+    f.secs.forEach((s, si) => {
+      const hasOk = s.rows.some(r => r.ty === 'ok');
+      const lb = L[(s.rows.find(r => r.ty === 'ok') || {}).o || f.o || 'ok'] || L.ok;
+      h += '<div class="sec"><div class="sech">';
+      if (s.person) {
+        const nm = (rec.it[s.person + '|name'] || {}).v || W1P[+s.person.slice(1)] || '', off = personOff(rec, s.person);
+        h += '<div class="person"><b style="font-size:21px;color:#14432A">' + E(s.t) + '</b><select data-in="pname" data-k="' + s.person + '">' + ['', ...NAMES].map(n => '<option value="' + E(n) + '"' + (n === nm ? ' selected' : '') + '>' + (n || '이름 고르기') + '</option>').join('') + '</select><button class="off' + (off ? ' on' : '') + '" data-a="off" data-k="' + s.person + '">' + (off ? '이번 주 점검 안 함 ✔' : '이번 주 점검 안 함') + '</button></div><span style="flex:1"></span>';
+        if (!off) h += '<button class="all" data-a="all" data-s="' + si + '">✔ 모두 좋음</button>';
+      } else {
+        h += '<b>' + E(s.t) + '</b>' + (hasOk && !s.noAll ? '<button class="all" data-a="all" data-s="' + si + '">✔ 모두 ' + lb[0] + '</button>' : '');
+      }
+      h += '</div>' + (s.note ? '<div class="secn">' + E(s.note) + '</div>' : '');
+      if (s.person && personOff(rec, s.person)) h += '<div class="info">이번 주 점검하지 않음 (휴무 등). K-HACCP에는 이 줄을 쓰지 않습니다.</div>';
+      else s.rows.forEach(r => { h += rowHtml(f, rec, r); });
+      if (s.person && !personOff(rec, s.person)) h += '<div class="r"><div class="q">관리기준 이탈사항</div><div class="txt"><input data-in="txt" data-k="' + s.person + '|dev" placeholder="없으면 비워 두기 → 「없음」" value="' + E((rec.it[s.person + '|dev'] || {}).v || '') + '"></div>' + vbar('txt', s.person + '|dev') + '</div>';
+      h += '</div>';
+    });
+    if ((f.notes || []).length) {
+      h += '<div class="notes">' + f.notes.map(n => '<label>' + E(n[1]) + '</label><textarea data-in="memo" data-k="' + n[0] + '" placeholder="비워 두면 완료 때 「' + E(n[2]) + '」">' + E((rec[n[0]] || {}).v || '') + '</textarea>' + vbar('memo', n[0])).join('') + '</div>';
+    }
+    const lp = lastPrint(f, D);
+    h += '<div class="prbox"><button class="big pr" data-a="print">🖨 저장·출력 (사무실 프린터로 1장)</button>' + (lp ? '<div class="prst">마지막 출력 ' + E(lp) + ' · 고친 뒤 다시 누르면 고친 내용으로 1장 더 나옵니다</div>' : '') + '</div>';
+    h += '<div class="fin">' + (c.done ? '<button class="big sub" data-a="undone">완료 취소</button>' : '') + '<button class="big" data-a="finish">' + (c.done ? '다시 완료 저장' : '작성 완료') + '</button></div>';
+    h += '</div>';
+    const st = box.scrollTop; box.innerHTML = h; box.scrollTop = st; paintSync();
+  }
+  function redraw() { if (!box) return; if (cur) { const a = sr.activeElement; if (a && box.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; formView(); } else home(); }
+
+  /* ── 온도 저장 (숫자판·휠 공통) ── */
+  function saveTemp(f, k, v, src) {
+    const r = rowsOf(f).find(x => x.k === k); const rec = getRec(f, D); const now = new Date();
+    const old = rec.tp[k]; const e = stamp({ v, src: src, hm: pad(now.getHours()) + ':' + pad(now.getMinutes()), at: now.toISOString() });
+    if (old && old.v != null) e.prev = [...(old.prev || []), { v: old.v, hm: old.hm, by: old.by, src: old.src }].slice(-5);
+    rec.tp[k] = e;
+    if (f.id === 'w8') rec.it['ok|' + k] = stamp({ v: outOf(r, v) ? 'n' : 'y' });
+    delete pend[k]; put(f, rec); formView(); say(r.t + ' ' + v.toFixed(1) + '℃ · ' + e.hm + ' 기록' + (outOf(r, v) ? ' · 기준 밖! 개선조치를 적어 주세요' : ''));
+  }
+
+  function needMe() { if (me()) return true; say('먼저 「점검자」를 골라 주세요'); const s = box.querySelector('select[data-a="me"]'); if (s) { s.focus(); s.style.outline = '4px solid #C62828'; } return false; }
+  function stamp(e) { e.mt = nowIso(); e.by = me(); return e; }
+  function touchPerson(rec, p) { if (!rec.it[p + '|name']) { const nm = W1P[+p.slice(1)]; if (nm) rec.it[p + '|name'] = stamp({ v: nm }); } }
+
+  function onClick(ev) {
+    const b = ev.target.closest('[data-a]'); if (!b || !box.contains(b)) return;
+    const a = b.dataset.a;
+    if (b.tagName === 'SELECT') return;
+    if (a === 'fs') { fsToggle(); return; }
+    if (a === 'home') { home(); box.scrollTop = 0; return; }
+    if (a === 'day') { const x = dObj(D); x.setDate(x.getDate() + (+b.dataset.n)); D = ymd(x); home(); return; }
+    if (a === 'today') { D = ymd(new Date()); home(); return; }
+    if (a === 'open') { cur = formOf(b.dataset.f); formView(); box.scrollTop = 0; pull(); return; }
+    if (a === 'req') return sendReq();
+    if (a === 'mic') { micToggle(b.dataset.in, b.dataset.k); return; }
+    if (a === 'phr') { vFocus(vAppend(b.dataset.in, b.dataset.k, b.dataset.t)); return; }
+    if (!cur) return;
+    const f = cur, rec = getRec(f, D), k = b.dataset.k;
+    if (a === 'set') { if (!needMe()) return; const old = rec.it[k] || {}; rec.it[k] = stamp({ v: b.dataset.v, note: b.dataset.v === 'n' ? (old.note || '') : '' }); const pp = k.match(/^(p\d)\|/); if (pp) touchPerson(rec, pp[1]); put(f, rec); return formView(); }
+    if (a === 'all') {
+      if (!needMe()) return; const s = f.secs[+b.dataset.s]; let n = 0, keep = 0;
+      s.rows.forEach(r => { if (r.ty !== 'ok') return; const e = rec.it[r.k]; if (e && e.v === 'n') { keep++; return; } if (!e || e.v !== 'y') { rec.it[r.k] = stamp({ v: 'y' }); n++; } });
+      if (s.person) touchPerson(rec, s.person);
+      put(f, rec); formView(); say(n + '칸 체크' + (keep ? ' · 미흡 ' + keep + '칸은 그대로 두었습니다' : '')); return;
+    }
+    if (a === 'sign') { const r = rowsOf(f).find(x => x.k === k); const p = pend[k] || (pend[k] = {}); p.neg = !(p.neg != null ? p.neg : r.hi < 0); return formView(); }
+    if (a === 'rec') {
+      if (!needMe()) return; const r = rowsOf(f).find(x => x.k === k); const p = pend[k] || {};
+      const raw = String(p.raw || '').replace(/[^\d.]/g, ''); if (!raw || isNaN(+raw)) { say('온도계를 보고 숫자를 넣어 주세요'); return; }
+      const neg = p.neg != null ? p.neg : r.hi < 0; const v = +((neg ? -1 : 1) * +raw).toFixed(1);
+      saveTemp(f, k, v, 'key'); return;
+    }
+    if (a === 'slide' || a === 'wheel') { if (!needMe()) return; sliderOpen(f, k); return; }
+    if (a === 'kbd') { (pend[k] || (pend[k] = {})).kb = true; formView(); const inp = box.querySelector('input[data-in="temp"][data-k="' + k + '"]'); if (inp) inp.focus(); return; }
+    if (a === 'kbx') { delete pend[k]; return formView(); }
+    if (a === 'zero') { if (!needMe()) return; const r = rowsOf(f).find(x => x.k === k); r.cols.forEach((c, i) => { rec.it[k + '|' + i] = stamp({ v: 0 }); }); put(f, rec); return formView(); }
+    if (a === 'now') { if (!needMe()) return; rec.it[k] = stamp({ v: hmNow() }); put(f, rec); return formView(); }
+    if (a === 'off') { if (!needMe()) return; const cur0 = personOff(rec, k); rec.it[k + '|off'] = stamp({ v: cur0 ? 0 : 1 }); put(f, rec); return formView(); }
+    if (a === 'finish') return finish(f, rec);
+    if (a === 'print') { doPrint(f, b); return; }
+    if (a === 'undone') { if (!confirm('완료 표시를 취소할까요? (입력한 값은 그대로 남습니다)')) return; rec.done = stamp({ v: false }); put(f, rec); return formView(); }
+  }
+  function onInput(ev) {
+    const t = ev.target; if (!box.contains(t)) return;
+    if (t.dataset.a === 'me') { setMe(t.value); t.style.outline = ''; say(t.value ? '점검자: ' + t.value : '점검자를 골라 주세요'); return; }
+    const kind = t.dataset.in; if (!kind) return;
+    if (kind === 'temp') { const p = pend[t.dataset.k] || (pend[t.dataset.k] = {}); p.raw = t.value; if (/^-/.test(t.value)) { p.neg = true; p.raw = t.value.slice(1); } return; }
+    if (ev.type === 'input' && kind !== 'num') return; /* 글자는 칸을 벗어날 때 저장 */
+    if (!cur) return; const f = cur, rec = getRec(f, D), k = t.dataset.k;
+    if (!me()) { needMe(); return; }
+    if (kind === 'note') { const e = rec.it[k]; if (!e) return; rec.it[k] = stamp(Object.assign({}, e, { note: t.value.trim() })); put(f, rec); return; }
+    if (kind === 'num') { const v = t.value.replace(/[^\d]/g, ''); if (ev.type === 'input') return; rec.it[k] = stamp({ v: v === '' ? '' : +v }); put(f, rec); return formView(); }
+    if (kind === 'txt') { rec.it[k] = stamp({ v: t.value.trim() }); const pp = k.match(/^(p\d)\|/); if (pp) touchPerson(rec, pp[1]); put(f, rec); return; }
+    if (kind === 'pname') { rec.it[k + '|name'] = stamp({ v: t.value }); put(f, rec); return; }
+    if (kind === 'memo') { rec[k] = stamp({ v: t.value.trim() }); put(f, rec); return; }
+  }
+  function finish(f, rec) {
+    if (!needMe()) return;
+    const a = sr.activeElement; if (a && a.blur) a.blur();
+    rec = getRec(f, D);
+    const c = counts(f, rec), miss = missOf(f, rec);
+    if (f.people) for (let p = 0; p < f.people; p++) { const k = 'p' + p; if (!personOff(rec, k) && !String((rec.it[k + '|name'] || {}).v || W1P[p] || '').trim()) miss.push('직원 ' + (p + 1) + ' 이름'); }
+    if (miss.length) { alert('아직 안 한 칸이 ' + miss.length + '개 있습니다.\n\n' + miss.slice(0, 12).map((x, i) => (i + 1) + '. ' + x).join('\n') + (miss.length > 12 ? '\n…' : '') + '\n\n하지 않는 칸이면 K-HACCP에 「-」로 적을지 조조에게 따로 말해 주세요.'); return; }
+    if (c.noteMiss) { alert('「미흡·이상」을 누른 칸 ' + c.noteMiss + '개에 내용이 비어 있습니다.\n빨간 칸에 무엇이 문제였는지 적어 주세요.'); return; }
+    const tempOut = rowsOf(f).filter(r => r.ty === 'temp' && rec.tp[r.k] && outOf(r, rec.tp[r.k].v));
+    const acKey = (f.notes || []).find(n => n[0] === 'ac');
+    if (tempOut.length && acKey && !String((rec.ac || {}).v || '').trim()) { alert('기준 밖 온도가 있습니다: ' + tempOut.map(r => r.t).join(', ') + '\n「' + acKey[1] + '」 칸에 어떻게 조치했는지 적어 주세요.'); return; }
+    (f.notes || []).forEach(n => { if (!String((rec[n[0]] || {}).v || '').trim()) { if (c.bad && n[0] === 'sp') rec.sp = stamp({ v: '미흡 항목 있음 (항목별 내용 참고)' }); else rec[n[0]] = stamp({ v: n[2] }); } });
+    if (f.people) for (let p = 0; p < f.people; p++) { const k = 'p' + p; if (personOff(rec, k)) continue; touchPerson(rec, k); if (!String((rec.it[k + '|dev'] || {}).v || '').trim()) rec.it[k + '|dev'] = stamp({ v: '없음' }); }
+    rec.done = stamp({ v: true });
+    put(f, rec); say('✔ ' + f.t + ' 작성 완료'); home(); box.scrollTop = 0;
+  }
+  /* 아직 안 한 칸 목록 (작성 완료·저장 출력 같이 씀) */
+  function missOf(f, rec) {
+    const miss = [];
+    rowsOf(f).forEach(r => {
+      if (r.sec.person && personOff(rec, r.sec.person)) return;
+      const label = (r.sec.person ? ((rec.it[r.sec.person + '|name'] || {}).v || r.sec.t) + ' ' : '') + r.t;
+      if (r.ty === 'ok' && !(rec.it[r.k] && rec.it[r.k].v)) miss.push(label);
+      if (r.ty === 'temp' && !(rec.tp[r.k] && rec.tp[r.k].v != null)) miss.push((f.id === 'daily' ? r.sec.t + ' ' : '') + label + ' 온도');
+      if (r.ty === 'nums' && !r.cols.every((x, i) => rec.it[r.k + '|' + i] && rec.it[r.k + '|' + i].v !== '' && rec.it[r.k + '|' + i].v != null)) miss.push(label);
+      if (r.req && /text|name|date|time/.test(r.ty) && !String((rec.it[r.k] || {}).v || '').trim()) miss.push(label);
+    });
+    return miss;
+  }
+  /* v004 저장·출력: 입력된 값 그대로 A4 1장 → 인쇄 서버 → 사무실 프린터. 같은 일지 30초 안 다시 누름 막음 */
+  const prAt = {};
+  function lastPrint(f, d) { try { return (JSON.parse(localStorage.getItem(LS_PR) || '{}'))[d + '~' + f.id] || ''; } catch (e) { return ''; } }
+  function setLastPrint(f, d, v) { try { const o = JSON.parse(localStorage.getItem(LS_PR) || '{}'); o[d + '~' + f.id] = v; const ks = Object.keys(o).sort(); ks.slice(0, Math.max(0, ks.length - 200)).forEach(k => delete o[k]); localStorage.setItem(LS_PR, JSON.stringify(o)); } catch (e) {} }
+  async function doPrint(f, btn) {
+    if (!needMe()) return;
+    const ae = sr.activeElement; if (ae && ae.blur) ae.blur(); /* 쓰던 글 칸도 먼저 저장 */
+    await new Promise(r => setTimeout(r, 300));
+    const k = D + '~' + f.id;
+    if (prAt[k] && Date.now() - prAt[k] < 30000) { say('방금 보냈습니다. 30초 뒤에 다시 누를 수 있습니다'); return; }
+    const key = (window.WLOCK && WLOCK.shareKey && WLOCK.shareKey()) || '';
+    if (!key) { alert('로그인(잠금 해제)이 안 되어 있어 출력할 수 없습니다.\n통합재고관리 직원 아이디로 다시 열어 주세요.'); return; }
+    const rec = getRec(f, D), miss = missOf(f, rec);
+    if (!confirm('점검자: ' + me() + '\n' + md(D) + ' 「' + f.t + '」 일지를\n사무실 프린터로 1장 출력할까요?' + (me() ? '' : ''))) return;
+    if (miss.length && !confirm('빈칸 ' + miss.length + '개가 있습니다. 그래도 출력할까요?\n(빈칸은 인쇄본에서도 빈칸으로 나옵니다)\n\n' + miss.slice(0, 8).map((x, i) => (i + 1) + '. ' + x).join('\n') + (miss.length > 8 ? '\n…' : ''))) return;
+    prAt[k] = Date.now();
+    put(f, rec); /* 저장(공유 저장소로 보내기)도 한 번 더 */
+    if (btn) { btn.disabled = true; btn.textContent = '🖨 보내는 중…'; }
+    const at = ymd(new Date()) + ' ' + hmNow();
+    const html = printHtml(f, getRec(f, D), { L, W1P, by: me(), at, ver: VER, date: D });
+    let j = null, err = '';
+    try {
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null; const tm = ctl ? setTimeout(() => ctl.abort(), 60000) : 0;
+      const r = await fetch(PRINT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, action: 'print', form: f.id, date: D, title: f.t, by: me(), html }), signal: ctl ? ctl.signal : undefined });
+      clearTimeout(tm); j = await r.json();
+    } catch (e) { err = '인터넷 연결을 확인한 뒤 다시 눌러 주세요'; }
+    if (j && j.ok) {
+      const t = j.at || hmNow(); setLastPrint(f, D, t + (j.mode === 'dry' ? ' (시험 모드: 메일로만)' : ''));
+      say('🖨 사무실 프린터로 보냈습니다 (' + t + ')' + (j.mode === 'dry' ? ' · 시험 모드' : ''));
+    } else {
+      prAt[k] = 0; err = err || (j && j.error) || '알 수 없는 오류';
+      alert('출력하지 못했습니다.\n' + err + '\n\n입력한 값은 저장되어 있습니다.');
+    }
+    if (cur === f) formView();
+  }
+  function sendReq() {
+    if (!needMe()) return;
+    const due = FORMS.filter(f => dueOn(f, D) || anyVal(getRec(f, D)));
+    const done = due.filter(f => counts(f, getRec(f, D)).done), notDone = due.filter(f => !counts(f, getRec(f, D)).done);
+    const msg = md(D) + ' 점검값을 K-HACCP에 반영해 달라고 조조에게 보냅니다.\n\n완료 ' + done.length + '개: ' + (done.map(f => f.t).join(', ') || '없음') + (notDone.length ? '\n아직 완료 안 됨 ' + notDone.length + '개: ' + notDone.map(f => f.t).join(', ') + '\n(완료 안 된 일지는 반영하지 않고 조조가 알려 드립니다)' : '') + '\n\n보낼까요?';
+    if (!confirm(msg)) return;
+    const ts = nowIso(), code = 'hckreq~' + D + '~' + ts;
+    const note = { x: 'hckreq', d: D, by: me(), at: ts, done: done.map(f => f.id), notDone: notDone.map(f => f.id) };
+    const o = ldb(LS_C); o.req = o.req || {}; o.req[code] = note; sdb(LS_C, o);
+    try { if (typeof shareOn === 'function' && shareOn() && typeof nbQueue === 'function') nbQueue({ ts, week: '', code, name: 'HACCP 현장점검 K-HACCP 반영 요청', kind: 'plog', note: JSON.stringify(note) }); } catch (e) {}
+    say('조조에게 반영 요청을 보냈습니다'); home();
+  }
+
+  /* v009 화면 맞춤: 갤탭 SM-T583(안드로이드 8, 오래된 크롬)은 100vh·dvh가 주소창 높이를 못 맞출 수 있음
+     → window.innerHeight를 CSS 변수 --vh에 넣고, 크기 바뀜·화면 회전 때 다시 계산. dvh는 지원할 때만(@supports).
+     뒤에 깔린 통합 재고관리 화면이 휴대폰 폭보다 넓어 문서 전체가 옆으로 밀리던 것 → 이 앱이 떠 있는 동안 문서 스크롤을 막음. */
+  function fitVh() { try { document.documentElement.style.setProperty('--vh', (window.innerHeight * 0.01) + 'px'); } catch (e) {} }
+  function fitInit() {
+    fitVh();
+    try {
+      document.documentElement.classList.add('hck-on');
+      if (!document.getElementById('hck-doc-css')) { const ds = document.createElement('style'); ds.id = 'hck-doc-css'; ds.textContent = 'html.hck-on,html.hck-on body{overflow:hidden!important;max-width:100%!important;overscroll-behavior:none}'; (document.head || document.documentElement).appendChild(ds); }
+    } catch (e) {}
+    let tm = 0; const re = function () { fitVh(); clearTimeout(tm); tm = setTimeout(fitVh, 350); };
+    window.addEventListener('resize', re); window.addEventListener('orientationchange', function () { fitVh(); setTimeout(fitVh, 300); setTimeout(fitVh, 800); });
+    document.addEventListener('fullscreenchange', re); document.addEventListener('webkitfullscreenchange', re);
+  }
+  function open() {
+    if (box) return;
+    const host = document.createElement('div'); host.id = 'hck-host'; document.body.appendChild(host);
+    fitInit(); /* v009 화면 높이(--vh)·뒤 화면 넘침 막기 */
+    sr = host.attachShadow({ mode: 'open' }); sr.appendChild(css); /* 통합재고관리 화면의 글자·칸 모양이 섞이지 않게 따로 그림 */
+    box = document.createElement('div'); box.id = 'hck'; sr.appendChild(box);
+    const t = document.createElement('div'); t.id = 'hck-toast'; sr.appendChild(t);
+    box.addEventListener('click', onClick);
+    box.addEventListener('change', onInput);
+    box.addEventListener('input', onInput);
+    box.addEventListener('focusout', ev => { const tg = ev.target; if (tg && tg.dataset && /^(note|txt|memo)$/.test(tg.dataset.in || '')) onInput({ target: tg, type: 'change' }); });
+    try { document.title = 'HACCP 현장점검'; } catch (e) {}
+    /* v003 일지 QR: 코팅한 일지에 붙인 QR(check.html?f=일지 → v010부터 haccp/?f=일지로 자동 이동)로 열면 그 일지를 바로 보여 주고, 점검자를 먼저 고르게 표시 */
+    let qf = ''; try { qf = new URLSearchParams(location.search).get('f') || ''; } catch (e) {}
+    const qform = qf && FORMS.find(x => x.id === qf);
+    if (qform) {
+      cur = qform; formView(); box.scrollTop = 0;
+      if (!me()) setTimeout(() => { const s = box.querySelector('select[data-a="me"]'); if (s) { s.style.outline = '4px solid #C62828'; s.style.outlineOffset = '2px'; } say('먼저 「점검자」에서 이름을 골라 주세요'); }, 300);
+    } else home();
+    pull();
+    setInterval(() => { if (!document.hidden) pull(); }, 60000);
+    setInterval(paintSync, 5000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+  }
+  window.HCK = { setDate: d => { D = d; cur ? formView() : home(); }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open); else setTimeout(open, 50);
+})();
