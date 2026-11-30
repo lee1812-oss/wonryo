@@ -1,4 +1,4 @@
-/* ══ 일반위생관리 및 공정점검표 v002 · 2026-11-30 19:50 (창고 온도 「🎡 돌려서 고르기」 숫자 휠: 부호·정수·소수 3개 휠, 이혜영 님 텔레그램 요청 「숫자판 소수점 찍기가 번거롭다, 알람시계처럼 돌려서」) · v001 · 2026-11-30 09:35 (2026-11-30 Aside 사무실 PC, 사용자 요청
+/* ══ 일반위생관리 및 공정점검표 v003 · 2026-11-30 20:01 (특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 버튼·말 자동 고침, 이혜영 님 요청 「미흡 칸을 타자 대신 말로」) · v002 · 2026-11-30 19:50 (창고 온도 「🎡 돌려서 고르기」 숫자 휠: 부호·정수·소수 3개 휠, 이혜영 님 텔레그램 요청 「숫자판 소수점 찍기가 번거롭다, 알람시계처럼 돌려서」) · v001 · 2026-11-30 09:35 (2026-11-30 Aside 사무실 PC, 사용자 요청
    「생산작업일지 화면 안에 큰 버튼 → 일반위생관리 및 공정점검표(K-HACCP 일일일지 P0070), 모두 양호 한 번에, 작업 중·퇴근 시 창고 온도는 그 시간에 입력」) ══
    - 첫 화면(생산일지)에 「🧼 일반위생관리 및 공정점검표」 큰 버튼. 누르면 K-HACCP 원본 양식과 같은 항목·순서(작업 전·작업 중·작업 후·퇴근 시)로 열린다.
    - 「✔ 모두 양호」: 양호 칸을 한 번에 모두 체크(이미 「미흡」을 누른 칸은 그대로 두고 알려 줌). 칸별로 양호/미흡을 눌러 고칠 수 있다.
@@ -11,7 +11,7 @@
 (function () {
   if (!window.FIELD_APP || window.__fieldHyg) return;
   window.__fieldHyg = true;
-  const VER = 'v002', BUILT = '2026-11-30 19:50';
+  const VER = 'v003', BUILT = '2026-11-30 20:01';
   const LS = 'wonryo_hyg_v1';
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
   const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -224,6 +224,13 @@
     '#fhyg .whbt{display:flex;gap:10px;margin-top:12px}',
     '#fhyg .whbt button{flex:1 1 0;min-height:68px;font-size:26px;font-weight:900;border-radius:14px;border:3px solid #9AA3B2;background:#fff;color:#111}',
     '#fhyg .whbt button.ok{flex:2 1 0;background:#FFD84D;border:4px solid #1E5BB8}',
+    '#fhyg .ft .mic{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}',
+    '#fhyg .ft .mic button{min-height:58px;padding:4px 16px;font-size:21px;font-weight:900;border-radius:12px;border:3px solid #1E5BB8;background:#fff;color:#1E5BB8}',
+    '#fhyg .ft .mic button.big{background:#FFD84D;color:#111;border-width:4px;min-width:200px}',
+    '#fhyg .ft .mic button.big.live{background:#C62828;border-color:#C62828;color:#fff}',
+    '#fhyg .ft .mic button.ph{border-color:#9AA3B2;color:#222;background:#F5F6F8;font-size:19px;min-height:54px}',
+    '#fhyg .ft .mic .hint{font-size:18px;font-weight:800;color:#9A4A00;flex-basis:100%;word-break:keep-all}',
+    '#fhyg .ft .mic .itm{font-size:19px;font-weight:700;color:#1E5BB8;flex-basis:100%;min-height:0}',
     '@media (max-width:820px){#fhyg .row{grid-template-columns:1fr}#fhyg .row .g{border-right:0;padding:8px 14px}#fhyg .ft{grid-template-columns:1fr}#fhyg .tr .nm{min-width:0;width:100%}}'
   ].join('\n');
   document.head.appendChild(css);
@@ -253,7 +260,7 @@
   try { const oldHead = fldHead; fldHead = function () { let h = oldHead.apply(this, arguments); h = h.replace(/(<div class="rqbar"><small>[^<]*)(<\/small>|<span)/, '$1 · 위생점검표 ' + VER + ' · ' + BUILT + '$2'); return h; }; } catch (e) {}
 
   /* ── 점검표 창 ── */
-  let box = null, D = '', pend = {}, kp = null, idleT = 0, draft = {}, tickT = 0, wh = null;
+  let box = null, D = '', pend = {}, kp = null, idleT = 0, draft = {}, tickT = 0, wh = null, mic = null, micHint = '';
   function bump() { clearTimeout(idleT); idleT = setTimeout(() => { if (box && !kp && !wh) close(); }, 10 * 60e3); }
   function pendOf(rec, key) {
     if (pend[key]) return pend[key];
@@ -306,8 +313,8 @@
       h += '</div>';
     });
     h += '<div class="sec"><div class="sh"><b>특이사항 · 개선조치</b></div><div class="ft">' +
-      '<div><label>특이사항</label><textarea data-hg-t="sp" placeholder="특이사항 없음">' + E(sp) + '</textarea></div>' +
-      '<div><label>개선조치 및 결과</label><textarea data-hg-t="ac" placeholder="개선조치 없음">' + E(ac) + '</textarea></div>' +
+      '<div><label>특이사항</label><textarea data-hg-t="sp" placeholder="특이사항 없음">' + E(sp) + '</textarea>' + micRow('sp') + '</div>' +
+      '<div><label>개선조치 및 결과</label><textarea data-hg-t="ac" placeholder="개선조치 없음">' + E(ac) + '</textarea>' + micRow('ac') + '</div>' +
       '<div class="who"><button type="button" data-hg="spsave">특이사항·개선조치 저장</button><span>조치자 ' + E((rec.sp && rec.sp.by) || (rec.ac && rec.ac.by) || wk || '') + ' · 승인자는 K-HACCP 결재에서</span>' +
       (rec.sp || rec.ac ? '<em>저장됨 ' + E((() => { const t = new Date((rec.sp || rec.ac).mt || ''); return isNaN(t) ? '' : pad(t.getHours()) + ':' + pad(t.getMinutes()); })()) + '</em>' : '<em>비워 두면 「특이사항 없음 / 개선조치 없음」</em>') + '</div></div></div>';
     let shareTxt = ''; try { shareTxt = (typeof shareOn === 'function' && shareOn()) ? '누르는 즉시 저장되고 다른 생산실 기기와 공유됩니다.' : '공유가 꺼져 있어 이 기기에만 저장됩니다.'; } catch (e) {}
@@ -324,6 +331,42 @@
       '<div class="kv' + (out ? ' out' : '') + '">' + E(kp.s || ' ') + ' ℃</div><div class="kg">' +
       ['7', '8', '9', '4', '5', '6', '1', '2', '3'].map(n => b(n, n)).join('') + b('−', 'neg') + b('0', '0') + b('.', 'dot') +
       b('⌫ 지움', 'bs', 'cn') + b('확인', 'ok', 'ok') + b('취소', 'cancel', 'cn') + '</div></div></div>';
+  }
+  /* ── 🎤 말로 입력 (특이사항·개선조치): 크롬 음성 인식 ko-KR, 녹음·저장 없음. 받아쓴 글은 칸 끝에 이어 붙고, 저장은 「특이사항·개선조치 저장」을 눌러야 됨 ── */
+  const SRx = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const PHRASES = ['즉시 재청소함', '담당자에게 알림', '재점검 예정'];
+  const fixWords = s => String(s || '').replace(/햇\s*섭|햇\s*삽|해\s*석/g, '해썹').replace(/금속\s*냉동/g, '급속냉동').replace(/K\s*-?\s*SOP|케이\s*에스\s*오\s*피/gi, 'K-HACCP').replace(/[ \t]+/g, ' ').trim();
+  function micRow(k) {
+    const live = mic && mic.k === k;
+    let h = '<div class="mic"><button type="button" class="big' + (live ? ' live' : '') + '" data-hg="mic" data-t="' + k + '">' + (live ? '■ 멈추기 · 듣는 중' : '🎤 말로 입력') + '</button>';
+    if (k === 'ac') h += PHRASES.map(p => '<button type="button" class="ph" data-hg="phr" data-t="ac" data-v="' + E(p) + '">' + E(p) + '</button>').join('');
+    if (live) h += '<span class="itm" data-mic-itm></span>';
+    if (micHint && micHint.k === k) h += '<span class="hint">' + E(micHint.t) + '</span>';
+    return h + '</div>';
+  }
+  function taAdd(k, txt) {
+    txt = fixWords(txt); if (!txt || !box) return; const el = box.querySelector('[data-hg-t="' + k + '"]');
+    const cur = el ? el.value : (draft[k] || ''); const nv = (cur.trim() ? cur.replace(/\s+$/, '') + ' ' : '') + txt;
+    if (el) { el.value = nv; el.scrollTop = el.scrollHeight; } draft[k] = nv;
+  }
+  let micStream = null;
+  function micStop() {
+    const m = mic; mic = null; if (m && m.rec) { try { m.rec.onend = null; m.rec.stop(); } catch (e) {} }
+    if (micStream) { try { micStream.getTracks().forEach(t => t.stop()); } catch (e) {} micStream = null; }
+  }
+  async function micStart(k) {
+    micStop(); micHint = '';
+    if (!SRx) { micHint = { k, t: '이 기기는 말로 입력이 안 됩니다. 칸을 누른 뒤 휴대폰 키보드의 🎤 버튼을 눌러 말하세요.' }; return draw(); }
+    /* 주문현황 「말로 열기」가 마이크를 같이 쓰지 않도록, 듣는 동안 마이크 사용 중 표시(그쪽이 잠시 멈춤) */
+    try { if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) micStream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { micStream = null; }
+    let r; try { r = new SRx(); } catch (e) { micHint = { k, t: '말로 입력을 시작하지 못했습니다. 휴대폰 키보드의 🎤 버튼을 눌러 말하세요.' }; micStop(); return draw(); }
+    r.lang = 'ko-KR'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+    mic = { k, rec: r };
+    r.onresult = ev => { bump(); let itm = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const res = ev.results[i]; if (res.isFinal) taAdd(k, res[0].transcript); else itm += res[0].transcript; } const s = box && box.querySelector('[data-mic-itm]'); if (s) s.textContent = itm ? '듣는 중: ' + fixWords(itm) : ''; };
+    r.onerror = ev => { const er = ev && ev.error; if (er === 'not-allowed' || er === 'service-not-allowed' || er === 'audio-capture') micHint = { k, t: '마이크를 쓸 수 없습니다. 칸을 누른 뒤 휴대폰 키보드의 🎤 버튼을 눌러 말하세요.' }; else if (er === 'network') micHint = { k, t: '인터넷이 끊겨 말로 입력이 멈췄습니다. 다시 눌러 주세요.' }; };
+    r.onend = () => { if (mic && mic.rec === r) { micStop(); draw(); } };
+    try { r.start(); } catch (e) { micHint = { k, t: '말로 입력을 시작하지 못했습니다. 휴대폰 키보드의 🎤 버튼을 눌러 말하세요.' }; micStop(); }
+    draw();
   }
   /* ── 🎡 숫자 휠 (부호 · 정수 · 소수 1자리) ── */
   const WH_H = 64;
@@ -371,6 +414,8 @@
       if (n) put(rec); say(n ? '양호 ' + n + '칸 체크' + (keep ? ' · 미흡 ' + keep + '칸은 그대로' : '') : keep ? '미흡 ' + keep + '칸은 그대로 두었습니다' : '이미 모두 양호입니다'); return draw();
     }
     if (a === 'cand') { pend[b.dataset.k] = { v: +b.dataset.v, src: 'pick' }; return draw(); }
+    if (a === 'mic') { const k = b.dataset.t; if (mic && mic.k === k) { micStop(); return draw(); } micStart(k); return; }
+    if (a === 'phr') { taAdd(b.dataset.t, b.dataset.v); return; }
     if (a === 'wh') { const p = pendOf(rec, b.dataset.k); wh = Object.assign({ key: b.dataset.k }, whFrom(p.v, b.dataset.k)); kp = null; return draw(); }
     if (a === 'whi' && wh) { wh[b.dataset.c] = +b.dataset.i; return whPlace(true); }
     if (a === 'whc' && wh) { Object.assign(wh, whFrom(+b.dataset.v, wh.key)); return whPlace(true); }
@@ -380,9 +425,10 @@
     if (a === 'rec') { if (recTemp(rec, b.dataset.k)) { put(rec); say(SLOT_T[b.dataset.k.split('|')[0]] + ' ' + b.dataset.k.split('|')[1] + ' ' + f1(rec.tp[b.dataset.k].v) + '℃ · ' + rec.tp[b.dataset.k].hm + ' 기록'); } return draw(); }
     if (a === 'recall') { const s = b.dataset.s; let n = 0; ROOMS.forEach(r => { const k = s + '|' + r.k, e = rec.tp[k]; if (e && e.v != null && !pend[k]) return; /* 이미 기록하고 안 바꾼 칸은 그대로 */ if (recTemp(rec, k)) n++; }); if (n) { put(rec); say(SLOT_T[s] + ' 온도 ' + n + '개 · ' + hmNow() + ' 기록'); } else say('이미 모두 기록했습니다. 고칠 칸은 「다시 기록」을 눌러 주세요'); return draw(); }
     if (a === 'spsave') {
+      micStop(); micHint = '';
       const t = k => { const el = box.querySelector('[data-hg-t="' + k + '"]'); return el ? el.value.trim() : ''; };
       const now = new Date().toISOString(), who = me();
-      rec.sp = { v: t('sp') || '특이사항 없음', mt: now, by: who }; rec.ac = { v: t('ac') || '개선조치 없음', mt: now, by: who };
+      rec.sp = { v: fixWords(t('sp')) || '특이사항 없음', mt: now, by: who }; rec.ac = { v: fixWords(t('ac')) || '개선조치 없음', mt: now, by: who };
       draft = {}; box.querySelectorAll('[data-hg-t]').forEach(el => el.remove());
       put(rec); say('특이사항·개선조치 저장'); return draw();
     }
@@ -398,15 +444,15 @@
     }
   }
   function open(d) {
-    D = d || day(); pend = {}; kp = null; draft = {}; wh = null;
-    clearInterval(tickT); tickT = setInterval(() => { const a = document.activeElement; if (box && !kp && !wh && !(a && a.closest && a.closest('#fhyg textarea'))) draw(); }, 30e3);   /* 「지금 HH:MM」 시각 새로 고침 */
+    D = d || day(); pend = {}; kp = null; draft = {}; wh = null; micHint = '';
+    clearInterval(tickT); tickT = setInterval(() => { const a = document.activeElement; if (box && !kp && !wh && !mic && !(a && a.closest && a.closest('#fhyg textarea'))) draw(); }, 30e3);   /* 「지금 HH:MM」 시각 새로 고침 */
     if (!box) {
       box = document.createElement('div'); box.id = 'fhyg'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '일반위생관리 및 공정점검표');
       document.body.appendChild(box); box.addEventListener('click', onClick); box.addEventListener('scroll', whScroll, true); box.addEventListener('pointerdown', whDown);
     }
     bump(); draw(); box.scrollTop = 0;
   }
-  function close() { clearTimeout(idleT); clearInterval(tickT); draft = {}; wh = null; if (box) { box.remove(); box = null; } kp = null; pend = {}; paintHome(); }
+  function close() { micStop(); micHint = ''; clearTimeout(idleT); clearInterval(tickT); draft = {}; wh = null; if (box) { box.remove(); box = null; } kp = null; pend = {}; paintHome(); }
   document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-fhyg-open]'); if (!b) return; ev.preventDefault(); ev.stopPropagation(); open(); }, true);
   addEventListener('keydown', ev => { if (box && ev.key === 'Escape') { if (wh) { wh = null; draw(); } else if (kp) { kp = null; draw(); } else close(); } });
   window.fieldHyg = { open, close, ver: VER + ' · ' + BUILT, get: d => getRec(d || day()), cands: (d, k) => cands(d || day(), k), counts: d => counts(getRec(d || day())), applyRow };
