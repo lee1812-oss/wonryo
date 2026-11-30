@@ -1,3 +1,4 @@
+/* ══ HACCP 현장점검 v012 (2026-12-01 08:28 온도 막대 비선형 눈금: 기준 안(적정) 구간이 막대의 80%, 기준 밖 양쪽은 각 10%로 짧게(끝으로 갈수록 압축). 값↔위치 = slMap·slPos·slVal 하나로 막대 색·손잡이·눈금·누른 위치 모두 계산. 휴대폰(폭 430 이하)은 −0.1/+0.1을 막대 아래로 내려 막대를 넓힘) ══ */
 /* ══ HACCP 현장점검 v010 (2026-11-30 21:12 별도 앱으로 분리: 주소 haccp/ · 통합재고관리 index.html을 불러오지 않음 → 열 때 생산일지 화면이 보이지 않음. 로그인·공유 저장소 접속은 haccp/index.html의 최소 코드(같은 아이디·비밀번호, 같은 저장 키). 대기열은 이 앱 자체(wonryo_hck_outbox_v1), 옛 check.html은 haccp/로 자동 이동) */
 /* ══ HACCP 현장점검 v009 (2026-11-30 21:01 휴대폰·태블릿 화면 맞춤: 문서 옆 넘침 0(뒤 화면 스크롤 막음), 목록 카드 배지 줄바꿈, 일지 줄 칸이 화면 폭 안에서 줄바꿈(입력칸 최소폭 0), 상단 바 좁은 화면 2줄·연도/「업데이트」 줄임, 온도 판 「확인」 아래 고정·낮은 화면 압축·회전 때 눈금 다시 그림, 화면 높이 --vh(innerHeight)·dvh는 지원 때만, 글자 clamp) · v008 (2026-11-30 20:39 온도 막대 색을 관공서 서식 톤으로: 단색 블록 대신 부드러운 그라데이션(기준 가운데 차분한 초록 #2E7D4F → 경계 샌드 #D6B25E → 기준 밖 절제된 적색 #B42318), 기준선 흰 눈금선, 막대 1px 테두리·안쪽 그림자, 손잡이 흰 바탕·얇은 테두리, 숫자·배지 색을 손잡이 위치 색에 맞춤(값→색 함수 slColor 하나), 기준선 1℃ 안쪽은 「기준 안 · 경계 근접」) · v007 (2026-11-30 20:31 온도 입력을 휠 대신 위 가로 막대 슬라이더로: 두꺼운 막대(64px)·큰 손잡이를 좌우로 끌기/누르기 0.1℃ 단위, 기준 구간 초록·밖 연한 빨강, 양옆 −0.1/+0.1(길게 누르면 계속), 저장 src:'slider') · v006 (2026-11-30 20:15 인쇄본을 K-HACCP 출력 양식 그대로(결재칸·표 칸·체크박스) · 온도 휠 디자인(원통·기준 막대·최근 기록값 칩) · 미흡 사유·특이사항 「🎤 말로 입력」)
 /* ══ HACCP 현장점검 v005 (2026-11-30 19:55 온도 칸 휠 입력: 「🎡 돌려서 고르기」 → 아래서 판이 올라와 부호·정수·소수 3개 휠(관성 스크롤·툭 치기·마우스 끌기)로 고르고 「확인」을 눌러야만 저장(src:'wheel'). 「⌨ 직접 입력」은 보조) · v004 (2026-11-30 19:37 일지 맨 아래 「🖨 저장·출력」 → 사무실 프린터(HP ePrint)로 A4 1장 · 인쇄 서버 Apps Script 「HACCP 일지 인쇄」(drawbread01), 잠금 열쇠로 확인) · v003 (2026-11-30 17:51 일지별 QR로 바로 열기 check.html?f=daily 등) · v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
@@ -11,7 +12,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v011', BUILT = '2026-11-30 21:33';
+  const VER = 'v012', BUILT = '2026-12-01 08:28';
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
   const PRINT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec', LS_PR = 'wonryo_hck_print';
   const LS_H = 'wonryo_hyg_v1', LS_C = 'wonryo_hck_v1', LS_ME = 'wonryo_hck_me', LS_PULL = 'wonryo_hck_pull';
@@ -329,12 +330,16 @@
   let D = ymd(new Date()), cur = null, box = null, toastT = 0;
   const pend = {}; /* 온도 입력 중인 값 (기록 누르기 전) */
   const say = m => { const t = sr && sr.getElementById('hck-toast'); if (!t) return; t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); };
-  /* ══════════ 온도 슬라이더 v007 시작 (v008 색 바꿈) ══════════ (CSS = SLIDER_CSS, 함수 = slColor · slKind · slRecent · slLast · sliderClose · sliderOpen)
+  /* ══════════ 온도 슬라이더 v007 시작 (v008 색 바꿈) ══════════ (CSS = SLIDER_CSS, 함수 = slColor · slMap · slPos · slVal · slKind · slRecent · slLast · sliderClose · sliderOpen)
      키오스크 위생점검표도 이 덩어리를 그대로 가져다 쓴다. 바깥에서 빌려 쓰는 것: sr(그림 붙일 곳) E getRec rowsOf outOf saveTemp needMe formView pend box ldb lsOf D
      · 위 가로 막대를 좌우로 끌거나 아무 곳이나 누르면 0.1℃ 단위로 값이 바뀜. 양옆 「−0.1」「+0.1」로 미세 조정(길게 누르면 계속).
      · 막대 배경(v008): 값→색 함수 slColor 하나로 그라데이션. 기준 가운데 차분한 초록 → 기준선에 가까울수록 샌드 → 넘으면 적색. 한쪽 기준(−18℃ 이하)은 기준 쪽 끝이 초록.
        숫자·배지도 같은 색. 「기준 안 ✓」/「기준 안 · 경계 근접」(기준선 1℃ 안쪽)/「기준 밖 ⚠」 글자 라벨 같이 표시(흑백 인쇄·색약 대비).
      · 막대 범위: 냉장 −5~15℃, 냉동·급냉 −40~0℃, 상온 0~40℃ (그 칸 값·최근 기록이 범위 밖이면 5℃ 단위로 넓힘)
+     · v012 비선형 눈금(slMap·slPos·slVal): 막대 길이를 ℃에 비례해 그리지 않음. 넓은 구간(기준 안) = 막대 80%, 양쪽 좁은 구간 = 각 10%
+       (좁은 구간 안에서도 기준선 쪽 2℃가 그 몫의 60%, 먼 끝은 40%로 압축). 두쪽 기준(냉장 0~10·급냉 −35~−30·상온 1~35)은 기준 전체가 넓은 구간.
+       한쪽 기준(냉동 −18℃ 이하)은 넓은 구간 = 기준선 −18에서 안쪽 7℃(−25~−18, 기록 −19.3~−18.0 근거), 그보다 낮은 쪽(−40~−25)은 왼쪽 10%로 압축, 기준 밖(−18~0)은 오른쪽 10%.
+       눈금 숫자는 넓은 구간에 1·2·5℃ 간격(글자가 안 겹치는 가장 촘촘한 간격), 좁은 구간은 양끝 숫자와 기준선 숫자만.
      · 「확인」을 누르기 전에는 칸에 아무것도 넣거나 저장하지 않는다. 손잡이 처음 위치는 화면 안 출발점일 뿐 기록이 아니다.
      · 처음 위치: 그 칸 값 → 그 칸(같은 창고 작업 중/퇴근 시 포함)의 마지막 기록 → 창고 종류별 출발점(냉장 +2.0, 냉동 −18.5, 급냉 −33.5, 상온 +18.0)
      · 둥근 칩 = 그 칸의 「최근 실제 기록값」만 (최대 5개). 기록이 없으면 칩 없음.
@@ -385,7 +390,7 @@
 #hck-wh .whb2 .ok{display:block;width:100%;min-height:62px;border-radius:16px;border:0;background:#14432A;color:#fff;font-size:23px;font-weight:900;white-space:nowrap}
 #hck-wh .whb2 .sub2{display:flex;gap:8px;margin-top:8px}
 #hck-wh .whb2 .sub2 button{flex:1;min-height:54px;border-radius:14px;border:1.5px solid #CBD5E1;background:#fff;color:#374151;font-size:17px;font-weight:800;white-space:nowrap;padding:0 6px}
-@media (max-width:430px){#hck-wh .whp{padding-left:10px;padding-right:10px}#hck-wh .whb2{margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px}#hck-wh .whv .n{font-size:56px}#hck-wh .wrl .lg i{width:40px}#hck-wh .srow{gap:5px}#hck-wh .sstep{width:54px;font-size:17px}#hck-wh .stn{font-size:14px}#hck-wh .stn.e{font-size:15px}}
+@media (max-width:430px){#hck-wh .whp{padding-left:10px;padding-right:10px}#hck-wh .whb2{margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px}#hck-wh .whv .n{font-size:56px}#hck-wh .wrl .lg i{width:40px}#hck-wh .srow{gap:5px}#hck-wh .srow{flex-wrap:wrap;gap:8px 10px}#hck-wh .swrap{-webkit-box-ordinal-group:0;order:-1;flex:0 0 100%;width:100%}#hck-wh .sstep{flex:1 1 0;width:auto;height:56px;font-size:19px}#hck-wh .stn{font-size:14px}#hck-wh .stn.e{font-size:15px}}
 @media (max-height:720px){#hck-wh .whv .n{font-size:50px}#hck-wh .whhint{display:none}#hck-wh .whv{margin-top:2px}#hck-wh .wrl{margin-bottom:8px}}
 @media (max-height:600px){#hck-wh .whgrip{margin-bottom:6px}#hck-wh .whv .n{font-size:42px}#hck-wh .whv .n small{font-size:24px}#hck-wh .wchips{margin-top:4px}#hck-wh .wchips .cl{display:none}#hck-wh .wrl{margin:0 0 6px}#hck-wh .whb2{margin-top:8px;padding-top:8px}#hck-wh .whb2 .ok{min-height:56px}#hck-wh .sscale{height:32px}}
 `;
@@ -408,6 +413,29 @@
     return { d: d, z: d < 0 ? 'out' : d <= 1 ? 'near' : 'in', c: hex(c), tx: hex(tx), bg: hex(mix(c, [255, 255, 255], 0.86)), bd: hex(mix(c, [255, 255, 255], 0.35)) };
   }
   const SL_RANGE = { '냉장': [-5, 15], '냉동': [-40, 0], '급냉': [-40, 0], '상온': [0, 40] };
+  /* v012 값↔위치 변환 (키오스크 위생점검표도 같은 기준으로 씀). 반환 V(℃)·P(막대 %) 꺾은선 마디, W[i]=마디 i→i+1이 넓은 구간인지 */
+  const SL_SIDE = 10, SL_ONE = 7;
+  function slMap(r, mn, mx) {
+    const hasLo = r.lo > -900, hasHi = r.hi < 900;
+    let g0 = hasLo ? r.lo : r.hi - SL_ONE, g1 = hasHi ? r.hi : r.lo + SL_ONE;
+    g0 = Math.max(mn, g0); g1 = Math.min(mx, g1); if (!(g1 > g0)) { g0 = mn; g1 = mx; }
+    const Ls = g0 > mn ? SL_SIDE : 0, Rs = g1 < mx ? SL_SIDE : 0, V = [], P = [], W = [];
+    const add = (v, p, w) => { V.push(v); P.push(p); W.push(w); };
+    if (Ls) { const nr = Math.min(2, (g0 - mn) / 2); add(mn, 0, 0); add(g0 - nr, Ls * 0.4, 0); }
+    add(g0, Ls, 1);
+    if (Rs) { const nr = Math.min(2, (mx - g1) / 2); add(g1, 100 - Rs, 0); add(g1 + nr, 100 - Rs * 0.4, 0); add(mx, 100, 0); } else add(g1, 100, 0);
+    return { V: V, P: P, W: W, g0: g0, g1: g1 };
+  }
+  function slPos(M, v) {
+    const V = M.V, P = M.P, n = V.length; if (v <= V[0]) return P[0]; if (v >= V[n - 1]) return P[n - 1];
+    for (let i = 0; i < n - 1; i++) if (v <= V[i + 1]) return P[i] + (P[i + 1] - P[i]) * (v - V[i]) / (V[i + 1] - V[i]);
+    return P[n - 1];
+  }
+  function slVal(M, p) {
+    const V = M.V, P = M.P, n = V.length; if (p <= P[0]) return V[0]; if (p >= P[n - 1]) return V[n - 1];
+    for (let i = 0; i < n - 1; i++) if (p <= P[i + 1]) return V[i] + (V[i + 1] - V[i]) * (p - P[i]) / ((P[i + 1] - P[i]) || 1);
+    return V[n - 1];
+  }
   function slKind(r) {
     const t = r.t || '';
     let kd;
@@ -447,11 +475,11 @@
     let mn = kd.mn, mx = kd.mx;
     [start].concat(recent).forEach(x => { if (x < mn) mn = Math.floor(x / 5) * 5; if (x > mx) mx = Math.ceil(x / 5) * 5; });
     const clamp = x => Math.round(Math.max(mn, Math.min(mx, x)) * 10) / 10;
-    const pct = x => (x - mn) / (mx - mn) * 100;
+    const M = slMap(r, mn, mx), pct = x => slPos(M, x);
     const fmt = x => (x < 0 ? '−' : x > 0 ? '+' : '') + Math.abs(x).toFixed(1);
     const fmtN = x => (x < 0 ? '−' : '') + Math.abs(x);
-    /* v008 막대 배경 = slColor 그라데이션(80칸으로 나눠 부드럽게), 막대 양 끝 둥근 부분은 끝 색으로 이어 칠함. 기준선 = 흰 눈금선 */
-    const gst = []; for (let i = 0; i <= 80; i++) { const x = mn + (mx - mn) * i / 80; gst.push(slColor(r, x).c + ' ' + (i * 1.25).toFixed(2) + '%'); }
+    /* v008 막대 배경 = slColor 그라데이션, v012부터 막대 위치(%)를 100칸으로 나눠 그 위치의 값 색으로 칠함(빨강 구간이 짧게 보임). 막대 양 끝 둥근 부분은 끝 색으로 이어 칠함. 기준선 = 흰 눈금선 */
+    const gst = []; for (let i = 0; i <= 100; i++) gst.push(slColor(r, slVal(M, i)).c + ' ' + i + '%');
     const railBg = 'background:linear-gradient(90deg,' + gst.join(',') + ')';
     const sslBg = 'background:linear-gradient(90deg,' + slColor(r, mn).c + ' 50%,' + slColor(r, mx).c + ' 50%)';
     const bds = [r.lo, r.hi].filter(x => x > mn && x < mx).map(x => '<div class="sbd" style="left:' + pct(x).toFixed(2) + '%"></div>').join('');
@@ -474,19 +502,32 @@
     sl = S;
     const on = (t, ty, fn, op) => { t.addEventListener(ty, fn, op || false); S.offs.push(function () { t.removeEventListener(ty, fn, op || false); }); };
     S.off = () => { S.offs.forEach(fn => { try { fn(); } catch (e) {} }); S.offs = []; if (S.stopHold) S.stopHold(); };
-    /* 눈금: 0.5℃ 작은 눈금(좁으면 1℃), 숫자는 1·5·10℃ 중 글자가 겹치지 않는 간격, 양끝은 범위 숫자 */
+    /* 눈금(v012): 넓은 구간 = 0.5℃(좁으면 1·2℃) 작은 눈금 + 1·2·5℃ 숫자(글자가 안 겹치는 가장 촘촘한 간격), 좁은 구간 = 5℃ 눈금만, 숫자는 양끝·기준선만 */
     const ticks = () => {
-      const w = scl.getBoundingClientRect().width || 200, pc = w / (mx - mn);
-      const sm = pc * 0.5 >= 4 ? 0.5 : (pc >= 4 ? 1 : 5);
-      const st = [1, 5, 10, 20].filter(s => s * pc >= 34)[0] || 20;
+      const w = scl.getBoundingClientRect().width || 200, labs = [], seen = {};
       let h = '';
-      for (let i = 0; mn + i * sm <= mx + 1e-6; i++) {
-        const x = Math.round((mn + i * sm) * 10) / 10;
-        const big = Math.abs(x / st - Math.round(x / st)) < 1e-6 || x === mn || x === mx, mid = Math.abs(x - Math.round(x)) < 1e-6;
-        h += '<div class="stk' + (big ? ' b' : mid ? ' m' : '') + '" style="left:' + pct(x).toFixed(2) + '%"></div>';
+      const tk = (x, c) => { const q = x.toFixed(1) + c; if (seen[q]) return; seen[q] = 1; h += '<div class="stk' + c + '" style="left:' + pct(x).toFixed(2) + '%"></div>'; };
+      const lab = (x, e, c) => {
+        if (x < mn - 1e-6 || x > mx + 1e-6) return false;
+        const t = fmtN(x) + (e ? '℃' : ''), pw = t.length * 8.5 + 6, px = pct(x) / 100 * w;
+        for (let i = 0; i < labs.length; i++) if (Math.abs(labs[i].px - px) < (labs[i].pw + pw) / 2 + 4) return false;
+        labs.push({ px: px, pw: pw }); tk(x, c); h += '<div class="stn' + (e ? ' e' : '') + '" style="left:' + pct(x).toFixed(2) + '%">' + t + '</div>'; return true;
+      };
+      for (let i = 0; i < M.V.length - 1; i++) {
+        const a = M.V[i], b = M.V[i + 1]; if (!(b > a)) continue;
+        const pc = (M.P[i + 1] - M.P[i]) / 100 * w / (b - a);
+        const sm = M.W[i] ? (pc * 0.5 >= 5 ? 0.5 : pc >= 5 ? 1 : pc * 2 >= 5 ? 2 : 5) : (pc * 5 >= 5 ? 5 : 0);
+        if (!sm) continue;
+        for (let j = Math.ceil(a / sm - 1e-6); j * sm <= b + 1e-6; j++) { const x = Math.round(j * sm * 10) / 10; tk(x, Math.abs(x - Math.round(x)) < 1e-6 ? ' m' : ''); }
       }
-      for (let x = Math.ceil(mn / st) * st; x <= mx + 1e-6; x += st) { if (x === mn || x === mx) continue; if ((x - mn) * pc < 26 || (mx - x) * pc < 26) continue; h += '<div class="stn" style="left:' + pct(x).toFixed(2) + '%">' + fmtN(x) + '</div>'; }
-      h += '<div class="stn e" style="left:0%">' + fmtN(mn) + '℃</div><div class="stn e" style="left:100%">' + fmtN(mx) + '℃</div>';
+      lab(mn, 1, ' b'); lab(mx, 1, ' b');
+      [r.lo, r.hi].forEach(x => { if (x > mn && x < mx) lab(x, 0, ' b'); });
+      for (let i = 0; i < M.V.length - 1; i++) {
+        if (!M.W[i]) continue;
+        const a = M.V[i], b = M.V[i + 1], pc = (M.P[i + 1] - M.P[i]) / 100 * w / ((b - a) || 1);
+        const st = [1, 2, 5, 10].filter(s => s * pc >= 30)[0] || 20;
+        for (let j = Math.ceil(a / st - 1e-6); j * st <= b + 1e-6; j++) lab(j * st, 0, ' m');
+      }
       scl.innerHTML = h;
     };
     on(window, 'resize', function () { setTimeout(ticks, 80); }); /* v009 화면 회전·크기 바뀜 → 눈금 다시 그림 */
@@ -504,7 +545,7 @@
       x = clamp(x); if (x === S.v) return; S.v = x; paint();
       if (buzz && S.ready && navigator.vibrate && Date.now() - S.vb > 40) { S.vb = Date.now(); try { navigator.vibrate(6); } catch (e) {} }
     };
-    const fromX = cx => { const rc = rail.getBoundingClientRect(); return mn + (cx - rc.left) / (rc.width || 1) * (mx - mn); };
+    const fromX = cx => { const rc = rail.getBoundingClientRect(); return slVal(M, (cx - rc.left) / (rc.width || 1) * 100); };
     /* 막대 끌기·누르기 */
     let drag = null;
     const dn = cx => { drag = 1; ssl.classList.add('drag'); setV(fromX(cx), true); };
