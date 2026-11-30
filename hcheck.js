@@ -1,4 +1,4 @@
-/* ══ HACCP 현장점검 v005 (2026-11-30 19:52 온도 칸 휠 입력: 「🎡 돌려서 고르기」 → 아래서 판이 올라와 부호·정수·소수 3개 휠(관성 스크롤·툭 치기·마우스 끌기)로 고르고 「확인」을 눌러야만 저장(src:'wheel'). 「⌨ 직접 입력」은 보조) · v004 (2026-11-30 19:37 일지 맨 아래 「🖨 저장·출력」 → 사무실 프린터(HP ePrint)로 A4 1장 · 인쇄 서버 Apps Script 「HACCP 일지 인쇄」(drawbread01), 잠금 열쇠로 확인) · v003 (2026-11-30 17:51 일지별 QR로 바로 열기 check.html?f=daily 등) · v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
+/* ══ HACCP 현장점검 v005 (2026-11-30 19:55 온도 칸 휠 입력: 「🎡 돌려서 고르기」 → 아래서 판이 올라와 부호·정수·소수 3개 휠(관성 스크롤·툭 치기·마우스 끌기)로 고르고 「확인」을 눌러야만 저장(src:'wheel'). 「⌨ 직접 입력」은 보조) · v004 (2026-11-30 19:37 일지 맨 아래 「🖨 저장·출력」 → 사무실 프린터(HP ePrint)로 A4 1장 · 인쇄 서버 Apps Script 「HACCP 일지 인쇄」(drawbread01), 잠금 열쇠로 확인) · v003 (2026-11-30 17:51 일지별 QR로 바로 열기 check.html?f=daily 등) · v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
    「아이패드·태블릿·휴대폰으로 돌아다니며 현장에서 직접 체크 → 값으로 저장 → 퇴근 때 조조가 K-HACCP에 일괄 반영」
    - 주소: check.html (통합재고관리 index.html을 불러와 잠금 해제 뒤 이 화면만 덮어 보여 줌. 로그인·공유 저장소는 통합재고관리와 같음)
    - 일일일지(일반위생관리 및 공정점검표)는 생산실 키오스크 field_hygiene.js와 같은 기록(code 'hyg~날짜')을 같이 쓴다.
@@ -9,7 +9,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v005', BUILT = '2026-11-30 19:52';
+  const VER = 'v005', BUILT = '2026-11-30 19:55';
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
   const PRINT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec', LS_PR = 'wonryo_hck_print';
   const LS_H = 'wonryo_hyg_v1', LS_C = 'wonryo_hck_v1', LS_ME = 'wonryo_hck_me', LS_PULL = 'wonryo_hck_pull';
@@ -42,7 +42,7 @@
           { k: '2', g: '개인 위생', t: '위생설비는 정상작동하며 잘 관리되고 있는가?' },
           { k: '3', g: '방충 방서', t: '작업장은 밀폐가 잘 이루어지고 있으며, 방충시설에는 이상이 없는가?' },
           { k: '4', g: '설비', t: '파손되거나 고장난 제조설비가 있는가?', h: '고장난 설비가 없으면 「양호」' }] },
-        { t: '작업 중', note: '창고 온도: 온도계를 보고 직접 입력 → 「기록」을 누르면 누른 시각이 같이 남습니다', rows: [
+        { t: '작업 중', note: '창고 온도: 온도계를 보고 「🎡 돌려서 고르기」로 숫자를 맞춘 뒤 「확인」 → 누른 시각이 같이 남습니다', rows: [
           { k: 'mid|냉장창고', t: '냉장창고', ty: 'temp', lo: 0, hi: 10, std: '0～10℃' },
           { k: 'mid|냉동창고', t: '냉동창고', ty: 'temp', lo: -999, hi: -18, std: '-18℃ 이하' },
           { k: 'mid|급냉창고', t: '(빵) 급냉창고', ty: 'temp', lo: -35, hi: -30, std: '-35～-30℃' },
@@ -434,7 +434,7 @@
 #hck .tdone button.v{font:inherit;font-size:24px;font-weight:900;color:inherit;background:#fff;border:2px solid currentColor;border-radius:10px;padding:2px 10px;min-height:44px;margin-right:4px}
 #hck-wh{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111}
 #hck-wh .whbg{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45)}
-#hck-wh .whp{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:100%;overflow:auto;background:#fff;border-radius:20px 20px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;animation:hckUp .22s ease-out;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+#hck-wh .whp{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:100%;overflow:auto;background:#fff;border-radius:20px 20px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;animation:hckUp .16s ease-out;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
 @keyframes hckUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
 #hck-wh .wht{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 #hck-wh .wht b{font-size:21px;font-weight:900;color:#14432A}
@@ -456,7 +456,7 @@
 #hck-wh .whb2{display:flex;gap:8px;margin-top:10px}
 #hck-wh .whb2 button{min-height:58px;border-radius:14px;font-size:20px;font-weight:900;border:2px solid #9AA4AE;background:#fff;color:#222}
 #hck-wh .whb2 .cx{flex:1}
-#hck-wh .whb2 .kb{flex:1.2;font-size:17px}
+#hck-wh .whb2 .kb{flex:1.3;font-size:16px;white-space:nowrap;padding:0 6px}
 #hck-wh .whb2 .ok{flex:1.6;background:#14432A;border-color:#14432A;color:#fff;font-size:22px}
 @media (max-height:640px){#hck-wh .whv .n{font-size:34px}#hck-wh .whv{margin:2px 0 4px}#hck-wh .whhint{display:none}}
 #hck-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(30px);opacity:0;transition:.25s;background:#111;color:#fff;font-size:19px;font-weight:800;padding:14px 22px;border-radius:14px;z-index:2147483001;pointer-events:none;max-width:90vw;text-align:center;font-family:Pretendard,'Noto Sans KR',sans-serif}
@@ -735,7 +735,7 @@
       '<div class="whv"><span class="n"></span><span class="lab"></span></div>' +
       '<div class="whw"><div class="wband" style="height:' + IT + 'px;top:' + (IT * 2) + 'px"></div>' +
       col('s', ['−', '+'], 74) + col('i', ints, 96) + '<div class="wdot">.</div>' + col('d', ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], 74) + '<div class="wu">℃</div></div>' +
-      '<div class="whhint">숫자를 위아래로 밀거나, 위·아래 숫자를 툭 치세요</div>' +
+      '<div class="whhint">숫자를 위아래로 밀거나, 숫자를 툭 치세요</div>' +
       '<div class="whb2"><button class="cx" data-x="cancel">취소</button><button class="kb" data-x="kbd">⌨ 직접 입력</button><button class="ok" data-x="ok">확인</button></div></div>';
     sr.appendChild(el);
     wh = { el: el, f: f, k: k, r: r, IT: IT, cols: {} };
