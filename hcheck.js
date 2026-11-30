@@ -1,4 +1,4 @@
-/* ══ HACCP 현장점검 v006 (2026-11-30 21:30 인쇄본을 K-HACCP 출력 양식 그대로(결재칸·표 칸·체크박스) · 온도 휠 디자인(원통·기준 막대·최근 기록값 칩) · 미흡 사유·특이사항 「🎤 말로 입력」)
+/* ══ HACCP 현장점검 v006 (2026-11-30 20:15 인쇄본을 K-HACCP 출력 양식 그대로(결재칸·표 칸·체크박스) · 온도 휠 디자인(원통·기준 막대·최근 기록값 칩) · 미흡 사유·특이사항 「🎤 말로 입력」)
 /* ══ HACCP 현장점검 v005 (2026-11-30 19:55 온도 칸 휠 입력: 「🎡 돌려서 고르기」 → 아래서 판이 올라와 부호·정수·소수 3개 휠(관성 스크롤·툭 치기·마우스 끌기)로 고르고 「확인」을 눌러야만 저장(src:'wheel'). 「⌨ 직접 입력」은 보조) · v004 (2026-11-30 19:37 일지 맨 아래 「🖨 저장·출력」 → 사무실 프린터(HP ePrint)로 A4 1장 · 인쇄 서버 Apps Script 「HACCP 일지 인쇄」(drawbread01), 잠금 열쇠로 확인) · v003 (2026-11-30 17:51 일지별 QR로 바로 열기 check.html?f=daily 등) · v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
    「아이패드·태블릿·휴대폰으로 돌아다니며 현장에서 직접 체크 → 값으로 저장 → 퇴근 때 조조가 K-HACCP에 일괄 반영」
    - 주소: check.html (통합재고관리 index.html을 불러와 잠금 해제 뒤 이 화면만 덮어 보여 줌. 로그인·공유 저장소는 통합재고관리와 같음)
@@ -10,7 +10,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v006', BUILT = '2026-11-30 21:30';
+  const VER = 'v006', BUILT = '2026-11-30 20:15';
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
   const PRINT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec', LS_PR = 'wonryo_hck_print';
   const LS_H = 'wonryo_hyg_v1', LS_C = 'wonryo_hck_v1', LS_ME = 'wonryo_hck_me', LS_PULL = 'wonryo_hck_pull';
