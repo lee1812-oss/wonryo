@@ -1,0 +1,659 @@
+/* ══ HACCP 현장점검 v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
+   「아이패드·태블릿·휴대폰으로 돌아다니며 현장에서 직접 체크 → 값으로 저장 → 퇴근 때 조조가 K-HACCP에 일괄 반영」
+   - 주소: check.html (통합재고관리 index.html을 불러와 잠금 해제 뒤 이 화면만 덮어 보여 줌. 로그인·공유 저장소는 통합재고관리와 같음)
+   - 일일일지(일반위생관리 및 공정점검표)는 생산실 키오스크 field_hygiene.js와 같은 기록(code 'hyg~날짜')을 같이 쓴다.
+     → 키오스크에서 누른 칸과 태블릿에서 누른 칸이 서로 합쳐진다(칸마다 나중에 누른 쪽).
+   - 나머지 일지는 공유 저장소 plog 줄 code 'hck~날짜~양식'으로 저장. 퇴근 반영 요청은 'hckreq~날짜~시각', 조조 반영 완료는 'hckreq~날짜~done~시각'.
+   - 값은 사람이 누르거나 입력한 것만 저장한다. 온도·숫자를 미리 채우지 않는다(임의 값 금지). 「모두 양호」는 사람이 누를 때만, 이미 「미흡」인 칸은 바꾸지 않는다.
+   - 생산일지·CCP(오븐·급냉·크림·금속)는 생산실 키오스크(field.html) 그대로. 종사자 건강상태는 직원 각자 건강일지 앱 그대로. */
+(function () {
+  if (!window.HCHECK_APP || window.__hck) return;
+  window.__hck = true;
+  const VER = 'v001', BUILT = '2026-11-30 13:35';
+  const LS_H = 'wonryo_hyg_v1', LS_C = 'wonryo_hck_v1', LS_ME = 'wonryo_hck_me', LS_PULL = 'wonryo_hck_pull';
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const hmNow = () => { const n = new Date(); return pad(n.getHours()) + ':' + pad(n.getMinutes()); };
+  const nowIso = () => new Date().toISOString();
+  const dObj = s => new Date(s + 'T00:00:00');
+  const md = s => { const x = dObj(s); return (x.getMonth() + 1) + '/' + x.getDate() + '(' + WD[x.getDay()] + ')'; };
+  const hmOf = iso => { try { const x = new Date(iso); return pad(x.getHours()) + ':' + pad(x.getMinutes()); } catch (e) { return ''; } };
+  const NAMES = ['이혜영', '박태일', '이정현', '김명우', '오승태', '서재우', '황정기', '김영복'];
+  const W1P = ['박태일', '이정현', '김명우', '오승태']; /* 9월부터 K-HACCP W1에 매주 적힌 4명 (바꿀 수 있음) */
+
+  /* ── 선택지 이름 ── */
+  const L = {
+    ok: ['양호', '미흡'], done: ['완료', '미흡'], fit: ['적합', '부적합'], yn: ['예', '아니오'], norm: ['이상 무', '이상 있음'],
+    clean: ['청결', '불량'], acc: ['미착용', '착용'], wound: ['무', '유'], gb: ['양호', '불량'], jb: ['적', '부'], dev: ['이상없음', '이상 발생']
+  };
+
+  /* ── 일지 양식 (K-HACCP 원본 양식 항목·순서 그대로) ── */
+  const okRows = (pre, arr, o, extra) => arr.map((t, i) => Object.assign({ k: pre + i, t: Array.isArray(t) ? t[0] : t, h: Array.isArray(t) ? t[1] : '', ty: 'ok', o }, extra || {}));
+  const FORMS = [
+    { id: 'daily', t: '일일일지', full: '일반위생관리 및 공정점검표', cyc: 'day', cycT: '매일', ap: '박태일', store: 'hyg', o: 'ok',
+      secs: [
+        { t: '작업 전', rows: [
+          { k: '0', g: '개인 위생', t: '위생복장과 외출복장이 구분하여 보관되고 있는가?' },
+          { k: '1', g: '개인 위생', t: '종사자의 건강상태가 양호하고 개인장신구 등을 소지하지 않으며, 청결한 위생복장을 착용하고 작업하고 있는가?' },
+          { k: '2', g: '개인 위생', t: '위생설비는 정상작동하며 잘 관리되고 있는가?' },
+          { k: '3', g: '방충 방서', t: '작업장은 밀폐가 잘 이루어지고 있으며, 방충시설에는 이상이 없는가?' },
+          { k: '4', g: '설비', t: '파손되거나 고장난 제조설비가 있는가?', h: '고장난 설비가 없으면 「양호」' }] },
+        { t: '작업 중', note: '창고 온도: 온도계를 보고 직접 입력 → 「기록」을 누르면 누른 시각이 같이 남습니다', rows: [
+          { k: 'mid|냉장창고', t: '냉장창고', ty: 'temp', lo: 0, hi: 10, std: '0～10℃' },
+          { k: 'mid|냉동창고', t: '냉동창고', ty: 'temp', lo: -999, hi: -18, std: '-18℃ 이하' },
+          { k: 'mid|급냉창고', t: '(빵) 급냉창고', ty: 'temp', lo: -35, hi: -30, std: '-35～-30℃' },
+          { k: '5', g: '위생 공정 관리', t: '작업 중 흡연, 음식물 섭취, 껌 씹는 행위를 하지 않는가?' },
+          { k: '6', g: '위생 공정 관리', t: '작업실 및 화장실 출입시 손 및 신발을 세척 또는 소독하는가?' },
+          { k: '7', g: '위생 공정 관리', t: '원료, 완제품을 오염되지 않도록 위생적으로 운반, 처리 또는 포장 하는가?' },
+          { k: '8', g: '위생 공정 관리', t: '작업공정이 제품에 따라 적절히 관리되는가?' },
+          { k: '9', g: '위생 공정 관리', t: '모니터링장비(온도계 등)는 사용전후 세척·소독을 실시하고 있는가?' }] },
+        { t: '작업 후', rows: [
+          { k: '10', g: '청소 소독', t: '작업장 바닥, 위생시설, 제조설비(식품과 직접 닿는 부분)의 청소·소독 상태는 양호한가?' },
+          { k: '11', g: '청소 소독', t: '바닥, 배수구, 벽은 이물질을 제거하고 깨끗이 청소되어 있는가?' },
+          { k: '12', g: '점검', t: '중요관리점 모니터링 일지를 작성 주기에 맞게 작성하고, 한계기준 이탈시 적절히 개선조치 하였는가?' }] },
+        { t: '퇴근 시', rows: [
+          { k: 'end|냉장창고', t: '냉장창고', ty: 'temp', lo: 0, hi: 10, std: '0～10℃' },
+          { k: 'end|냉동창고', t: '냉동창고', ty: 'temp', lo: -999, hi: -18, std: '-18℃ 이하' },
+          { k: 'end|급냉창고', t: '(빵) 급냉창고', ty: 'temp', lo: -35, hi: -30, std: '-35～-30℃' }] }
+      ], notes: [['sp', '특이사항', '특이사항 없음'], ['ac', '개선조치 및 결과', '개선조치 없음']] },
+
+    { id: 'd5', t: 'D5 세척·소독', full: '기계·기구류의 세척 및 소독 관리 대장 (작업 후)', cyc: 'day', cycT: '매일 작업 후', ap: '박태일', o: 'done',
+      top: '소독제: 에탄올(발효알콜 75%)',
+      secs: [
+        { t: '청결 구역', rows: [
+          ['금속검출기', '전원차단 후 희석액을 천에 묻혀 컨베이어 주변을 닦아 전체적으로 소독한 후 자연건조'],
+          ['컨벡션오븐', '전원차단 후 세척 후 희석액을 살포한 후 희석액에 침지한 행주로 물기를 제거 후 자연건조'],
+          ['발효기, 도우컨', '전원차단 후 세척 후 희석액을 살포한 후 희석액에 침지한 행주로 물기를 제거 후 자연건조'],
+          ['살균 소독기', '세척 후 소독제를 살포한 후 희석액에 침지한 행주로 물기를 닦음'],
+          ['작업대', '세척 후 물기 제거한 표면에 고른 분무 후 자연건조'],
+          ['도마, 칼 등 도구', '세척 후 물기 제거한 표면에 고른 분무 후 자연건조'],
+          ['분할기', '전원 차단 후 찌꺼기를 제거 후 부속품에 고른 분무 후 자연건조'],
+          ['둥글리기', '전원 차단 후 찌꺼기를 제거 후 부속품에 고른 분무 후 자연건조'],
+          ['행주, 수세미 등', '세척 후 희석액에 5분간 침지하고 자연건조']].map((x, i) => ({ k: 'i' + (i + 1), t: (i + 1) + '. ' + x[0], h: x[1] })) },
+        { t: '반죽실', rows: [
+          ['믹서기', '전원 차단 후 세제 등으로 찌꺼기를 제거 후 세척 후 물기 제거한 표면에 고른 분무 후 자연건조'],
+          ['탐침온도계', '전원 차단 후 탐침선을 중성세제로 세척 및 헹굼 후 희석액을 분무 후 자연 건조'],
+          ['작업대', '세척 후 물기 제거한 표면에 고른 분무 후 자연건조'],
+          ['스티키매트', '주 1회 교체']].map((x, i) => ({ k: 'i' + (i + 10), t: (i + 10) + '. ' + x[0], h: x[1] })) },
+        { t: '일반 구역', rows: [
+          ['작업화', '세척 후 희석액을 분무 후 위생화 살균건조탈취기에 보관'],
+          ['작업복', '주 1회 세탁 후 희석액 분무 후 자연건조'],
+          ['스티키매트', '주 1회 교체']].map((x, i) => ({ k: 'i' + (i + 14), t: (i + 14) + '. ' + x[0], h: x[1] })) }
+      ], notes: [['ac', '개선조치사항', '개선조치 없음']] },
+
+    { id: 'w1', t: 'W1 직원 위생', full: '생산실 직원 위생 점검일지', cyc: 'mon', cycT: '매주 월요일', ap: '박태일', people: 4,
+      secs: [], notes: [] },
+
+    { id: 'w2', t: 'W2 위생설비', full: '위생설비 점검 체크리스트', cyc: 'mon', cycT: '매주 월요일', ap: '이혜영', o: 'norm',
+      secs: [{ t: '체크 항목', rows: okRows('i', [
+        '1. 에어샤워기는 정상적으로 작동하고 있는가? (출입문의 작동상태)',
+        '2. 에어샤워 출입 시 송풍구 방향은 에어샤워를 할 수 있는 방향으로 설치되어 있는가?',
+        ['3. 에어필터는 월 1회 이상 교체 또는 세척하는가? (교환 또는 세척일자 기록)', '양식 개선조치 칸: 마지막주 금요일 세척'],
+        '4. 손 세척 설비는 정상적으로 작동하는가? (수동 자동센서, 알코올 소독기)',
+        '5. 물비누, 종이타올, 알코올은 1/2 이상 남아 있는가?',
+        '6. 휴지통은 청결하게 관리되고 있는가?',
+        ['7. 작업장 및 사무실 에어컨 필터는 분기별 1회 이상 교체하고 있는가? (교환 또는 세척일자 기록)', '양식 개선조치 칸: 1월, 4월, 7월, 10월 세척']]) }],
+      notes: [] },
+
+    { id: 'w4', t: 'W4 작업장 위생', full: '작업장 위생점검 체크리스트 (생산공정)', cyc: 'mon', cycT: '매주 월요일', ap: '박태일', o: 'fit',
+      secs: [{ t: '생산공정', rows: okRows('i', [
+        ['작업장 바닥', '이물질, 검은때 없음'], ['내벽', '이물질 검은때, 먼지, 곰팡이 없음'], ['천장', '응축수 고여 있지 않음'],
+        ['배관/덕트', '먼지, 검은때, 이물질 없음'], ['문', '이물질, 검은때 없음'], ['창문, 창틀', '먼지, 이물질 없음'],
+        ['조명시설', '먼지 없음'], ['배수로', '퇴적물, 악취 없음'], ['방충망, 포충등', '먼지, 이물질, 검은때 없음 · 방충망 훼손 여부']]) }],
+      notes: [] },
+
+    { id: 'weekly', t: '주간일지', full: '일반위생관리 및 공정점검표 (주간) + 방충·방서 점검표', cyc: 'fri', cycT: '매주 금요일', ap: '박태일', o: 'yn',
+      secs: [
+        { t: '청소 소독', rows: okRows('i', [
+          '쥐덫, 해충유인 포획장치에 포획된 개체수는 정기적으로 확인하고 있는가?',
+          '냉장, 냉동, 실온 창고 내부 청소 상태는 양호한가?',
+          '작업장 벽, 제조설비(제품과 직접 닿지 않는 부분)에 대한 청소·소독 상태는 양호한가?',
+          '위생복 세탁은 실시하였는가?']) },
+        { t: '방충·방서 점검표 (포획 개체수)', note: '트랩을 보고 마리 수를 넣으세요. 하나도 없으면 「포획 없음 (0)」을 누르면 됩니다', rows: [
+          { k: 'b1', t: '포충등 1', h: '작업장 내부 (급냉실 우)', ty: 'nums', cols: ['파리', '나방', '모기', '하루살이', '기타'] },
+          { k: 'b2', t: '포충등 2', h: '반죽실 (믹서기 상)', ty: 'nums', cols: ['파리', '나방', '모기', '하루살이', '기타'] },
+          { k: 'b3', t: '포충등 3', h: '물류 출입구 (냉동창고 2)', ty: 'nums', cols: ['파리', '나방', '모기', '하루살이', '기타'] },
+          { ty: 'info', t: '바퀴트랩 1~8: 소독업체에 외주처리하고 있으며, 정기적으로 소독관리하고 있음 (외부용역업체의 소독증명서 첨부 참조) → 입력 없음' },
+          { k: 'r1', t: '쥐트랩 1', h: '복도 (물류출입문 좌)', ty: 'nums', cols: ['쥐', '기타'] },
+          { k: 'r2', t: '쥐트랩 2', h: '복도 (물류출입문 우)', ty: 'nums', cols: ['쥐', '기타'] },
+          { k: 'r3', t: '쥐트랩 3', h: '사무실 외부 (출입문 좌)', ty: 'nums', cols: ['쥐', '기타'] },
+          { k: 'r4', t: '쥐트랩 4', h: '사무실 외부 (출입문 우)', ty: 'nums', cols: ['쥐', '기타'] }] }
+      ], notes: [['sp', '특이사항 (청소 소독)', '특이사항 없음'], ['ac', '개선조치 및 결과 (청소 소독)', '개선 조치 사항 없음'], ['bsp', '방충·방서 기준이탈(원인파악)', '이상없음'], ['bac', '방충·방서 개선조치', '이상없음']] },
+
+    { id: 'w8', t: 'W8 창고 보관', full: '창고 보관(냉동/냉장/실온) 위생 점검 일지', cyc: 'fri', cycT: '매주 금요일', ap: '이혜영', o: 'ok',
+      secs: [
+        { t: '창고 온도', note: '온도계를 보고 직접 입력 → 「기록」. 기준 안이면 양호, 밖이면 미흡으로 자동 표시됩니다', rows: [
+          { k: 't1', t: '1. 부자재 창고', ty: 'temp', lo: 1, hi: 35, std: '1～35℃' },
+          { k: 't2', t: '2. 원료보관 창고', ty: 'temp', lo: 1, hi: 35, std: '1～35℃' },
+          { k: 't3', t: '3. 냉장 창고 1번', ty: 'temp', lo: 0, hi: 10, std: '0～10℃' },
+          { k: 't4', t: '4. 냉동 창고 1번 (급속냉동)', ty: 'temp', lo: -35, hi: -30, std: '-35～-30℃' },
+          { k: 't5', t: '5. 냉동 창고 2번', ty: 'temp', lo: -999, hi: -18, std: '-18℃ 이하' },
+          { k: 't6', t: '6. 냉동 창고 A번', ty: 'temp', lo: -999, hi: -18, std: '-18℃ 이하' }] },
+        { t: '창고 위생', rows: okRows('i', [
+          '7. 파손된 원료는 없는가?', '8. 유통기한이 경과된 원료가 보관되어 있지 않은가?', '9. 개봉된 제품 및 원료의 밀봉은 잘 되어있는가?',
+          '10. 원료 선입선출이 용이하도록 적재되어 있는가?', '11. 창고의 온도 기록일지는 관리되고 있는가?', '12. 방충, 방서 등 트랩은 정기적으로 교체되는가?',
+          '13. 보관 창고 출입문은 항상 닫혀 있는가?', '14. 거미줄 제거는 잘되고 있는가?', '15. 바닥 청결상태는 양호한가?', '16. 원·부재료 등은 품목별로 이격 관리되고 있는가?'].map((t, i) => t), 'ok').map((r, i) => Object.assign(r, { k: 'i' + (i + 7) })) }
+      ], notes: [] },
+
+    { id: 'monthly', t: '월간일지', full: '일반위생관리 및 공정점검표 (월간) + CCP 검증점검표(빵류)', cyc: 'firstmon', cycT: '매월 첫째 월요일', ap: '황정기', o: 'ok',
+      secs: [
+        { t: '월간 점검', rows: [
+          { k: 'm1', g: '청소', t: '작업장 전체 청소 상태는 양호한가?' },
+          { k: 'm2', g: '교육', t: '종사자 위생교육을 실시하였는가?' },
+          { k: 'm3', g: '검증', t: '중요관리점(CCP) 검증표를 작성하였는가?' }] },
+        { t: 'CCP 검증 · 가열 오븐 공정', o: 'yn', rows: [
+          { k: 'o1', t: '종사자가 주기적으로 가열온도 및 가열시간, 가열 후 품온을 확인하고, 그 내용을 기록하고 있습니까?' },
+          { k: 'o2', t: '가열기의 온도계, 타이머는 연 1회 이상 검·교정이 이루어지고 있습니까?' },
+          { k: 'o3', t: '모니터링 행동관찰 시각', ty: 'time' },
+          { k: 'o4', t: '종사자가 한계기준 이탈 시 실시해야 하는 개선조치 방법을 알고 있으며, 이탈 및 개선조치 내용이 기록되고 있습니까?' },
+          { k: 'o5', t: '모니터링 담당자 인터뷰 시각', ty: 'time' }] },
+        { t: 'CCP 검증 · 급냉 공정', o: 'yn', rows: [
+          { k: 'f1', t: '종사자가 주기적으로 급냉실 온도를 확인하고, 그 내용을 기록하고 있습니까?' },
+          { k: 'f2', t: '급냉실의 온도계 및 모니터링용 타이머는 연 1회 이상 검·교정이 이루어지고 있습니까?' },
+          { k: 'f3', t: '종사자가 급냉온도 및 시간을 확인하는 방법을 정확히 알고 있습니까?' },
+          { k: 'f4', t: '모니터링 행동관찰 시각', ty: 'time' },
+          { k: 'f5', t: '종사자가 한계기준 이탈 시 실시해야 하는 개선조치 방법을 알고 있으며, 이탈 및 개선조치 내용이 기록되고 있습니까?' },
+          { k: 'f6', t: '모니터링 담당자 인터뷰 시각', ty: 'time' }] },
+        { t: 'CCP 검증 · 크림 배합 공정', o: 'yn', rows: [
+          { k: 'c1', t: '종사자가 주기적으로 크림배합 후 온도, 배합량, 배합시간, 사용시간을 확인하고, 그 내용을 기록하고 있습니까?' },
+          { k: 'c2', t: '크림배합 온도 측정에 사용되는 온도계와 타이머는 연 1회 이상 검·교정이 이루어지고 있습니까?' },
+          { k: 'c3', t: '종사자가 크림배합 후 온도, 배합시간, 사용시간을 확인하는 방법을 정확히 알고 있습니까?' },
+          { k: 'c4', t: '모니터링 행동관찰 시각', ty: 'time' },
+          { k: 'c5', t: '종사자가 한계기준 이탈 시 실시해야 하는 개선조치 방법을 알고 있으며, 이탈 및 개선조치 내용이 기록되고 있습니까?' },
+          { k: 'c6', t: '모니터링 담당자 인터뷰 시각', ty: 'time' }] },
+        { t: 'CCP 검증 · 금속 검출 공정', o: 'yn', rows: [
+          { k: 'x1', t: '종사자가 주기적으로 테스트피스를 통해 금속검출기의 감도 이상 유무를 확인하고 있습니까?' },
+          { k: 'x2', t: '금속검출기는 연 1회 검·교정(또는 정기점검)이 이루어지고 있습니까?' },
+          { k: 'x3', t: '종사자가 금속검출기 감도를 확인하는 방법을 정확히 알고 있습니까?' },
+          { k: 'x4', t: '모니터링 행동관찰 시각', ty: 'time' },
+          { k: 'x5', t: '종사자가 한계기준 이탈 시 실시해야 하는 개선조치 방법을 알고 있으며, 이탈 및 개선조치 내용이 기록되고 있습니까?' },
+          { k: 'x6', t: '모니터링 담당자 인터뷰 시각', ty: 'time' }] }
+      ], notes: [['sp', '특이사항 (월간 점검)', '특이사항 없음'], ['ac', '개선조치 및 결과 (월간 점검)', '개선조치 없음'], ['csp', 'CCP 검증 한계기준 이탈내용', '이탈 없음'], ['cac', 'CCP 검증 개선조치 및 결과', '개선조치 없음']] },
+
+    { id: 'w3', t: 'W3 설비 작동', full: '설비(기계)별 작동여부 점검표 (청결구역)', cyc: 'firstmon', cycT: '매월 첫째주 월요일', ap: '박태일', o: 'dev',
+      secs: [{ t: '설비별 작동 여부', note: '「이상 발생」을 누르면 특이사항·A/S 교체여부를 적는 칸이 열립니다', rows: okRows('i', ['분할기', '둥글리기', '금속검출기', '컨벡션 오븐 1', '컨벡션 오븐 2', '컨벡션 오븐 3', '컨벡션 오븐 4', '발효기 1', '발효기 2',
+        '살균소독기 1', '살균소독기 2', '믹서기 1', '믹서기 2', '믹서기 3', '믹서기 4', '도우컨디셔너 1', '도우컨디셔너 2', '데크오븐', '포충등 1', '포충등 2']).map((r, i) => Object.assign(r, { k: 'i' + (i + 1), t: (i + 1) + '. ' + r.t })) }],
+      notes: [] },
+
+    { id: 'm3', t: 'M3 방역(소독)', full: '작업장·창고의 방역(소독)실시 관리대장', cyc: 'month', cycT: '매월 1회', ap: '이혜영', o: 'gb',
+      top: '외부 업체 의뢰시: 소독 및 방역 전용 제품 사용 · 자사 공장 운용시: 에탄올 희석액',
+      secs: [
+        { t: '방역 정보', noAll: 1, rows: [
+          { k: 'who', t: '방역 담당자', ty: 'name', req: 1 },
+          { k: 'ext', t: '외부 소독 및 방역 (업체 의뢰)', ty: 'ok', o: 'yn' }] },
+        { t: '구역별 방역 상태', rows: okRows('a', ['복도', '탈의실', '위생 전실', '청결 구역', '반죽실', '외포장실', '창고', '실온 보관실', '사무실', '공장 외부']) }
+      ], notes: [] },
+
+    { id: 'e4', t: 'E4 폐기물', full: '폐기물 관리 대장', cyc: 'any', cycT: '필요할 때', ap: '황정기',
+      secs: [{ t: '폐기물', rows: [
+        { k: 'kind', t: '폐기물 종류', ty: 'text', ph: '예) 음식물 쓰레기 봉투', req: 1 },
+        { k: 'gen', t: '발생량', ty: 'text', ph: '예) 2봉', req: 1 },
+        { k: 'out', t: '처리량', ty: 'text', ph: '예) 2봉', req: 1 },
+        { k: 'how', t: '처리방법', ty: 'text', ph: '처리한 방법을 적어 주세요', req: 1 }] }],
+      notes: [] },
+
+    { id: 'garlic', t: '냉동마늘 해동', full: '해동 관리일지 (냉동다진마늘, 원산지 중국)', cyc: 'any', cycT: '해동할 때', ap: '박태일', o: 'jb',
+      top: '해동시간 48시간 이내 사용 · 해동온도 10℃ 이하 · 기준 초과 시 폐기',
+      secs: [
+        { t: '해동 정보', rows: [
+          { k: 'qty', t: '해동 중량 (봉, 1봉 = 1,000g)', ty: 'text', ph: '예) 2', req: 1 },
+          { k: 'lot', t: '로트번호 (소비기한)', ty: 'text', ph: '포장에 적힌 로트번호·소비기한', req: 1 },
+          { k: 'sd', t: '해동 시작 일자', ty: 'date', req: 1 },
+          { k: 'st', t: '해동 시작 시각', ty: 'time', req: 1 },
+          { k: 'ed', t: '해동 종료 일자', ty: 'date' },
+          { k: 'et', t: '해동 종료 시각', ty: 'time' },
+          { k: 'tmp', t: '냉장실 온도', ty: 'temp', lo: 0, hi: 10, std: '0～10℃' }] },
+        { t: '관능검사', rows: okRows('s', ['이취', '이색', '포장']).concat([{ k: 'fit', t: '적합 / 부적합', ty: 'ok', o: 'fit' }]) }
+      ], notes: [['ac', '발생 · 개선조치', '이상 없음']] }
+  ];
+  /* W1: 직원 4명 × 위생 9항목 */
+  const W1I = [['상의', 'clean'], ['하의', 'clean'], ['위생모', 'clean'], ['위생화·작업화·위생장화', 'clean'], ['위생 마스크', 'clean'], ['앞치마·토시', 'clean'], ['위생장갑', 'clean'], ['액세서리 착용여부', 'acc'], ['작업자 건강상태 (상처)', 'wound']];
+  (function () { const f = FORMS.find(x => x.id === 'w1'); for (let p = 0; p < f.people; p++) f.secs.push({ t: '직원 ' + (p + 1), person: 'p' + p, rows: W1I.map((x, i) => ({ k: 'p' + p + '|' + i, t: x[0], ty: 'ok', o: x[1] })) }); })();
+  FORMS.forEach(f => f.secs.forEach(s => s.rows.forEach(r => { if (!r.ty) r.ty = 'ok'; if (r.ty === 'ok' && !r.o) r.o = s.o || f.o || 'ok'; })));
+  const formOf = id => FORMS.find(f => f.id === id);
+  const rowsOf = f => { const out = []; f.secs.forEach(s => s.rows.forEach(r => out.push(Object.assign({ sec: s }, r)))); return out; };
+
+  /* ── 저장 (이 기기 + 공유 저장소) ── */
+  function ldb(k) { try { const o = JSON.parse(localStorage.getItem(k) || '{}'); return o && o.recs ? o : { recs: {} }; } catch (e) { return { recs: {} }; } }
+  function sdb(k, o) { const ks = Object.keys(o.recs).sort(); const max = k === LS_H ? 150 : 900; if (ks.length > max) ks.slice(0, ks.length - max).forEach(x => delete o.recs[x]); try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) { say('이 기기 저장 공간이 부족합니다'); } }
+  const lsOf = f => f.store === 'hyg' ? LS_H : LS_C;
+  const keyOf = (f, d) => f.store === 'hyg' ? d : d + '~' + f.id;
+  const blank = (f, d) => f.store === 'hyg' ? { d, it: {}, tp: {}, ts: '' } : { d, f: f.id, it: {}, tp: {}, ts: '' };
+  const later = (a, b) => (!a ? b : !b ? a : ((b.mt || '') > (a.mt || '') ? b : a));
+  function merge(a, b) {
+    const out = Object.assign({}, a, { it: {}, tp: {} });
+    if (b.f) out.f = b.f;
+    ['it', 'tp'].forEach(sec => { const ks = new Set([...Object.keys(a[sec] || {}), ...Object.keys(b[sec] || {})]); ks.forEach(k => { const v = later((a[sec] || {})[k], (b[sec] || {})[k]); if (v) out[sec][k] = v; }); });
+    const nk = new Set(['sp', 'ac', 'done', 'bsp', 'bac', 'csp', 'cac']); Object.keys(b).forEach(k => { if (/^(sp|ac|done|[bc](sp|ac))$/.test(k)) nk.add(k); });
+    nk.forEach(k => { const v = later(a[k], b[k]); if (v) out[k] = v; else delete out[k]; });
+    out.ts = (a.ts || '') > (b.ts || '') ? a.ts : (b.ts || '');
+    return out;
+  }
+  function getRec(f, d) { const o = ldb(lsOf(f)); return o.recs[keyOf(f, d)] || blank(f, d); }
+  const qT = {};
+  function put(f, rec) {
+    rec.ts = nowIso();
+    const ls = lsOf(f), o = ldb(ls), k = keyOf(f, rec.d);
+    o.recs[k] = o.recs[k] ? merge(o.recs[k], rec) : rec; sdb(ls, o);
+    const snap = o.recs[k];
+    clearTimeout(qT[k]);
+    qT[k] = setTimeout(() => {
+      try {
+        if (typeof shareOn === 'function' && shareOn() && typeof nbQueue === 'function') {
+          const hyg = f.store === 'hyg';
+          nbQueue({ ts: snap.ts, week: '', code: hyg ? 'hyg~' + snap.d : 'hck~' + snap.d + '~' + f.id, name: hyg ? '일반위생 점검표' : 'HACCP 현장점검 ' + f.t, kind: 'plog', note: JSON.stringify({ x: hyg ? 'hyg' : 'hck', n: JSON.stringify(snap) }) });
+        }
+      } catch (e) {}
+      paintSync();
+    }, 600);
+  }
+  function applyRow(row) {
+    try {
+      const o = JSON.parse(row.note || '{}'); if (!o) return false;
+      if (o.x === 'hckreq') { const D = ldb(LS_C); D.req = D.req || {}; const k = String(row.code || ''); if (D.req[k]) return false; D.req[k] = o; sdb(LS_C, D); return true; }
+      if (o.x !== 'hyg' && o.x !== 'hck') return false;
+      const r = JSON.parse(o.n || '{}'); if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.d || '')) return false;
+      const ls = o.x === 'hyg' ? LS_H : LS_C, k = o.x === 'hyg' ? r.d : r.d + '~' + r.f; if (o.x === 'hck' && !formOf(r.f)) return false;
+      const D = ldb(ls), cur = D.recs[k]; const m = cur ? merge(cur, r) : merge(o.x === 'hyg' ? { d: r.d, it: {}, tp: {}, ts: '' } : { d: r.d, f: r.f, it: {}, tp: {}, ts: '' }, r);
+      if (cur && JSON.stringify(m) === JSON.stringify(cur)) return false; D.recs[k] = m; sdb(ls, D); return true;
+    } catch (e) { return false; }
+  }
+  const mine = r => r && r.kind === 'plog' && /^(hyg~|hck~|hckreq~)/.test(String(r.code || ''));
+  function takeRows(rows) { let ch = 0; (rows || []).forEach(r => { if (mine(r) && applyRow(r)) ch++; }); return ch; }
+  /* 통합재고관리가 스스로 받는 자료에서도 점검 줄을 골라 합침 */
+  try {
+    if (typeof shareApi === 'function' && !shareApi.__hck) {
+      const _api = shareApi;
+      shareApi = async function (p) { const j = await _api.apply(this, arguments); try { if (p && p.action === 'pull' && j && Array.isArray(j.rows) && takeRows(j.rows)) redraw(); } catch (e) {} return j; };
+      shareApi.__hck = true;
+    }
+  } catch (e) {}
+  let pulling = false, pullErr = '', lastPullOk = '';
+  async function pull(force) {
+    if (pulling || typeof shareApi !== 'function') return; pulling = true;
+    try {
+      let since = localStorage.getItem(LS_PULL) || '';
+      if (!since || force) { const s = new Date(); s.setDate(s.getDate() - 40); since = s.toISOString(); }
+      else since = new Date(new Date(since).getTime() - 15 * 60000).toISOString();
+      const started = nowIso();
+      const j = await shareApi({ action: 'pull', since });
+      if (j && Array.isArray(j.rows)) { if (takeRows(j.rows)) redraw(); localStorage.setItem(LS_PULL, started); lastPullOk = hmNow(); pullErr = ''; }
+    } catch (e) { pullErr = (e && e.message) || '연결 안 됨'; }
+    pulling = false; paintSync();
+  }
+  function outboxN() { try { return ((S.share && S.share.outbox) || []).filter(mine).length; } catch (e) { return 0; } }
+
+  /* ── 점검자 (이 기기에 기억) ── */
+  const me = () => { try { return localStorage.getItem(LS_ME) || ''; } catch (e) { return ''; } };
+  const setMe = n => { try { localStorage.setItem(LS_ME, n); } catch (e) {} };
+
+  /* ── 상태 계산 ── */
+  const outOf = (r, v) => v != null && v !== '' && !isNaN(+v) && (+v < r.lo || +v > r.hi);
+  function personOff(rec, p) { const e = rec.it[p + '|off']; return !!(e && e.v === 1); }
+  function counts(f, rec) {
+    let need = 0, got = 0, bad = 0, noteMiss = 0;
+    rowsOf(f).forEach(r => {
+      if (r.sec.person && personOff(rec, r.sec.person)) return;
+      if (r.ty === 'ok') { need++; const e = rec.it[r.k]; if (e && (e.v === 'y' || e.v === 'n')) { got++; if (e.v === 'n') { bad++; if (!String(e.note || '').trim()) noteMiss++; } } }
+      else if (r.ty === 'temp') { need++; const e = rec.tp[r.k]; if (e && e.v != null && e.v !== '') { got++; if (outOf(r, e.v)) bad++; } }
+      else if (r.ty === 'nums') { need++; if (r.cols.every((c, i) => { const e = rec.it[r.k + '|' + i]; return e && e.v !== '' && e.v != null; })) got++; }
+      else if (r.req && r.ty !== 'info') { need++; const e = rec.it[r.k]; if (e && String(e.v || '').trim()) got++; }
+    });
+    return { need, got, bad, noteMiss, done: !!(rec.done && rec.done.v) };
+  }
+  function dueOn(f, d) {
+    const x = dObj(d), w = x.getDay();
+    if (f.cyc === 'day') return true;
+    if (f.cyc === 'mon') return w === 1;
+    if (f.cyc === 'fri') return w === 5;
+    if (f.cyc === 'firstmon') return w === 1 && x.getDate() <= 7;
+    return false;
+  }
+  function monthDone(f, d) { const o = ldb(LS_C), m = d.slice(0, 7); let hit = ''; Object.keys(o.recs).forEach(k => { const r = o.recs[k]; if (r.f === f.id && k.slice(0, 7) === m && r.done && r.done.v) hit = hit && hit > r.d ? hit : r.d; }); return hit; }
+  function badge(f, d) {
+    const rec = getRec(f, d), c = counts(f, rec);
+    if (c.done && c.bad) return { cls: 'warn', t: '완료 · 미흡 ' + c.bad };
+    if (c.done) return { cls: 'ok', t: '✔ 완료' };
+    if (c.got === 0 && !anyVal(rec)) return { cls: 'todo', t: '미작성' };
+    return { cls: c.bad ? 'bad' : 'mid', t: '작성 중 ' + c.got + '/' + c.need + (c.bad ? ' · 미흡 ' + c.bad : '') };
+  }
+  const anyVal = rec => Object.keys(rec.it || {}).length + Object.keys(rec.tp || {}).length > 0;
+
+  /* ── 화면 ── */
+  let D = ymd(new Date()), cur = null, box = null, toastT = 0;
+  const pend = {}; /* 온도 입력 중인 값 (기록 누르기 전) */
+  const say = m => { const t = sr && sr.getElementById('hck-toast'); if (!t) return; t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); };
+  const css = document.createElement('style');
+  css.textContent = `
+#hck{position:fixed;inset:0;z-index:2147483000;background:#F1F3F5;color:#111;overflow:auto;-webkit-overflow-scrolling:touch;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:19px;line-height:1.45;word-break:keep-all;overflow-wrap:break-word}
+#hck *{box-sizing:border-box}
+#hck button,#hck input,#hck select,#hck textarea{font-family:inherit;color:#111}
+#hck button{cursor:pointer}
+#hck .top{position:sticky;top:0;z-index:20;background:#14432A;color:#fff;padding:10px 16px calc(10px);padding-top:max(10px,env(safe-area-inset-top));box-shadow:0 2px 6px rgba(0,0,0,.18)}
+#hck .top .row1{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1100px;margin:0 auto}
+#hck .top h1{margin:0;font-size:24px;font-weight:900;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hck .ver{font-size:15px;font-weight:700;background:#fff;color:#14432A;border-radius:8px;padding:3px 9px;white-space:nowrap}
+#hck .sync{font-size:15px;font-weight:700;padding:3px 9px;border-radius:8px;white-space:nowrap;background:#E3F5E8;color:#0B5A2A}
+#hck .sync.wait{background:#FFF1DC;color:#8A4300}
+#hck .sync.err{background:#FDE2E2;color:#9B1C1C}
+#hck .back{min-height:50px;padding:0 16px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:19px;font-weight:800;white-space:nowrap}
+#hck .wrap{max-width:1100px;margin:0 auto;padding:14px 14px 120px}
+#hck .datebar{display:flex;align-items:center;gap:8px;margin:4px 0 14px;flex-wrap:wrap}
+#hck .datebar .d{font-size:26px;font-weight:900;flex:1 1 auto}
+#hck .datebar button,#hck .datebar select{min-height:54px;padding:0 16px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;font-size:19px;font-weight:800}
+#hck .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+#hck .num{text-align:left;background:#fff;border:2px solid #D5DAE0;border-radius:16px;padding:12px 14px}
+#hck .num b{display:block;font-size:40px;font-weight:900;line-height:1.1}
+#hck .num span{font-size:17px;font-weight:700;color:#333}
+#hck .num.ok b{color:#0B6B2E}#hck .num.bad b{color:#C62828}
+#hck h2{font-size:21px;font-weight:900;margin:22px 0 10px;color:#14432A}
+#hck .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+#hck .card{display:flex;flex-direction:column;align-items:stretch;text-align:left;background:#fff;border:2px solid #C9D0D7;border-radius:16px;padding:14px 16px;min-height:118px;font-size:19px}
+#hck .card:active{transform:translateY(1px)}
+#hck .card .ct{font-size:22px;font-weight:900;line-height:1.3}
+#hck .card .cs{font-size:16px;font-weight:600;color:#333;margin-top:2px}
+#hck .card .cm{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:10px}
+#hck .card .ap{font-size:15px;font-weight:700;color:#444;white-space:nowrap}
+#hck .bd{font-size:17px;font-weight:900;padding:5px 11px;border-radius:10px;border:2px solid;white-space:nowrap}
+#hck .bd.ok{color:#0B6B2E;border-color:#0B6B2E;background:#E3F5E8}
+#hck .bd.warn{color:#8A4300;border-color:#D97706;background:#FFF1DC}
+#hck .bd.bad{color:#fff;border-color:#C62828;background:#C62828}
+#hck .bd.mid{color:#1E4E9B;border-color:#1E5BB8;background:#E6EEFB}
+#hck .bd.todo{color:#555;border-color:#9AA4AE;background:#F4F5F7}
+#hck .card.due{border-color:#14432A;border-width:3px}
+#hck .card.link{background:#F7F8FA;border-style:dashed}
+#hck .reqbox{margin-top:26px;background:#fff;border:3px solid #14432A;border-radius:18px;padding:16px}
+#hck .reqbox p{margin:6px 0 12px;font-size:18px;font-weight:600}
+#hck .big{width:100%;min-height:64px;border-radius:14px;border:0;background:#14432A;color:#fff;font-size:22px;font-weight:900}
+#hck .big.sub{background:#fff;color:#14432A;border:3px solid #14432A}
+#hck .fhead{background:#fff;border:2px solid #D5DAE0;border-radius:16px;padding:12px 16px;margin-bottom:12px}
+#hck .fhead .ft{font-size:25px;font-weight:900}
+#hck .fhead .fs{font-size:17px;font-weight:600;color:#333}
+#hck .fhead .meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+#hck .fhead select{min-height:54px;border-radius:12px;border:2px solid #9AA4AE;font-size:19px;font-weight:800;padding:0 10px;background:#fff}
+#hck .prog{font-size:18px;font-weight:800}
+#hck .sec{background:#fff;border:2px solid #D5DAE0;border-radius:16px;margin:14px 0;overflow:hidden}
+#hck .sech{display:flex;align-items:center;gap:10px;background:#E7EFE9;padding:10px 14px;flex-wrap:wrap}
+#hck .sech b{font-size:21px;font-weight:900;flex:1 1 auto;color:#14432A}
+#hck .sech .all{min-height:54px;padding:0 16px;border-radius:12px;border:3px solid #0B6B2E;background:#fff;color:#0B6B2E;font-size:19px;font-weight:900;white-space:nowrap}
+#hck .secn{padding:8px 14px 0;font-size:16px;font-weight:600;color:#333}
+#hck .r{display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:center;padding:12px 14px;border-top:1px solid #E3E6EA}
+#hck .r:first-of-type{border-top:0}
+#hck .q{font-size:19px;font-weight:600}
+#hck .q small{display:block;font-size:16px;font-weight:600;color:#3D4650;margin-top:2px}
+#hck .q .g{display:inline-block;font-size:14px;font-weight:800;color:#14432A;background:#E7EFE9;border-radius:6px;padding:1px 7px;margin-right:6px;vertical-align:2px}
+#hck .ch{display:flex;gap:8px}
+#hck .ch button{min-width:108px;min-height:58px;padding:0 12px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;font-size:20px;font-weight:800;white-space:nowrap}
+#hck .ch button.y.on{background:#0B6B2E;border-color:#0B6B2E;color:#fff}
+#hck .ch button.n.on{background:#C62828;border-color:#C62828;color:#fff}
+#hck .why{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+#hck .why input{flex:1;min-height:54px;border-radius:12px;border:2px solid #C62828;padding:0 12px;font-size:19px;background:#FFF7F7}
+#hck .tin{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#hck .tin .sg{min-width:58px;min-height:58px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;font-size:26px;font-weight:900}
+#hck .tin .sg.on{background:#1E3A6E;color:#fff;border-color:#1E3A6E}
+#hck .tin input::placeholder{font-size:17px;font-weight:700;color:#6B7280}
+#hck .tin input{width:130px;min-height:58px;border-radius:12px;border:2px solid #1E5BB8;font-size:26px;font-weight:900;text-align:center;background:#FFFBEA}
+#hck .tin .rec{min-height:58px;padding:0 18px;border-radius:12px;border:0;background:#1E5BB8;color:#fff;font-size:20px;font-weight:900}
+#hck .tdone{grid-column:1/-1;font-size:18px;font-weight:800}
+#hck .tdone .v{font-size:24px}
+#hck .tdone.out{color:#B91C1C}
+#hck .tdone.in{color:#0B5A2A}
+#hck .lab{font-size:15px;font-weight:900;padding:2px 8px;border-radius:6px;margin-left:6px;vertical-align:3px}
+#hck .lab.in{background:#E3F5E8;color:#0B5A2A}#hck .lab.out{background:#C62828;color:#fff}
+#hck .ng{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:flex-end}
+#hck .ng label{display:flex;flex-direction:column;align-items:center;font-size:15px;font-weight:800}
+#hck .ng input{width:66px;min-height:54px;border-radius:10px;border:2px solid #9AA4AE;font-size:22px;font-weight:900;text-align:center}
+#hck .ng .zero{min-height:54px;padding:0 12px;border-radius:10px;border:2px solid #0B6B2E;background:#fff;color:#0B6B2E;font-size:17px;font-weight:900}
+#hck .ng .tot{font-size:16px;font-weight:900;padding:0 6px;align-self:center}
+#hck .txt input,#hck .txt select{width:260px;max-width:60vw;min-height:54px;border-radius:12px;border:2px solid #9AA4AE;padding:0 10px;font-size:19px;font-weight:700;background:#fff}
+#hck .txt .now{min-height:54px;padding:0 12px;margin-left:6px;border-radius:12px;border:2px solid #1E5BB8;background:#fff;color:#1E5BB8;font-size:17px;font-weight:900}
+#hck .info{padding:12px 14px;border-top:1px solid #E3E6EA;font-size:17px;font-weight:600;color:#3D4650;background:#FAFAFB}
+#hck .person{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#hck .person select{min-height:54px;border-radius:12px;border:2px solid #14432A;font-size:20px;font-weight:900;padding:0 10px;background:#fff}
+#hck .person .off{min-height:54px;padding:0 14px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;font-size:17px;font-weight:800}
+#hck .person .off.on{background:#555;color:#fff;border-color:#555}
+#hck .notes{background:#fff;border:2px solid #D5DAE0;border-radius:16px;padding:12px 14px;margin:14px 0}
+#hck .notes label{display:block;font-size:18px;font-weight:900;margin:8px 0 4px}
+#hck .notes textarea{width:100%;min-height:64px;border-radius:12px;border:2px solid #9AA4AE;padding:10px;font-size:19px;font-weight:600;resize:vertical}
+#hck .fin{position:sticky;bottom:0;background:linear-gradient(rgba(241,243,245,0),#F1F3F5 30%);padding:18px 0 max(12px,env(safe-area-inset-bottom));display:flex;gap:10px}
+#hck .fin .big{flex:1}
+#hck .warnbox{background:#FFF1DC;border:2px solid #D97706;color:#7A3A00;border-radius:12px;padding:10px 14px;font-size:18px;font-weight:700;margin:10px 0}
+#hck .topinfo{font-size:17px;font-weight:700;color:#14432A;margin-top:6px}
+#hck-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(30px);opacity:0;transition:.25s;background:#111;color:#fff;font-size:19px;font-weight:800;padding:14px 22px;border-radius:14px;z-index:2147483001;pointer-events:none;max-width:90vw;text-align:center;font-family:Pretendard,'Noto Sans KR',sans-serif}
+#hck-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:700px){
+ #hck{font-size:18px}
+ #hck .r{grid-template-columns:1fr}
+ #hck .ch button{flex:1;min-width:0}
+ #hck .tin{justify-content:flex-start}
+ #hck .ng{justify-content:flex-start}
+ #hck .nums{grid-template-columns:repeat(3,1fr)}
+ #hck .num b{font-size:32px}
+ #hck .top h1{font-size:19px}
+ #hck .ver,#hck .sync{font-size:13px;padding:2px 7px}
+ #hck .top{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:6px}
+ #hck .back{min-height:46px;font-size:17px;padding:0 12px}
+ #hck .txt input,#hck .txt select{width:100%;max-width:none}
+}`;
+  let sr = null;
+
+  function topBar(inForm) {
+    return '<div class="top"><div class="row1">' + (inForm ? '<button class="back" data-a="home">◀ 목록</button>' : '') +
+      '<h1>🧾 HACCP 현장점검</h1><span class="ver">' + VER + ' · ' + BUILT + ' 업데이트</span><span class="sync" id="hck-sync">확인 중</span></div></div>';
+  }
+  function paintSync() {
+    const el = sr && sr.getElementById('hck-sync'); if (!el) return;
+    const n = outboxN();
+    let on = false; try { on = typeof shareOn === 'function' && shareOn() && !!(window.WLOCK && WLOCK.shareKey && WLOCK.shareKey()); } catch (e) {}
+    if (!on) { el.className = 'sync err'; el.textContent = '⚠ 공유 연결 안 됨 · 이 기기에만 저장'; return; }
+    if (n) { el.className = 'sync wait'; el.textContent = '⏳ 보내는 중 ' + n + '건'; return; }
+    if (pullErr) { el.className = 'sync err'; el.textContent = '⚠ 인터넷 확인 · 이 기기에 저장됨'; return; }
+    el.className = 'sync'; el.textContent = '✔ 저장됨' + (lastPullOk ? ' · ' + lastPullOk + ' 동기화' : '');
+  }
+
+  function cardHtml(f, extraCls) {
+    const b = badge(f, D);
+    return '<button class="card ' + (extraCls || '') + '" data-a="open" data-f="' + f.id + '"><span class="ct">' + E(f.t) + '</span><span class="cs">' + E(f.full) + '</span>' +
+      '<span class="cm"><span class="ap">' + E(f.cycT) + ' · 승인 ' + E(f.ap) + '</span><span class="bd ' + b.cls + '">' + E(b.t) + '</span></span></button>';
+  }
+  function reqState(d) {
+    const o = ldb(LS_C), rq = o.req || {}; let req = '', done = '';
+    Object.keys(rq).forEach(k => { if (k.indexOf('hckreq~' + d + '~') !== 0) return; const t = k.split('~').pop(); if (/~done~/.test(k)) { if (t > done) done = t; } else if (t > req) req = t; });
+    return { req, done };
+  }
+  function home() {
+    cur = null;
+    const due = FORMS.filter(f => dueOn(f, D)), mon = FORMS.filter(f => f.cyc === 'month'), anyF = FORMS.filter(f => f.cyc === 'any'), rest = FORMS.filter(f => !dueOn(f, D) && f.cyc !== 'month' && f.cyc !== 'any');
+    let doneN = 0, badN = 0; due.forEach(f => { const c = counts(f, getRec(f, D)); if (c.done) doneN++; badN += c.bad; });
+    FORMS.filter(f => !dueOn(f, D)).forEach(f => { const r = getRec(f, D); if (anyVal(r)) badN += counts(f, r).bad; });
+    const today = ymd(new Date()), x = dObj(D);
+    let h = topBar(false) + '<div class="wrap">';
+    h += '<div class="datebar"><button data-a="day" data-n="-1">◀ 전날</button><span class="d">' + (x.getMonth() + 1) + '월 ' + x.getDate() + '일 (' + WD[x.getDay()] + ')' + (D === today ? ' · 오늘' : D < today ? ' · <span style="color:#C62828">지난 날짜</span>' : ' · <span style="color:#1E5BB8">앞 날짜</span>') + '</span>' +
+      (D !== today ? '<button data-a="today">오늘로</button>' : '') + '<button data-a="day" data-n="1">다음날 ▶</button>' +
+      '<select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>';
+    h += '<div class="nums"><div class="num"><b>' + due.length + '</b><span>오늘 할 일지</span></div><div class="num ok"><b>' + doneN + '</b><span>완료</span></div><div class="num ' + (badN ? 'bad' : '') + '"><b>' + badN + '</b><span>미흡·기준 밖</span></div></div>';
+    h += '<h2>오늘 할 일지 (' + WD[x.getDay()] + '요일)</h2><div class="cards">' + due.map(f => cardHtml(f, 'due')).join('') + '</div>';
+    h += '<h2>이번 달 1회</h2><div class="cards">' + mon.map(f => { const md0 = monthDone(f, D); return md0 && md0 !== D ? cardHtml(f).replace('<span class="bd todo">미작성</span>', '<span class="bd ok">✔ ' + md(md0) + ' 완료</span>') : cardHtml(f, md0 ? '' : 'due'); }).join('') + '</div>';
+    h += '<h2>필요할 때 쓰는 일지</h2><div class="cards">' + anyF.map(f => cardHtml(f)).join('') + '</div>';
+    h += '<h2>다른 요일 일지 (오늘 할 차례는 아니지만 열어서 쓸 수 있음)</h2><div class="cards">' + rest.map(f => cardHtml(f)).join('') + '</div>';
+    h += '<h2>다른 곳에서 쓰는 일지</h2><div class="cards">' +
+      '<a class="card link" href="field.html" style="text-decoration:none;color:#111"><span class="ct">🍞 생산일지 · CCP 일지</span><span class="cs">오븐 가열·급속냉동·크림배합·금속검출·생산량</span><span class="cm"><span class="ap">생산실 키오스크 화면</span><span class="bd mid">열기 ›</span></span></a>' +
+      '<div class="card link"><span class="ct">🩺 종사자 건강상태</span><span class="cs">직원 각자 건강일지 앱에서 작성 (조조가 매일 K-HACCP에 옮김)</span><span class="cm"><span class="ap">이 화면에서는 쓰지 않음</span></span></div></div>';
+    const rs = reqState(D);
+    h += '<div class="reqbox"><b style="font-size:22px">🌙 퇴근 전: 조조에게 K-HACCP 반영 요청</b><p>오늘 점검한 값을 조조가 K-HACCP 일지에 옮겨 적습니다. 다 끝나면 아래 버튼을 눌러 주세요.' +
+      (rs.done ? '<br><span style="color:#0B6B2E">✔ 조조 반영 완료 ' + hmOf(rs.done) + '</span>' : rs.req ? '<br><span style="color:#1E5BB8">⏳ 요청 보냄 ' + hmOf(rs.req) + ' · 조조가 반영하면 여기에 표시됩니다</span>' : '') +
+      '</p><button class="big" data-a="req">조조에게 반영 요청 보내기</button></div>';
+    h += '</div>';
+    box.innerHTML = h; paintSync();
+  }
+
+  function rowHtml(f, rec, r) {
+    if (r.ty === 'info') return '<div class="info">' + E(r.t) + '</div>';
+    const q = '<div class="q">' + (r.g ? '<span class="g">' + E(r.g) + '</span>' : '') + E(r.t) + (r.h ? '<small>' + E(r.h) + '</small>' : '') + (r.std ? '<small>기준 ' + E(r.std) + '</small>' : '') + '</div>';
+    if (r.ty === 'ok') {
+      const e = rec.it[r.k] || {}, lb = L[r.o] || L.ok;
+      let h = '<div class="r">' + q + '<div class="ch"><button class="y' + (e.v === 'y' ? ' on' : '') + '" data-a="set" data-k="' + r.k + '" data-v="y">' + (e.v === 'y' ? '✔ ' : '') + lb[0] + '</button><button class="n' + (e.v === 'n' ? ' on' : '') + '" data-a="set" data-k="' + r.k + '" data-v="n">' + (e.v === 'n' ? '✖ ' : '') + lb[1] + '</button></div>';
+      if (e.v === 'n') h += '<div class="why"><input data-in="note" data-k="' + r.k + '" placeholder="무엇이 문제인가요? (이탈 내용·조치)" value="' + E(e.note || '') + '"></div>';
+      return h + '</div>';
+    }
+    if (r.ty === 'temp') {
+      const e = rec.tp[r.k], p = pend[r.k] || {};
+      const neg = p.neg != null ? p.neg : r.hi < 0;
+      let h = '<div class="r">' + q + '<div class="tin"><button class="sg' + (neg ? ' on' : '') + '" data-a="sign" data-k="' + r.k + '" title="영하(−) 켜고 끄기">−</button><input data-in="temp" data-k="' + r.k + '" inputmode="decimal" placeholder="' + (e ? '다시 입력' : '℃') + '" value="' + E(p.raw || '') + '"><button class="rec" data-a="rec" data-k="' + r.k + '">기록</button></div>';
+      if (e && e.v != null && e.v !== '') { const o = outOf(r, e.v); h += '<div class="tdone ' + (o ? 'out' : 'in') + '"><span class="v">' + (+e.v).toFixed(1) + '℃</span> · ' + E(e.hm || '') + ' 기록 · ' + E(e.by || '') + '<span class="lab ' + (o ? 'out' : 'in') + '">' + (o ? '기준 밖' : '기준 안') + '</span></div>'; }
+      return h + '</div>';
+    }
+    if (r.ty === 'nums') {
+      let tot = 0, all = true; const ins = r.cols.map((c, i) => { const e = rec.it[r.k + '|' + i]; const v = e && e.v !== '' && e.v != null ? e.v : ''; if (v === '') all = false; else tot += +v || 0; return '<label>' + E(c) + '<input data-in="num" data-k="' + r.k + '|' + i + '" inputmode="numeric" value="' + E(v) + '"></label>'; }).join('');
+      return '<div class="r">' + q + '<div class="ng">' + ins + '<span class="tot">합계 ' + (all ? tot : '-') + '</span><button class="zero" data-a="zero" data-k="' + r.k + '">포획 없음 (0)</button></div></div>';
+    }
+    const e = rec.it[r.k] || {};
+    if (r.ty === 'time') return '<div class="r">' + q + '<div class="txt"><input type="time" data-in="txt" data-k="' + r.k + '" value="' + E(e.v || '') + '"><button class="now" data-a="now" data-k="' + r.k + '">지금 시각</button></div></div>';
+    if (r.ty === 'date') return '<div class="r">' + q + '<div class="txt"><input type="date" data-in="txt" data-k="' + r.k + '" value="' + E(e.v || '') + '"></div></div>';
+    if (r.ty === 'name') return '<div class="r">' + q + '<div class="txt"><select data-in="txt" data-k="' + r.k + '"><option value="">고르기</option>' + NAMES.map(n => '<option' + (n === e.v ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div></div>';
+    return '<div class="r">' + q + '<div class="txt"><input data-in="txt" data-k="' + r.k + '" placeholder="' + E(r.ph || '') + '" value="' + E(e.v || '') + '"></div></div>';
+  }
+  function formView() {
+    const f = cur, rec = getRec(f, D), c = counts(f, rec);
+    let h = topBar(true) + '<div class="wrap">';
+    h += '<div class="fhead"><div class="ft">' + E(f.t) + (c.done ? ' <span class="bd ok">✔ 완료</span>' : '') + '</div><div class="fs">' + E(f.full) + ' · ' + E(f.cycT) + ' · 승인 ' + E(f.ap) + '</div>' + (f.top ? '<div class="topinfo">' + E(f.top) + '</div>' : '') +
+      '<div class="meta"><span class="prog">' + md(D) + ' · 입력 ' + c.got + '/' + c.need + (c.bad ? ' · <span style="color:#C62828">미흡·기준 밖 ' + c.bad + '</span>' : '') + '</span><select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div></div>';
+    if (!dueOn(f, D) && f.cyc !== 'any' && f.cyc !== 'month') h += '<div class="warnbox">※ 오늘(' + WD[dObj(D).getDay()] + '요일)은 이 일지를 쓰는 날(' + E(f.cycT) + ')이 아닙니다. 그래도 쓰면 이 날짜로 저장됩니다.</div>';
+    f.secs.forEach((s, si) => {
+      const hasOk = s.rows.some(r => r.ty === 'ok');
+      const lb = L[(s.rows.find(r => r.ty === 'ok') || {}).o || f.o || 'ok'] || L.ok;
+      h += '<div class="sec"><div class="sech">';
+      if (s.person) {
+        const nm = (rec.it[s.person + '|name'] || {}).v || W1P[+s.person.slice(1)] || '', off = personOff(rec, s.person);
+        h += '<div class="person"><b style="font-size:21px;color:#14432A">' + E(s.t) + '</b><select data-in="pname" data-k="' + s.person + '">' + ['', ...NAMES].map(n => '<option value="' + E(n) + '"' + (n === nm ? ' selected' : '') + '>' + (n || '이름 고르기') + '</option>').join('') + '</select><button class="off' + (off ? ' on' : '') + '" data-a="off" data-k="' + s.person + '">' + (off ? '이번 주 점검 안 함 ✔' : '이번 주 점검 안 함') + '</button></div><span style="flex:1"></span>';
+        if (!off) h += '<button class="all" data-a="all" data-s="' + si + '">✔ 모두 좋음</button>';
+      } else {
+        h += '<b>' + E(s.t) + '</b>' + (hasOk && !s.noAll ? '<button class="all" data-a="all" data-s="' + si + '">✔ 모두 ' + lb[0] + '</button>' : '');
+      }
+      h += '</div>' + (s.note ? '<div class="secn">' + E(s.note) + '</div>' : '');
+      if (s.person && personOff(rec, s.person)) h += '<div class="info">이번 주 점검하지 않음 (휴무 등). K-HACCP에는 이 줄을 쓰지 않습니다.</div>';
+      else s.rows.forEach(r => { h += rowHtml(f, rec, r); });
+      if (s.person && !personOff(rec, s.person)) h += '<div class="r"><div class="q">관리기준 이탈사항</div><div class="txt"><input data-in="txt" data-k="' + s.person + '|dev" placeholder="없으면 비워 두기 → 「없음」" value="' + E((rec.it[s.person + '|dev'] || {}).v || '') + '"></div></div>';
+      h += '</div>';
+    });
+    if ((f.notes || []).length) {
+      h += '<div class="notes">' + f.notes.map(n => '<label>' + E(n[1]) + '</label><textarea data-in="memo" data-k="' + n[0] + '" placeholder="비워 두면 완료 때 「' + E(n[2]) + '」">' + E((rec[n[0]] || {}).v || '') + '</textarea>').join('') + '</div>';
+    }
+    h += '<div class="fin">' + (c.done ? '<button class="big sub" data-a="undone">완료 취소</button>' : '') + '<button class="big" data-a="finish">' + (c.done ? '다시 완료 저장' : '작성 완료') + '</button></div>';
+    h += '</div>';
+    const st = box.scrollTop; box.innerHTML = h; box.scrollTop = st; paintSync();
+  }
+  function redraw() { if (!box) return; if (cur) { const a = sr.activeElement; if (a && box.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; formView(); } else home(); }
+
+  function needMe() { if (me()) return true; say('먼저 「점검자」를 골라 주세요'); const s = box.querySelector('select[data-a="me"]'); if (s) { s.focus(); s.style.outline = '4px solid #C62828'; } return false; }
+  function stamp(e) { e.mt = nowIso(); e.by = me(); return e; }
+  function touchPerson(rec, p) { if (!rec.it[p + '|name']) { const nm = W1P[+p.slice(1)]; if (nm) rec.it[p + '|name'] = stamp({ v: nm }); } }
+
+  function onClick(ev) {
+    const b = ev.target.closest('[data-a]'); if (!b || !box.contains(b)) return;
+    const a = b.dataset.a;
+    if (b.tagName === 'SELECT') return;
+    if (a === 'home') { home(); box.scrollTop = 0; return; }
+    if (a === 'day') { const x = dObj(D); x.setDate(x.getDate() + (+b.dataset.n)); D = ymd(x); home(); return; }
+    if (a === 'today') { D = ymd(new Date()); home(); return; }
+    if (a === 'open') { cur = formOf(b.dataset.f); formView(); box.scrollTop = 0; pull(); return; }
+    if (a === 'req') return sendReq();
+    if (!cur) return;
+    const f = cur, rec = getRec(f, D), k = b.dataset.k;
+    if (a === 'set') { if (!needMe()) return; const old = rec.it[k] || {}; rec.it[k] = stamp({ v: b.dataset.v, note: b.dataset.v === 'n' ? (old.note || '') : '' }); const pp = k.match(/^(p\d)\|/); if (pp) touchPerson(rec, pp[1]); put(f, rec); return formView(); }
+    if (a === 'all') {
+      if (!needMe()) return; const s = f.secs[+b.dataset.s]; let n = 0, keep = 0;
+      s.rows.forEach(r => { if (r.ty !== 'ok') return; const e = rec.it[r.k]; if (e && e.v === 'n') { keep++; return; } if (!e || e.v !== 'y') { rec.it[r.k] = stamp({ v: 'y' }); n++; } });
+      if (s.person) touchPerson(rec, s.person);
+      put(f, rec); formView(); say(n + '칸 체크' + (keep ? ' · 미흡 ' + keep + '칸은 그대로 두었습니다' : '')); return;
+    }
+    if (a === 'sign') { const r = rowsOf(f).find(x => x.k === k); const p = pend[k] || (pend[k] = {}); p.neg = !(p.neg != null ? p.neg : r.hi < 0); return formView(); }
+    if (a === 'rec') {
+      if (!needMe()) return; const r = rowsOf(f).find(x => x.k === k); const p = pend[k] || {};
+      const raw = String(p.raw || '').replace(/[^\d.]/g, ''); if (!raw || isNaN(+raw)) { say('온도계를 보고 숫자를 넣어 주세요'); return; }
+      const neg = p.neg != null ? p.neg : r.hi < 0; const v = +((neg ? -1 : 1) * +raw).toFixed(1); const now = new Date();
+      const old = rec.tp[k]; const e = stamp({ v, src: 'key', hm: pad(now.getHours()) + ':' + pad(now.getMinutes()), at: now.toISOString() });
+      if (old && old.v != null) e.prev = [...(old.prev || []), { v: old.v, hm: old.hm, by: old.by, src: old.src }].slice(-5);
+      rec.tp[k] = e;
+      if (f.id === 'w8') rec.it['ok|' + k] = stamp({ v: outOf(r, v) ? 'n' : 'y' });
+      delete pend[k]; put(f, rec); formView(); say(r.t + ' ' + v.toFixed(1) + '℃ · ' + e.hm + ' 기록' + (outOf(r, v) ? ' · 기준 밖! 개선조치를 적어 주세요' : '')); return;
+    }
+    if (a === 'zero') { if (!needMe()) return; const r = rowsOf(f).find(x => x.k === k); r.cols.forEach((c, i) => { rec.it[k + '|' + i] = stamp({ v: 0 }); }); put(f, rec); return formView(); }
+    if (a === 'now') { if (!needMe()) return; rec.it[k] = stamp({ v: hmNow() }); put(f, rec); return formView(); }
+    if (a === 'off') { if (!needMe()) return; const cur0 = personOff(rec, k); rec.it[k + '|off'] = stamp({ v: cur0 ? 0 : 1 }); put(f, rec); return formView(); }
+    if (a === 'finish') return finish(f, rec);
+    if (a === 'undone') { if (!confirm('완료 표시를 취소할까요? (입력한 값은 그대로 남습니다)')) return; rec.done = stamp({ v: false }); put(f, rec); return formView(); }
+  }
+  function onInput(ev) {
+    const t = ev.target; if (!box.contains(t)) return;
+    if (t.dataset.a === 'me') { setMe(t.value); t.style.outline = ''; say(t.value ? '점검자: ' + t.value : '점검자를 골라 주세요'); return; }
+    const kind = t.dataset.in; if (!kind) return;
+    if (kind === 'temp') { const p = pend[t.dataset.k] || (pend[t.dataset.k] = {}); p.raw = t.value; if (/^-/.test(t.value)) { p.neg = true; p.raw = t.value.slice(1); } return; }
+    if (ev.type === 'input' && kind !== 'num') return; /* 글자는 칸을 벗어날 때 저장 */
+    if (!cur) return; const f = cur, rec = getRec(f, D), k = t.dataset.k;
+    if (!me()) { needMe(); return; }
+    if (kind === 'note') { const e = rec.it[k]; if (!e) return; rec.it[k] = stamp(Object.assign({}, e, { note: t.value.trim() })); put(f, rec); return; }
+    if (kind === 'num') { const v = t.value.replace(/[^\d]/g, ''); if (ev.type === 'input') return; rec.it[k] = stamp({ v: v === '' ? '' : +v }); put(f, rec); return formView(); }
+    if (kind === 'txt') { rec.it[k] = stamp({ v: t.value.trim() }); const pp = k.match(/^(p\d)\|/); if (pp) touchPerson(rec, pp[1]); put(f, rec); return; }
+    if (kind === 'pname') { rec.it[k + '|name'] = stamp({ v: t.value }); put(f, rec); return; }
+    if (kind === 'memo') { rec[k] = stamp({ v: t.value.trim() }); put(f, rec); return; }
+  }
+  function finish(f, rec) {
+    if (!needMe()) return;
+    const a = sr.activeElement; if (a && a.blur) a.blur();
+    rec = getRec(f, D);
+    const c = counts(f, rec), miss = [];
+    rowsOf(f).forEach(r => {
+      if (r.sec.person && personOff(rec, r.sec.person)) return;
+      const label = (r.sec.person ? ((rec.it[r.sec.person + '|name'] || {}).v || r.sec.t) + ' ' : '') + r.t;
+      if (r.ty === 'ok' && !(rec.it[r.k] && rec.it[r.k].v)) miss.push(label);
+      if (r.ty === 'temp' && !(rec.tp[r.k] && rec.tp[r.k].v != null)) miss.push((f.id === 'daily' ? r.sec.t + ' ' : '') + label + ' 온도');
+      if (r.ty === 'nums' && !r.cols.every((x, i) => rec.it[r.k + '|' + i] && rec.it[r.k + '|' + i].v !== '' && rec.it[r.k + '|' + i].v != null)) miss.push(label);
+      if (r.req && /text|name|date|time/.test(r.ty) && !String((rec.it[r.k] || {}).v || '').trim()) miss.push(label);
+    });
+    if (f.people) for (let p = 0; p < f.people; p++) { const k = 'p' + p; if (!personOff(rec, k) && !String((rec.it[k + '|name'] || {}).v || W1P[p] || '').trim()) miss.push('직원 ' + (p + 1) + ' 이름'); }
+    if (miss.length) { alert('아직 안 한 칸이 ' + miss.length + '개 있습니다.\n\n' + miss.slice(0, 12).map((x, i) => (i + 1) + '. ' + x).join('\n') + (miss.length > 12 ? '\n…' : '') + '\n\n하지 않는 칸이면 K-HACCP에 「-」로 적을지 조조에게 따로 말해 주세요.'); return; }
+    if (c.noteMiss) { alert('「미흡·이상」을 누른 칸 ' + c.noteMiss + '개에 내용이 비어 있습니다.\n빨간 칸에 무엇이 문제였는지 적어 주세요.'); return; }
+    const tempOut = rowsOf(f).filter(r => r.ty === 'temp' && rec.tp[r.k] && outOf(r, rec.tp[r.k].v));
+    const acKey = (f.notes || []).find(n => n[0] === 'ac');
+    if (tempOut.length && acKey && !String((rec.ac || {}).v || '').trim()) { alert('기준 밖 온도가 있습니다: ' + tempOut.map(r => r.t).join(', ') + '\n「' + acKey[1] + '」 칸에 어떻게 조치했는지 적어 주세요.'); return; }
+    (f.notes || []).forEach(n => { if (!String((rec[n[0]] || {}).v || '').trim()) { if (c.bad && n[0] === 'sp') rec.sp = stamp({ v: '미흡 항목 있음 (항목별 내용 참고)' }); else rec[n[0]] = stamp({ v: n[2] }); } });
+    if (f.people) for (let p = 0; p < f.people; p++) { const k = 'p' + p; if (personOff(rec, k)) continue; touchPerson(rec, k); if (!String((rec.it[k + '|dev'] || {}).v || '').trim()) rec.it[k + '|dev'] = stamp({ v: '없음' }); }
+    rec.done = stamp({ v: true });
+    put(f, rec); say('✔ ' + f.t + ' 작성 완료'); home(); box.scrollTop = 0;
+  }
+  function sendReq() {
+    if (!needMe()) return;
+    const due = FORMS.filter(f => dueOn(f, D) || anyVal(getRec(f, D)));
+    const done = due.filter(f => counts(f, getRec(f, D)).done), notDone = due.filter(f => !counts(f, getRec(f, D)).done);
+    const msg = md(D) + ' 점검값을 K-HACCP에 반영해 달라고 조조에게 보냅니다.\n\n완료 ' + done.length + '개: ' + (done.map(f => f.t).join(', ') || '없음') + (notDone.length ? '\n아직 완료 안 됨 ' + notDone.length + '개: ' + notDone.map(f => f.t).join(', ') + '\n(완료 안 된 일지는 반영하지 않고 조조가 알려 드립니다)' : '') + '\n\n보낼까요?';
+    if (!confirm(msg)) return;
+    const ts = nowIso(), code = 'hckreq~' + D + '~' + ts;
+    const note = { x: 'hckreq', d: D, by: me(), at: ts, done: done.map(f => f.id), notDone: notDone.map(f => f.id) };
+    const o = ldb(LS_C); o.req = o.req || {}; o.req[code] = note; sdb(LS_C, o);
+    try { if (typeof shareOn === 'function' && shareOn() && typeof nbQueue === 'function') nbQueue({ ts, week: '', code, name: 'HACCP 현장점검 K-HACCP 반영 요청', kind: 'plog', note: JSON.stringify(note) }); } catch (e) {}
+    say('조조에게 반영 요청을 보냈습니다'); home();
+  }
+
+  function open() {
+    if (box) return;
+    const host = document.createElement('div'); host.id = 'hck-host'; document.body.appendChild(host);
+    sr = host.attachShadow({ mode: 'open' }); sr.appendChild(css); /* 통합재고관리 화면의 글자·칸 모양이 섞이지 않게 따로 그림 */
+    box = document.createElement('div'); box.id = 'hck'; sr.appendChild(box);
+    const t = document.createElement('div'); t.id = 'hck-toast'; sr.appendChild(t);
+    box.addEventListener('click', onClick);
+    box.addEventListener('change', onInput);
+    box.addEventListener('input', onInput);
+    box.addEventListener('focusout', ev => { const tg = ev.target; if (tg && tg.dataset && /^(note|txt|memo)$/.test(tg.dataset.in || '')) onInput({ target: tg, type: 'change' }); });
+    try { document.title = 'HACCP 현장점검'; } catch (e) {}
+    home();
+    pull();
+    setInterval(() => { if (!document.hidden) pull(); }, 60000);
+    setInterval(paintSync, 5000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+  }
+  window.HCK = { setDate: d => { D = d; cur ? formView() : home(); }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open); else setTimeout(open, 50);
+})();

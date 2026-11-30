@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14432A">
+<title>HACCP 현장점검</title>
+<link rel="manifest" href="check.webmanifest">
+<link rel="apple-touch-icon" href="field_apple.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HACCP 점검">
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F1F3F5;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111}
+.ld{text-align:center;padding:24px;font-size:19px;line-height:1.7;word-break:keep-all}
+.ld b{display:block;font-size:26px;margin-bottom:6px;color:#14432A}
+.ld button{margin-top:16px;min-height:54px;padding:8px 24px;font-size:18px;font-weight:700;border-radius:14px;border:0;background:#14432A;color:#fff}
+</style>
+</head>
+<body>
+<div class="ld" id="ld"><b>🧾 HACCP 현장점검</b>불러오는 중입니다…</div>
+<script>
+/* 빵을그리다 HACCP 현장점검 v001 (2026-11-30)
+   - 아이패드·태블릿·휴대폰으로 돌아다니며 K-HACCP 점검 일지를 체크하는 화면.
+   - 통합 재고관리(index.html)를 불러와 잠금(비밀번호)을 푼 뒤 hcheck.js 화면만 덮어 보여 준다.
+     그래서 로그인·공유 저장소는 통합 재고관리·생산실 앱과 같다(따로 열쇠를 이 파일에 넣지 않음).
+   - 일일일지는 생산실 키오스크 「일반위생관리 및 공정점검표」와 같은 기록을 같이 쓴다. */
+window.HCHECK_APP = true;
+(function () {
+  function fail() {
+    document.getElementById('ld').innerHTML = '<b>🧾 HACCP 현장점검</b>인터넷 연결을 확인한 뒤 다시 열어 주세요.<br><button onclick="location.reload()">다시 열기</button>';
+  }
+  function grab(name, must) {
+    return fetch(name, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .catch(function () { return caches.match('./' + name).then(function (r) { if (!r) { if (must) throw 0; return ''; } return r.text(); }); });
+  }
+  Promise.all([grab('index.html', true), grab('hcheck.js', true)])
+    .then(function (a) {
+      var t = a[0], patch = a[1];
+      var s = t.indexOf('<script type="text/plain" id="app-code">'); var e = s < 0 ? -1 : t.indexOf('</' + 'script>', s);
+      if (s < 0 || e < 0) throw 0;
+      t = t.slice(0, e) + '\n' + patch + '\n' + t.slice(e);
+      t = t.replace('href="manifest.webmanifest"', 'href="check.webmanifest"')
+           .replace(/<title>[^<]*<\/title>/, '<title>HACCP 현장점검</title>')
+           .replace(/(apple-mobile-web-app-title" content=")[^"]*/, '$1HACCP 점검')
+           .replace(/<head>/i, '<head><script>window.HCHECK_APP=true<\/script><link rel="apple-touch-icon" href="field_apple.png">');
+      document.open(); document.write(t); document.close();
+    }).catch(fail);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
