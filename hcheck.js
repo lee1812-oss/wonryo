@@ -1,4 +1,4 @@
-/* ══ HACCP 현장점검 v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
+/* ══ HACCP 현장점검 v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
    「아이패드·태블릿·휴대폰으로 돌아다니며 현장에서 직접 체크 → 값으로 저장 → 퇴근 때 조조가 K-HACCP에 일괄 반영」
    - 주소: check.html (통합재고관리 index.html을 불러와 잠금 해제 뒤 이 화면만 덮어 보여 줌. 로그인·공유 저장소는 통합재고관리와 같음)
    - 일일일지(일반위생관리 및 공정점검표)는 생산실 키오스크 field_hygiene.js와 같은 기록(code 'hyg~날짜')을 같이 쓴다.
@@ -9,7 +9,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v001', BUILT = '2026-11-30 13:35';
+  const VER = 'v002', BUILT = '2026-11-30 17:45';
   const LS_H = 'wonryo_hyg_v1', LS_C = 'wonryo_hck_v1', LS_ME = 'wonryo_hck_me', LS_PULL = 'wonryo_hck_pull';
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
   const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -336,6 +336,7 @@
 #hck .top h1{margin:0;font-size:24px;font-weight:900;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hck .ver{font-size:15px;font-weight:700;background:#fff;color:#14432A;border-radius:8px;padding:3px 9px;white-space:nowrap}
 #hck .sync{font-size:15px;font-weight:700;padding:3px 9px;border-radius:8px;white-space:nowrap;background:#E3F5E8;color:#0B5A2A}
+#hck .fsb{min-height:50px;padding:0 16px;border-radius:12px;border:2px solid #fff;background:#fff;color:#14432A;font-size:18px;font-weight:900;white-space:nowrap}
 #hck .sync.wait{background:#FFF1DC;color:#8A4300}
 #hck .sync.err{background:#FDE2E2;color:#9B1C1C}
 #hck .back{min-height:50px;padding:0 16px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:19px;font-weight:800;white-space:nowrap}
@@ -441,8 +442,20 @@
 
   function topBar(inForm) {
     return '<div class="top"><div class="row1">' + (inForm ? '<button class="back" data-a="home">◀ 목록</button>' : '') +
-      '<h1>🧾 HACCP 현장점검</h1><span class="ver">' + VER + ' · ' + BUILT + ' 업데이트</span><span class="sync" id="hck-sync">확인 중</span></div></div>';
+      '<h1>🧾 HACCP 현장점검</h1><span class="ver">' + VER + ' · ' + BUILT + ' 업데이트</span><span class="sync" id="hck-sync">확인 중</span>' + fsBtn() + '</div></div>';
   }
+  /* v002 전체 화면: 「앱 설치」가 안 되는 오래된 태블릿(갤탭 SM-T583)은 바로가기로 열어 주소창이 보임 → 버튼 한 번으로 주소창·알림줄 숨김.
+     한 번 켜 두면(기억) 다음에 열었을 때 화면 아무 곳이나 처음 누를 때 다시 전체 화면이 됨(브라우저 규칙상 자동은 불가, 누름이 필요). */
+  const LS_FS = 'wonryo_hck_fs';
+  function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsCan() { const d = document.documentElement; if (!(d.requestFullscreen || d.webkitRequestFullscreen)) return false; try { if (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches) return false; } catch (e) {} return true; }
+  function fsBtn() { return fsCan() ? '<button class="fsb" data-a="fs" id="hck-fs">' + (fsEl() ? '⤡ 전체 화면 끄기' : '⛶ 전체 화면') + '</button>' : ''; }
+  function fsOn(silent) { const d = document.documentElement; const bad = () => { try { localStorage.setItem(LS_FS, '0'); } catch (e) {} if (!silent) say('이 기기에서는 전체 화면을 켤 수 없습니다'); }; try { const p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen(); if (p && p.catch) p.catch(bad); } catch (e) { bad(); } }
+  function fsOff() { try { const p = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  function fsToggle() { if (fsEl()) { try { localStorage.setItem(LS_FS, '0'); } catch (e) {} fsOff(); } else { try { localStorage.setItem(LS_FS, '1'); } catch (e) {} fsOn(); } }
+  function fsPaint() { const b = sr && sr.getElementById ? sr.getElementById('hck-fs') : null; if (b) b.textContent = fsEl() ? '⤡ 전체 화면 끄기' : '⛶ 전체 화면'; }
+  document.addEventListener('fullscreenchange', fsPaint); document.addEventListener('webkitfullscreenchange', fsPaint);
+  document.addEventListener('click', ev => { let want = false; try { want = localStorage.getItem(LS_FS) === '1'; } catch (e) {} if (!want || fsEl() || !fsCan()) return; const t = ev.target; if (t && t.closest && t.closest('[data-a="fs"]')) return; fsOn(true); }, true);
   function paintSync() {
     const el = sr && sr.getElementById('hck-sync'); if (!el) return;
     const n = outboxN();
@@ -555,6 +568,7 @@
     const b = ev.target.closest('[data-a]'); if (!b || !box.contains(b)) return;
     const a = b.dataset.a;
     if (b.tagName === 'SELECT') return;
+    if (a === 'fs') { fsToggle(); return; }
     if (a === 'home') { home(); box.scrollTop = 0; return; }
     if (a === 'day') { const x = dObj(D); x.setDate(x.getDate() + (+b.dataset.n)); D = ymd(x); home(); return; }
     if (a === 'today') { D = ymd(new Date()); home(); return; }
