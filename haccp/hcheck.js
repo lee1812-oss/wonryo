@@ -506,11 +506,13 @@
     const ticks = () => {
       const w = scl.getBoundingClientRect().width || 200, labs = [], seen = {};
       let h = '';
+      scl.innerHTML = '<div class="stn" style="visibility:hidden;left:0"></div>'; const mz = scl.firstChild; /* 글자 실제 폭 재기용 */
       const tk = (x, c) => { const q = x.toFixed(1) + c; if (seen[q]) return; seen[q] = 1; h += '<div class="stk' + c + '" style="left:' + pct(x).toFixed(2) + '%"></div>'; };
       const lab = (x, e, c) => {
         if (x < mn - 1e-6 || x > mx + 1e-6) return false;
-        const t = fmtN(x) + (e ? '℃' : ''), pw = t.length * 8.5 + 6, px = pct(x) / 100 * w;
-        for (let i = 0; i < labs.length; i++) if (Math.abs(labs[i].px - px) < (labs[i].pw + pw) / 2 + 4) return false;
+        const t = fmtN(x) + (e === 1 ? '℃' : ''), px = pct(x) / 100 * w;
+        mz.className = 'stn' + (e ? ' e' : ''); mz.textContent = t; const pw = (mz.getBoundingClientRect().width || t.length * 8.5) + 2;
+        for (let i = 0; i < labs.length; i++) if (Math.abs(labs[i].px - px) < (labs[i].pw + pw) / 2 + 2) return false;
         labs.push({ px: px, pw: pw }); tk(x, c); h += '<div class="stn' + (e ? ' e' : '') + '" style="left:' + pct(x).toFixed(2) + '%">' + t + '</div>'; return true;
       };
       for (let i = 0; i < M.V.length - 1; i++) {
@@ -520,8 +522,9 @@
         if (!sm) continue;
         for (let j = Math.ceil(a / sm - 1e-6); j * sm <= b + 1e-6; j++) { const x = Math.round(j * sm * 10) / 10; tk(x, Math.abs(x - Math.round(x)) < 1e-6 ? ' m' : ''); }
       }
-      lab(mn, 1, ' b'); lab(mx, 1, ' b');
+      /* 우선순위: 기준선 숫자 → 양끝 숫자(℃ 붙여서, 안 들어가면 숫자만, 그래도 안 되면 생략) → 넓은 구간 숫자 */
       [r.lo, r.hi].forEach(x => { if (x > mn && x < mx) lab(x, 0, ' b'); });
+      [mn, mx].forEach(x => { if (!lab(x, 1, ' b')) lab(x, 2, ' b'); });
       for (let i = 0; i < M.V.length - 1; i++) {
         if (!M.W[i]) continue;
         const a = M.V[i], b = M.V[i + 1], pc = (M.P[i + 1] - M.P[i]) / 100 * w / ((b - a) || 1);
