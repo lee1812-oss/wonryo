@@ -1,4 +1,4 @@
-/* ══ HACCP 현장점검 v003 (2026-11-30 17:51 일지별 QR로 바로 열기 check.html?f=daily 등) · v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
+/* ══ HACCP 현장점검 v004 (2026-11-30 19:35 일지 맨 아래 「🖨 저장·출력」 → 사무실 프린터(HP ePrint)로 A4 1장 · 인쇄 서버 Apps Script 「HACCP 일지 인쇄」(drawbread01), 잠금 열쇠로 확인) · v003 (2026-11-30 17:51 일지별 QR로 바로 열기 check.html?f=daily 등) · v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
    「아이패드·태블릿·휴대폰으로 돌아다니며 현장에서 직접 체크 → 값으로 저장 → 퇴근 때 조조가 K-HACCP에 일괄 반영」
    - 주소: check.html (통합재고관리 index.html을 불러와 잠금 해제 뒤 이 화면만 덮어 보여 줌. 로그인·공유 저장소는 통합재고관리와 같음)
    - 일일일지(일반위생관리 및 공정점검표)는 생산실 키오스크 field_hygiene.js와 같은 기록(code 'hyg~날짜')을 같이 쓴다.
@@ -9,7 +9,9 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v003', BUILT = '2026-11-30 17:51';
+  const VER = 'v004', BUILT = '2026-11-30 19:35';
+  /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
+  const PRINT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec', LS_PR = 'wonryo_hck_print';
   const LS_H = 'wonryo_hyg_v1', LS_C = 'wonryo_hck_v1', LS_ME = 'wonryo_hck_me', LS_PULL = 'wonryo_hck_pull';
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
   const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -420,6 +422,10 @@
 #hck .notes textarea{width:100%;min-height:64px;border-radius:12px;border:2px solid #9AA4AE;padding:10px;font-size:19px;font-weight:600;resize:vertical}
 #hck .fin{position:sticky;bottom:0;background:linear-gradient(rgba(241,243,245,0),#F1F3F5 30%);padding:18px 0 max(12px,env(safe-area-inset-bottom));display:flex;gap:10px}
 #hck .fin .big{flex:1}
+#hck .fin{flex-wrap:wrap}
+#hck .fin .big.pr{flex:1 1 100%;min-height:62px;background:#1E4E8C;color:#fff;font-size:22px}
+#hck .fin .big.pr[disabled]{opacity:.6}
+#hck .prst{flex:1 1 100%;text-align:center;font-size:16px;font-weight:700;color:#1E4E8C;margin-top:-4px}
 #hck .warnbox{background:#FFF1DC;border:2px solid #D97706;color:#7A3A00;border-radius:12px;padding:10px 14px;font-size:18px;font-weight:700;margin:10px 0}
 #hck .topinfo{font-size:17px;font-weight:700;color:#14432A;margin-top:6px}
 #hck-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(30px);opacity:0;transition:.25s;background:#111;color:#fff;font-size:19px;font-weight:800;padding:14px 22px;border-radius:14px;z-index:2147483001;pointer-events:none;max-width:90vw;text-align:center;font-family:Pretendard,'Noto Sans KR',sans-serif}
@@ -528,6 +534,91 @@
     if (r.ty === 'name') return '<div class="r">' + q + '<div class="txt"><select data-in="txt" data-k="' + r.k + '"><option value="">고르기</option>' + NAMES.map(n => '<option' + (n === e.v ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div></div>';
     return '<div class="r">' + q + '<div class="txt"><input data-in="txt" data-k="' + r.k + '" placeholder="' + E(r.ph || '') + '" value="' + E(e.v || '') + '"></div></div>';
   }
+  /* ── v004 인쇄용 A4 한 장 (K-HACCP 일지 모양) · 입력된 값만 그대로, 빈칸은 빈칸 ── */
+  function printHtml(f, rec, o) {
+    o = o || {};
+    const X = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const d = rec.d || o.date, dd = new Date(d + 'T00:00:00'), dTxt = d + ' (' + ['일', '월', '화', '수', '목', '금', '토'][dd.getDay()] + ')';
+    const LB = o.L, rows = [];
+    let n = 0;
+    const off = p => { const e = rec.it[p + '|off']; return !!(e && e.v === 1); };
+    const val = k => { const e = rec.it[k]; return e && e.v != null ? String(e.v) : ''; };
+    if (f.id === 'w1') {
+      const ps = f.secs.filter(s => s.person);
+      const nm = s => (rec.it[s.person + '|name'] || {}).v || (o.W1P || [])[+s.person.slice(1)] || '';
+      let h = '<tr class="sh" bgcolor="#E3EBE5"><td style="width:24%">점검 항목</td>' + ps.map(s => '<td>' + X(s.t) + '<br><b>' + X(nm(s)) + '</b></td>').join('') + '</tr>';
+      ps[0].rows.forEach((r, i) => {
+        n++;
+        h += '<tr><td class="q">' + X(r.t) + '</td>' + ps.map(s => {
+          if (off(s.person)) return '<td class="c gray">점검 안 함</td>';
+          const e = rec.it[s.person + '|' + i], lb = LB[r.o] || LB.ok;
+          if (!e || !e.v) return '<td class="c"></td>';
+          return '<td class="c' + (e.v === 'n' ? ' bad' : '') + '">' + (e.v === 'y' ? '○ ' + X(lb[0]) : '✕ ' + X(lb[1])) + (e.v === 'n' && e.note ? '<div class="nt">' + X(e.note) + '</div>' : '') + '</td>';
+        }).join('') + '</tr>';
+      });
+      n++;
+      h += '<tr><td class="q">관리기준 이탈사항</td>' + ps.map(s => '<td class="c">' + (off(s.person) ? '' : X(val(s.person + '|dev'))) + '</td>').join('') + '</tr>';
+      rows.push('<table class="grid">' + h + '</table>');
+    } else {
+      let h = '';
+      f.secs.forEach(s => {
+        const okr = s.rows.find(r => r.ty === 'ok'), lb = LB[(okr || {}).o || f.o || 'ok'] || LB.ok;
+        n++;
+        h += '<tr class="sh" bgcolor="#E3EBE5"><td>' + X(s.t) + '</td>' + (okr ? '<td class="c" style="width:11%">' + X(lb[0]) + '</td><td class="c" style="width:11%">' + X(lb[1]) + '</td>' : '<td colspan="2" class="c">기록</td>') + '</tr>';
+        s.rows.forEach(r => {
+          const ln = Math.max(1, Math.ceil(((r.g || '') + r.t + (r.h || '') + (r.std || '') + ((rec.it[r.k] || {}).note || '')).length / 46));
+          n += 1 + 0.8 * (ln - 1);
+          const q = (r.g ? '<span class="g">[' + X(r.g) + ']</span> ' : '') + X(r.t) + (r.h ? ' <span class="h">(' + X(r.h) + ')</span>' : '') + (r.std ? ' <span class="h">기준 ' + X(r.std) + '</span>' : '');
+          if (r.ty === 'info') { h += '<tr><td colspan="3" class="h">' + X(r.t) + '</td></tr>'; return; }
+          if (r.ty === 'ok') {
+            const e = rec.it[r.k] || {};
+            h += '<tr><td class="q">' + q + (e.v === 'n' && e.note ? '<div class="nt">└ 내용: ' + X(e.note) + '</div>' : '') + '</td><td class="c mk">' + (e.v === 'y' ? '○' : '') + '</td><td class="c mk bad">' + (e.v === 'n' ? '○' : '') + '</td></tr>';
+            return;
+          }
+          let v = '';
+          if (r.ty === 'temp') { const e = rec.tp[r.k]; if (e && e.v != null && e.v !== '') { const out = !isNaN(+e.v) && (+e.v < r.lo || +e.v > r.hi); v = '<b>' + (+e.v).toFixed(1) + '℃</b>' + (e.hm ? ' · ' + X(e.hm) : '') + (out ? ' · <b class="bad">기준 밖</b>' : ' · 기준 안'); } }
+          else if (r.ty === 'nums') { const cs = r.cols.map((c, i) => { const x = val(r.k + '|' + i); return X(c) + ' ' + (x === '' ? '&nbsp;&nbsp;&nbsp;' : '<b>' + X(x) + '</b>'); }); const all = r.cols.every((c, i) => val(r.k + '|' + i) !== ''); v = cs.join(' · ') + (all ? ' · 합계 <b>' + r.cols.reduce((a, c, i) => a + (+val(r.k + '|' + i) || 0), 0) + '</b>' : ''); }
+          else v = X(val(r.k));
+          h += '<tr><td class="q">' + q + '</td><td colspan="2" class="c v">' + v + '</td></tr>';
+        });
+      });
+      rows.push('<table class="grid">' + h + '</table>');
+    }
+    if ((f.notes || []).length) {
+      rows.push('<table class="grid notes">' + f.notes.map(m => { n += 1.4; return '<tr><td class="sh2" bgcolor="#E3EBE5" style="width:30%">' + X(m[1]) + '</td><td class="memo">' + X((rec[m[0]] || {}).v || '') + '</td></tr>'; }).join('') + '</table>');
+    }
+    const H = Math.max(14, Math.min(40, 530 / (n + 1))), fs = Math.max(9, Math.min(13, H * 0.52)), pd = Math.max(1.5, Math.min(4, H * 0.12));
+    const done = rec.done && rec.done.v;
+    const css = '@page{size:A4 portrait;margin:9mm 9mm 8mm 9mm}' +
+      'body{margin:0;font-family:"Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif;font-size:' + fs + 'pt;color:#000;line-height:1.3}' +
+      'table{border-collapse:collapse;width:100%}' +
+      '.grid td{border:1px solid #000;padding:' + pd + 'pt 4pt;vertical-align:middle;height:' + H.toFixed(1) + 'pt}' +
+      '.grid{margin-top:4pt}' +
+      '.sh td,.sh2{background:#E3EBE5;font-weight:bold;text-align:center}' +
+      '.sh td:first-child{text-align:left}' +
+      '.c{text-align:center}.mk{font-size:' + (fs + 2) + 'pt;font-weight:bold}.bad{color:#B00000}.gray{color:#555}' +
+      '.g{font-weight:bold}.h{font-size:' + (fs - 1.4) + 'pt;color:#333}.nt{color:#B00000;font-weight:bold;font-size:' + (fs - 0.6) + 'pt}' +
+      '.grid td.memo{height:' + (H * 1.8).toFixed(1) + 'pt;vertical-align:top}' +
+      '.hd td{border:0;vertical-align:bottom;padding:0}' +
+      '.brand{color:#D2561B;font-size:20pt;font-weight:900;letter-spacing:1pt}' +
+      '.sub{font-size:9pt;font-weight:bold;color:#14432A}' +
+      '.ap td{border:1px solid #000;text-align:center;padding:2pt 4pt;font-size:10pt}' +
+      '.ap .k{background:#E3EBE5;font-weight:bold}' +
+      '.ttl{border:2px solid #000;text-align:center;font-size:17pt;font-weight:900;padding:5pt 0;margin-top:5pt}' +
+      '.ttl small{display:block;font-size:9.5pt;font-weight:normal}' +
+      '.inf td{border:1px solid #000;padding:3pt 5pt;font-size:10.5pt}.inf .k{background:#E3EBE5;font-weight:bold;text-align:center;width:14%}' +
+      '.ft{margin-top:5pt;font-size:8.5pt;color:#222;border-top:1px solid #666;padding-top:2pt}' +
+      '.test{border:2px solid #B00000;color:#B00000;font-weight:900;font-size:13pt;padding:2pt 6pt}';
+    const head = '<table class="hd"><tr><td style="width:52%"><div class="brand">빵을그리다</div><div class="sub">HACCP 현장 점검 일지 · ' + X(f.cycT) + '</div>' +
+      (o.test ? '<div style="margin-top:3pt"><span class="test">시험 출력</span></div>' : '') + '</td>' +
+      '<td style="width:48%;text-align:right"><table class="ap" style="width:auto;margin-left:auto"><tr><td class="k" rowspan="2" style="width:16pt">결<br>재</td><td class="k" style="width:76pt">작성자</td><td class="k" style="width:76pt">승인자</td></tr>' +
+      '<tr><td style="height:24pt"><b>' + X(o.by || '') + '</b></td><td><b>' + X(f.ap || '') + '</b></td></tr></table></td></tr></table>';
+    const ttl = '<div class="ttl">' + X(f.full) + '<small>K-HACCP 「' + X(f.t) + '」 양식 기준' + (f.top ? ' · ' + X(f.top) : '') + '</small></div>';
+    const inf = '<table class="inf" style="margin-top:4pt"><tr><td class="k" bgcolor="#E3EBE5">점검일자</td><td style="width:36%"><b>' + X(dTxt) + '</b></td><td class="k" bgcolor="#E3EBE5">점검자</td><td><b>' + X(o.by || '') + '</b></td></tr></table>';
+    const ft = '<div class="ft">현장점검 앱 출력 · 시범 운영 · 출력 ' + X(o.at || '') + ' · 앱 ' + X(o.ver || '') + ' · ' + (done ? '작성 완료' + (rec.done.mt ? ' ' + X(new Date(rec.done.mt).toTimeString().slice(0, 5)) : '') : '작성 중 (완료 전)') + ' · 빈칸 = 앱에 입력 안 됨</div>';
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + X(f.t) + ' ' + X(d) + '</title><style>' + css + '</style></head><body>' + head + ttl + inf + rows.join('') + ft + '</body></html>';
+  }
+
   function formView() {
     const f = cur, rec = getRec(f, D), c = counts(f, rec);
     let h = topBar(true) + '<div class="wrap">';
@@ -554,7 +645,9 @@
     if ((f.notes || []).length) {
       h += '<div class="notes">' + f.notes.map(n => '<label>' + E(n[1]) + '</label><textarea data-in="memo" data-k="' + n[0] + '" placeholder="비워 두면 완료 때 「' + E(n[2]) + '」">' + E((rec[n[0]] || {}).v || '') + '</textarea>').join('') + '</div>';
     }
-    h += '<div class="fin">' + (c.done ? '<button class="big sub" data-a="undone">완료 취소</button>' : '') + '<button class="big" data-a="finish">' + (c.done ? '다시 완료 저장' : '작성 완료') + '</button></div>';
+    const lp = lastPrint(f, D);
+    h += '<div class="fin">' + (c.done ? '<button class="big sub" data-a="undone">완료 취소</button>' : '') + '<button class="big" data-a="finish">' + (c.done ? '다시 완료 저장' : '작성 완료') + '</button>' +
+      '<button class="big pr" data-a="print">🖨 저장·출력</button>' + (lp ? '<div class="prst">마지막 출력 ' + E(lp) + ' · 고쳤으면 다시 누르면 고친 내용으로 1장 더 나옵니다</div>' : '') + '</div>';
     h += '</div>';
     const st = box.scrollTop; box.innerHTML = h; box.scrollTop = st; paintSync();
   }
@@ -598,6 +691,7 @@
     if (a === 'now') { if (!needMe()) return; rec.it[k] = stamp({ v: hmNow() }); put(f, rec); return formView(); }
     if (a === 'off') { if (!needMe()) return; const cur0 = personOff(rec, k); rec.it[k + '|off'] = stamp({ v: cur0 ? 0 : 1 }); put(f, rec); return formView(); }
     if (a === 'finish') return finish(f, rec);
+    if (a === 'print') { doPrint(f, b); return; }
     if (a === 'undone') { if (!confirm('완료 표시를 취소할까요? (입력한 값은 그대로 남습니다)')) return; rec.done = stamp({ v: false }); put(f, rec); return formView(); }
   }
   function onInput(ev) {
@@ -618,15 +712,7 @@
     if (!needMe()) return;
     const a = sr.activeElement; if (a && a.blur) a.blur();
     rec = getRec(f, D);
-    const c = counts(f, rec), miss = [];
-    rowsOf(f).forEach(r => {
-      if (r.sec.person && personOff(rec, r.sec.person)) return;
-      const label = (r.sec.person ? ((rec.it[r.sec.person + '|name'] || {}).v || r.sec.t) + ' ' : '') + r.t;
-      if (r.ty === 'ok' && !(rec.it[r.k] && rec.it[r.k].v)) miss.push(label);
-      if (r.ty === 'temp' && !(rec.tp[r.k] && rec.tp[r.k].v != null)) miss.push((f.id === 'daily' ? r.sec.t + ' ' : '') + label + ' 온도');
-      if (r.ty === 'nums' && !r.cols.every((x, i) => rec.it[r.k + '|' + i] && rec.it[r.k + '|' + i].v !== '' && rec.it[r.k + '|' + i].v != null)) miss.push(label);
-      if (r.req && /text|name|date|time/.test(r.ty) && !String((rec.it[r.k] || {}).v || '').trim()) miss.push(label);
-    });
+    const c = counts(f, rec), miss = missOf(f, rec);
     if (f.people) for (let p = 0; p < f.people; p++) { const k = 'p' + p; if (!personOff(rec, k) && !String((rec.it[k + '|name'] || {}).v || W1P[p] || '').trim()) miss.push('직원 ' + (p + 1) + ' 이름'); }
     if (miss.length) { alert('아직 안 한 칸이 ' + miss.length + '개 있습니다.\n\n' + miss.slice(0, 12).map((x, i) => (i + 1) + '. ' + x).join('\n') + (miss.length > 12 ? '\n…' : '') + '\n\n하지 않는 칸이면 K-HACCP에 「-」로 적을지 조조에게 따로 말해 주세요.'); return; }
     if (c.noteMiss) { alert('「미흡·이상」을 누른 칸 ' + c.noteMiss + '개에 내용이 비어 있습니다.\n빨간 칸에 무엇이 문제였는지 적어 주세요.'); return; }
@@ -637,6 +723,54 @@
     if (f.people) for (let p = 0; p < f.people; p++) { const k = 'p' + p; if (personOff(rec, k)) continue; touchPerson(rec, k); if (!String((rec.it[k + '|dev'] || {}).v || '').trim()) rec.it[k + '|dev'] = stamp({ v: '없음' }); }
     rec.done = stamp({ v: true });
     put(f, rec); say('✔ ' + f.t + ' 작성 완료'); home(); box.scrollTop = 0;
+  }
+  /* 아직 안 한 칸 목록 (작성 완료·저장 출력 같이 씀) */
+  function missOf(f, rec) {
+    const miss = [];
+    rowsOf(f).forEach(r => {
+      if (r.sec.person && personOff(rec, r.sec.person)) return;
+      const label = (r.sec.person ? ((rec.it[r.sec.person + '|name'] || {}).v || r.sec.t) + ' ' : '') + r.t;
+      if (r.ty === 'ok' && !(rec.it[r.k] && rec.it[r.k].v)) miss.push(label);
+      if (r.ty === 'temp' && !(rec.tp[r.k] && rec.tp[r.k].v != null)) miss.push((f.id === 'daily' ? r.sec.t + ' ' : '') + label + ' 온도');
+      if (r.ty === 'nums' && !r.cols.every((x, i) => rec.it[r.k + '|' + i] && rec.it[r.k + '|' + i].v !== '' && rec.it[r.k + '|' + i].v != null)) miss.push(label);
+      if (r.req && /text|name|date|time/.test(r.ty) && !String((rec.it[r.k] || {}).v || '').trim()) miss.push(label);
+    });
+    return miss;
+  }
+  /* v004 저장·출력: 입력된 값 그대로 A4 1장 → 인쇄 서버 → 사무실 프린터. 같은 일지 30초 안 다시 누름 막음 */
+  const prAt = {};
+  function lastPrint(f, d) { try { return (JSON.parse(localStorage.getItem(LS_PR) || '{}'))[d + '~' + f.id] || ''; } catch (e) { return ''; } }
+  function setLastPrint(f, d, v) { try { const o = JSON.parse(localStorage.getItem(LS_PR) || '{}'); o[d + '~' + f.id] = v; const ks = Object.keys(o).sort(); ks.slice(0, Math.max(0, ks.length - 200)).forEach(k => delete o[k]); localStorage.setItem(LS_PR, JSON.stringify(o)); } catch (e) {} }
+  async function doPrint(f, btn) {
+    if (!needMe()) return;
+    const ae = sr.activeElement; if (ae && ae.blur) ae.blur(); /* 쓰던 글 칸도 먼저 저장 */
+    await new Promise(r => setTimeout(r, 300));
+    const k = D + '~' + f.id;
+    if (prAt[k] && Date.now() - prAt[k] < 30000) { say('방금 보냈습니다. 30초 뒤에 다시 누를 수 있습니다'); return; }
+    const key = (window.WLOCK && WLOCK.shareKey && WLOCK.shareKey()) || '';
+    if (!key) { alert('로그인(잠금 해제)이 안 되어 있어 출력할 수 없습니다.\n통합재고관리 직원 아이디로 다시 열어 주세요.'); return; }
+    const rec = getRec(f, D), miss = missOf(f, rec);
+    if (!confirm('점검자: ' + me() + '\n' + md(D) + ' 「' + f.t + '」 일지를\n사무실 프린터로 1장 출력할까요?' + (me() ? '' : ''))) return;
+    if (miss.length && !confirm('빈칸 ' + miss.length + '개가 있습니다. 그래도 출력할까요?\n(빈칸은 인쇄본에서도 빈칸으로 나옵니다)\n\n' + miss.slice(0, 8).map((x, i) => (i + 1) + '. ' + x).join('\n') + (miss.length > 8 ? '\n…' : ''))) return;
+    prAt[k] = Date.now();
+    put(f, rec); /* 저장(공유 저장소로 보내기)도 한 번 더 */
+    if (btn) { btn.disabled = true; btn.textContent = '🖨 보내는 중…'; }
+    const at = ymd(new Date()) + ' ' + hmNow();
+    const html = printHtml(f, getRec(f, D), { L, W1P, by: me(), at, ver: VER, date: D });
+    let j = null, err = '';
+    try {
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null; const tm = ctl ? setTimeout(() => ctl.abort(), 60000) : 0;
+      const r = await fetch(PRINT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, action: 'print', form: f.id, date: D, title: f.t, by: me(), html }), signal: ctl ? ctl.signal : undefined });
+      clearTimeout(tm); j = await r.json();
+    } catch (e) { err = '인터넷 연결을 확인한 뒤 다시 눌러 주세요'; }
+    if (j && j.ok) {
+      const t = j.at || hmNow(); setLastPrint(f, D, t + (j.mode === 'dry' ? ' (시험 모드: 메일로만)' : ''));
+      say('🖨 사무실 프린터로 보냈습니다 (' + t + ')' + (j.mode === 'dry' ? ' · 시험 모드' : ''));
+    } else {
+      prAt[k] = 0; err = err || (j && j.error) || '알 수 없는 오류';
+      alert('출력하지 못했습니다.\n' + err + '\n\n입력한 값은 저장되어 있습니다.');
+    }
+    if (cur === f) formView();
   }
   function sendReq() {
     if (!needMe()) return;
