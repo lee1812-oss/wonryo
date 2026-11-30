@@ -1,4 +1,4 @@
-/* ══ HACCP 현장점검 v006 (2026-11-30 20:15 인쇄본을 K-HACCP 출력 양식 그대로(결재칸·표 칸·체크박스) · 온도 휠 디자인(원통·기준 막대·최근 기록값 칩) · 미흡 사유·특이사항 「🎤 말로 입력」)
+/* ══ HACCP 현장점검 v007 (2026-11-30 20:25 온도 입력을 휠 대신 위 가로 막대 슬라이더로: 두꺼운 막대(64px)·큰 손잡이를 좌우로 끌기/누르기 0.1℃ 단위, 기준 구간 초록·밖 연한 빨강, 양옆 −0.1/+0.1(길게 누르면 계속), 저장 src:'slider') · v006 (2026-11-30 20:15 인쇄본을 K-HACCP 출력 양식 그대로(결재칸·표 칸·체크박스) · 온도 휠 디자인(원통·기준 막대·최근 기록값 칩) · 미흡 사유·특이사항 「🎤 말로 입력」)
 /* ══ HACCP 현장점검 v005 (2026-11-30 19:55 온도 칸 휠 입력: 「🎡 돌려서 고르기」 → 아래서 판이 올라와 부호·정수·소수 3개 휠(관성 스크롤·툭 치기·마우스 끌기)로 고르고 「확인」을 눌러야만 저장(src:'wheel'). 「⌨ 직접 입력」은 보조) · v004 (2026-11-30 19:37 일지 맨 아래 「🖨 저장·출력」 → 사무실 프린터(HP ePrint)로 A4 1장 · 인쇄 서버 Apps Script 「HACCP 일지 인쇄」(drawbread01), 잠금 열쇠로 확인) · v003 (2026-11-30 17:51 일지별 QR로 바로 열기 check.html?f=daily 등) · v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
    「아이패드·태블릿·휴대폰으로 돌아다니며 현장에서 직접 체크 → 값으로 저장 → 퇴근 때 조조가 K-HACCP에 일괄 반영」
    - 주소: check.html (통합재고관리 index.html을 불러와 잠금 해제 뒤 이 화면만 덮어 보여 줌. 로그인·공유 저장소는 통합재고관리와 같음)
@@ -10,7 +10,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v006', BUILT = '2026-11-30 20:15';
+  const VER = 'v007', BUILT = '2026-11-30 20:25';
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
   const PRINT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec', LS_PR = 'wonryo_hck_print';
   const LS_H = 'wonryo_hyg_v1', LS_C = 'wonryo_hck_v1', LS_ME = 'wonryo_hck_me', LS_PULL = 'wonryo_hck_pull';
@@ -43,7 +43,7 @@
           { k: '2', g: '개인 위생', t: '위생설비는 정상작동하며 잘 관리되고 있는가?' },
           { k: '3', g: '방충 방서', t: '작업장은 밀폐가 잘 이루어지고 있으며, 방충시설에는 이상이 없는가?' },
           { k: '4', g: '설비', t: '파손되거나 고장난 제조설비가 있는가?', h: '고장난 설비가 없으면 「양호」' }] },
-        { t: '작업 중', note: '창고 온도: 온도계를 보고 「🎡 돌려서 고르기」로 숫자를 맞춘 뒤 「확인」 → 누른 시각이 같이 남습니다', rows: [
+        { t: '작업 중', note: '창고 온도: 온도계를 보고 「↔ 막대로 고르기」로 숫자를 맞춘 뒤 「확인」 → 누른 시각이 같이 남습니다', rows: [
           { k: 'mid|냉장창고', t: '냉장창고', ty: 'temp', lo: 0, hi: 10, std: '0～10℃' },
           { k: 'mid|냉동창고', t: '냉동창고', ty: 'temp', lo: -999, hi: -18, std: '-18℃ 이하' },
           { k: 'mid|급냉창고', t: '(빵) 급냉창고', ty: 'temp', lo: -35, hi: -30, std: '-35～-30℃' },
@@ -328,16 +328,20 @@
   let D = ymd(new Date()), cur = null, box = null, toastT = 0;
   const pend = {}; /* 온도 입력 중인 값 (기록 누르기 전) */
   const say = m => { const t = sr && sr.getElementById('hck-toast'); if (!t) return; t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); };
-  /* ══════════ 온도 휠 v006 시작 ══════════ (CSS = WHEEL_CSS, 함수 = whKind · whRecent · whLast · wheelClose · wheelOpen)
+  /* ══════════ 온도 슬라이더 v007 시작 ══════════ (CSS = SLIDER_CSS, 함수 = slKind · slRecent · slLast · sliderClose · sliderOpen)
      키오스크 위생점검표도 이 덩어리를 그대로 가져다 쓴다. 바깥에서 빌려 쓰는 것: sr(그림 붙일 곳) E getRec rowsOf outOf saveTemp needMe formView pend box ldb lsOf D
-     · 「확인」을 누르기 전에는 칸에 아무것도 넣거나 저장하지 않는다. 휠 처음 위치는 화면 안 출발점일 뿐 기록이 아니다.
+     · 위 가로 막대를 좌우로 끌거나 아무 곳이나 누르면 0.1℃ 단위로 값이 바뀜. 양옆 「−0.1」「+0.1」로 미세 조정(길게 누르면 계속).
+     · 막대 배경: 기준 구간 = 초록, 기준 밖 = 연한 빨강. 「기준 안 ✓」/「기준 밖 ⚠」 글자 라벨 같이 표시.
+     · 막대 범위: 냉장 −5~15℃, 냉동·급냉 −40~0℃, 상온 0~40℃ (그 칸 값·최근 기록이 범위 밖이면 5℃ 단위로 넓힘)
+     · 「확인」을 누르기 전에는 칸에 아무것도 넣거나 저장하지 않는다. 손잡이 처음 위치는 화면 안 출발점일 뿐 기록이 아니다.
      · 처음 위치: 그 칸 값 → 그 칸(같은 창고 작업 중/퇴근 시 포함)의 마지막 기록 → 창고 종류별 출발점(냉장 +2.0, 냉동 −18.5, 급냉 −33.5, 상온 +18.0)
-     · 둥근 칩 = 그 칸의 「최근 실제 기록값」만 (최대 5개). 기록이 없으면 칩 없음. 정해 둔 표준값 칩은 만들지 않는다.
-     · 원통 느낌: 숫자마다 기울기·크기·흐림을 가운데에서 떨어진 만큼만 바꾼다 (보이는 7칸만 계산 → 갤탭 SM-T583에서도 가볍게) */
-  const WHEEL_CSS = `
+     · 둥근 칩 = 그 칸의 「최근 실제 기록값」만 (최대 5개). 기록이 없으면 칩 없음.
+     · 저장 기록 src = 'slider' (예전 'wheel'·'key' 기록도 그대로 읽힘)
+     · 터치·마우스 = pointer events + touch-action:none (pointer events가 없는 옛 브라우저는 touch/mouse로 대신). 갤탭 SM-T583용으로 ?. ?? 문법 안 씀 */
+  const SLIDER_CSS = `
 #hck-wh{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111}
 #hck-wh .whbg{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,.5)}
-#hck-wh .whp{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:100%;overflow:auto;background:#fff;border-radius:22px 22px 0 0;padding:10px 18px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;animation:hckUp .18s ease-out;box-shadow:0 -8px 28px rgba(0,0,0,.22)}
+#hck-wh .whp{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:680px;max-height:100%;overflow:auto;background:#fff;border-radius:22px 22px 0 0;padding:10px 18px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;animation:hckUp .18s ease-out;box-shadow:0 -8px 28px rgba(0,0,0,.22)}
 @keyframes hckUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
 #hck-wh .whgrip{width:44px;height:5px;border-radius:3px;background:#D5DAE0;margin:0 auto 10px}
 #hck-wh .wht{display:flex;align-items:center;gap:12px}
@@ -345,54 +349,61 @@
 #hck-wh .wtt{flex:1;min-width:0}
 #hck-wh .wtt b{display:block;font-size:20px;font-weight:900;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hck-wh .wtt span{display:block;font-size:16px;font-weight:700;color:#4B5563}
-#hck-wh .whv{text-align:center;margin:8px 0 0}
-#hck-wh .whv .n{font-size:62px;font-weight:900;letter-spacing:-2px;line-height:1.08;color:#0F172A;font-variant-numeric:tabular-nums}
+#hck-wh .whv{text-align:center;margin:6px 0 0}
+#hck-wh .whv .n{font-size:66px;font-weight:900;letter-spacing:-2px;line-height:1.08;color:#0F172A;font-variant-numeric:tabular-nums}
 #hck-wh .whv .n small{font-size:30px;font-weight:800;margin-left:6px;letter-spacing:0}
 #hck-wh .out .whv .n{color:#B91C1C}
-#hck-wh .wrg{margin:4px 6px 12px}
-#hck-wh .wbar{position:relative;height:10px;border-radius:5px;background:#E5E7EB}
-#hck-wh .wok{position:absolute;top:0;bottom:0;background:#8CCB9E;border-radius:5px}
-#hck-wh .wmk{position:absolute;top:-6px;width:5px;height:22px;margin-left:-2.5px;border-radius:3px;background:#0F172A;box-shadow:0 0 0 2px #fff;transition:left .12s}
-#hck-wh .out .wmk{background:#C62828}
-#hck-wh .wrl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:15px;font-weight:700;color:#4B5563}
-#hck-wh .wlab{font-size:17px;font-weight:900;padding:4px 14px;border-radius:999px;white-space:nowrap}
-#hck-wh .in .wlab{background:#E3F5E8;color:#0B5A2A}
-#hck-wh .out .wlab{background:#C62828;color:#fff}
-#hck-wh .whw{position:relative;display:flex;justify-content:center;align-items:center;gap:4px;user-select:none;-webkit-user-select:none;overflow:hidden}
-#hck-wh .wband{position:absolute;left:4px;right:4px;background:#F1F5F9;border:1.5px solid #CBD5E1;border-radius:14px;pointer-events:none;box-sizing:border-box}
-#hck-wh .wfade{position:absolute;left:0;right:0;height:38%;pointer-events:none;z-index:2}
-#hck-wh .wfade.t{top:0;background:linear-gradient(#fff 5%,rgba(255,255,255,0))}
-#hck-wh .wfade.b{bottom:0;background:linear-gradient(rgba(255,255,255,0),#fff 95%)}
-#hck-wh .wc{position:relative;z-index:1;overflow-y:scroll;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;cursor:grab;-webkit-perspective:500px;perspective:500px}
-#hck-wh .wc::-webkit-scrollbar{display:none}
-#hck-wh .wc.drag{scroll-snap-type:none;cursor:grabbing}
-#hck-wh .wi{scroll-snap-align:center;text-align:center;font-size:36px;font-weight:800;color:#334155;font-variant-numeric:tabular-nums}
-#hck-wh .wi.on{color:#0F172A;font-weight:900}
-#hck-wh .wdot,#hck-wh .wu{position:relative;z-index:1;font-size:38px;font-weight:900;color:#0F172A}
-#hck-wh .wu{font-size:26px;margin-left:2px}
-#hck-wh .wchips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0 2px}
+#hck-wh .wrl{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:2px 0 12px;font-size:16px;font-weight:700;color:#374151}
+#hck-wh .wlab{font-size:18px;font-weight:900;padding:5px 16px;border-radius:999px;white-space:nowrap}
+#hck-wh .in .wlab{background:#E3F5E8;color:#0B5A2A;border:1.5px solid #8FD3A3}
+#hck-wh .out .wlab{background:#C62828;color:#fff;border:1.5px solid #C62828}
+#hck-wh .wrl .lg{white-space:nowrap}
+#hck-wh .wrl .lg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-1px;margin-right:4px}
+#hck-wh .srow{display:flex;align-items:flex-start;gap:8px}
+#hck-wh .sstep{flex:0 0 auto;width:62px;height:64px;border-radius:16px;border:2px solid #94A3B8;background:#F8FAFC;color:#0F172A;font-size:19px;font-weight:900;padding:0;white-space:nowrap;font-variant-numeric:tabular-nums;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:inherit}
+#hck-wh .sstep.on{background:#E2E8F0;border-color:#0F172A}
+#hck-wh .swrap{flex:1;min-width:0}
+#hck-wh .ssl{position:relative;height:64px;border-radius:18px;background:#FBD5D5;border:2px solid #94A3B8;box-sizing:border-box;overflow:hidden;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:none}
+#hck-wh .ssl:focus{border-color:#2D9CDB}
+#hck-wh .ssl.drag{cursor:grabbing}
+#hck-wh .srail{position:relative;height:100%;margin:0 27px}
+#hck-wh .sok{position:absolute;top:0;bottom:0;background:#8FD3A3}
+#hck-wh .sknob{position:absolute;top:50%;left:0;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#fff;border:4px solid #0F172A;box-sizing:border-box;box-shadow:0 3px 10px rgba(0,0,0,.4);pointer-events:none}
+#hck-wh .sknob:after{content:'';position:absolute;left:50%;top:9px;bottom:9px;width:4px;margin-left:-2px;border-radius:2px;background:#0F172A}
+#hck-wh .out .sknob{border-color:#C62828}
+#hck-wh .out .sknob:after{background:#C62828}
+#hck-wh .ssl.drag .sknob{transform:scale(1.1)}
+#hck-wh .sscale{position:relative;height:36px;margin:0 29px}
+#hck-wh .stk{position:absolute;top:2px;width:2px;height:6px;margin-left:-1px;background:#A3ADBA}
+#hck-wh .stk.m{height:9px;background:#64748B}
+#hck-wh .stk.b{height:13px;background:#1F2937}
+#hck-wh .stn{position:absolute;top:15px;-webkit-transform:translateX(-50%);transform:translateX(-50%);font-size:15px;font-weight:800;color:#334155;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.2}
+#hck-wh .stn.e{font-size:16px;font-weight:900;color:#0F172A}
+#hck-wh .wchips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0 2px}
 #hck-wh .wchips .cl{width:100%;text-align:center;font-size:14px;font-weight:700;color:#6B7280}
 #hck-wh .wchip{min-height:54px;padding:0 18px;border-radius:999px;border:1.5px solid #CBD5E1;background:#F8FAFC;font-size:19px;font-weight:800;color:#1F2937;white-space:nowrap;font-variant-numeric:tabular-nums}
 #hck-wh .whhint{text-align:center;font-size:15px;font-weight:700;color:#6B7280;margin:6px 0 0;word-break:keep-all}
-#hck-wh .whb2{margin-top:10px}
+#hck-wh .whb2{margin-top:12px}
 #hck-wh .whb2 .ok{display:block;width:100%;min-height:62px;border-radius:16px;border:0;background:#14432A;color:#fff;font-size:23px;font-weight:900;white-space:nowrap}
 #hck-wh .whb2 .sub2{display:flex;gap:8px;margin-top:8px}
 #hck-wh .whb2 .sub2 button{flex:1;min-height:54px;border-radius:14px;border:1.5px solid #CBD5E1;background:#fff;color:#374151;font-size:17px;font-weight:800;white-space:nowrap;padding:0 6px}
-@media (max-height:720px){#hck-wh .whv .n{font-size:46px}#hck-wh .whhint{display:none}#hck-wh .whv{margin-top:2px}#hck-wh .wrg{margin-bottom:8px}}
+@media (max-width:430px){#hck-wh .whp{padding-left:12px;padding-right:12px}#hck-wh .srow{gap:6px}#hck-wh .sstep{width:56px;font-size:17px}}
+@media (max-height:720px){#hck-wh .whv .n{font-size:50px}#hck-wh .whhint{display:none}#hck-wh .whv{margin-top:2px}#hck-wh .wrl{margin-bottom:8px}}
 `;
-  const WH_IT = () => (window.innerHeight < 720 ? 46 : 54);
-  function whKind(r) {
+  const SL_RANGE = { '냉장': [-5, 15], '냉동': [-40, 0], '급냉': [-40, 0], '상온': [0, 40] };
+  function slKind(r) {
     const t = r.t || '';
     let kd;
-    if (r.hi < 0 && r.lo >= -40) kd = { mx: 40, d: -33.5, nm: '급냉', c: '#0D1C42' };
-    else if (r.hi < 0) kd = { mx: 40, d: -18.5, nm: '냉동', c: '#22396F' };
-    else if (r.hi <= 10) kd = { mx: 15, d: 2, nm: '냉장', c: '#2D9CDB' };
-    else kd = { mx: 45, d: 18, nm: '상온', c: '#8A949E' };
+    if (r.hi < 0 && r.lo >= -40) kd = { d: -33.5, nm: '급냉', c: '#0D1C42' };
+    else if (r.hi < 0) kd = { d: -18.5, nm: '냉동', c: '#22396F' };
+    else if (r.hi <= 10) kd = { d: 2, nm: '냉장', c: '#2D9CDB' };
+    else kd = { d: 18, nm: '상온', c: '#8A949E' };
     if (/급냉/.test(t)) { kd.nm = '급냉'; kd.c = '#0D1C42'; } else if (/냉동/.test(t)) { kd.nm = '냉동'; kd.c = '#22396F'; } else if (/냉장/.test(t)) { kd.nm = '냉장'; kd.c = '#2D9CDB'; }
+    const rg = SL_RANGE[kd.nm] || [r.lo - 10, r.hi + 10]; kd.mn = rg[0]; kd.mx = rg[1];
     return kd;
   }
   /* 그 칸(같은 창고 작업 중/퇴근 시 포함)의 실제 기록값, 최근 것부터 (값이 같으면 한 번만) */
-  function whRecent(f, k, max) {
+  function slRecent(f, k, max) {
     const o = ldb(lsOf(f)), all = [];
     const ks = [k]; if (/^mid\|/.test(k)) ks.push(k.replace(/^mid\|/, 'end|')); if (/^end\|/.test(k)) ks.push(k.replace(/^end\|/, 'mid|'));
     Object.keys(o.recs).forEach(key => {
@@ -404,85 +415,125 @@
     for (let i = 0; i < all.length && out.length < (max || 5); i++) { const s = all[i].v.toFixed(1); if (seen[s]) continue; seen[s] = 1; out.push(all[i].v); }
     return out;
   }
-  function whLast(f, k) { const a = whRecent(f, k, 1); return a.length ? a[0] : null; }
-  let wh = null;
-  function wheelClose() { if (wh && wh.el && wh.el.parentNode) wh.el.parentNode.removeChild(wh.el); wh = null; }
-  function wheelOpen(f, k) {
-    wheelClose();
+  function slLast(f, k) { const a = slRecent(f, k, 1); return a.length ? a[0] : null; }
+  let sl = null;
+  function sliderClose() { const s = sl; sl = null; if (!s) return; if (s.off) s.off(); if (s.el && s.el.parentNode) s.el.parentNode.removeChild(s.el); }
+  function sliderOpen(f, k) {
+    sliderClose();
     const r = rowsOf(f).find(x => x.k === k); if (!r) return;
-    const kd = whKind(r), rec = getRec(f, D), cur0 = rec.tp[k];
-    const recent = whRecent(f, k, 5);
-    let start = cur0 && cur0.v != null && cur0.v !== '' && !isNaN(+cur0.v) ? +cur0.v : (recent.length ? recent[0] : null);
-    if (start == null) start = kd.d;
-    const IT = WH_IT();
+    const kd = slKind(r), rec = getRec(f, D), cur0 = rec.tp[k];
+    const recent = slRecent(f, k, 5);
+    const isNum = e => !!e && e.v != null && e.v !== '' && !isNaN(+e.v);
+    let start = isNum(cur0) ? +cur0.v : (recent.length ? recent[0] : kd.d);
+    start = Math.round(start * 10) / 10;
+    /* 범위: 창고 종류별 기본, 그 칸 값·최근 기록이 밖이면 5℃ 단위로 넓힘 */
+    let mn = kd.mn, mx = kd.mx;
+    [start].concat(recent).forEach(x => { if (x < mn) mn = Math.floor(x / 5) * 5; if (x > mx) mx = Math.ceil(x / 5) * 5; });
+    const clamp = x => Math.round(Math.max(mn, Math.min(mx, x)) * 10) / 10;
+    const pct = x => (x - mn) / (mx - mn) * 100;
+    const fmt = x => (x < 0 ? '−' : x > 0 ? '+' : '') + Math.abs(x).toFixed(1);
+    const fmtN = x => (x < 0 ? '−' : '') + Math.abs(x);
+    /* 초록(기준 구간) 위치: 막대 끝까지 이어지면 둥근 끝 안쪽까지 칠함 */
+    const okL = pct(Math.max(mn, r.lo)), okR = pct(Math.min(mx, r.hi));
+    const okStyle = okR <= okL ? 'display:none' : 'left:' + (okL <= 0 ? '-30px' : okL.toFixed(2) + '%') + ';right:' + (okR >= 100 ? '-30px' : (100 - okR).toFixed(2) + '%');
     const el = document.createElement('div'); el.id = 'hck-wh';
-    const ints = []; for (let i = 0; i <= kd.mx; i++) ints.push(String(i));
-    const col = (name, items, w) => '<div class="wc" data-w="' + name + '" style="width:' + w + 'px;height:' + (IT * 5) + 'px"><div class="wsp" style="height:' + (IT * 2) + 'px"></div>' + items.map((x, i) => '<div class="wi" data-i="' + i + '" style="height:' + IT + 'px;line-height:' + IT + 'px">' + x + '</div>').join('') + '<div class="wsp" style="height:' + (IT * 2) + 'px"></div></div>';
-    /* 기준 막대: 기준 범위(초록)와 고른 값 위치 */
-    const lo2 = r.lo < -100 ? r.hi - 10 : r.lo, hi2 = r.hi > 100 ? r.lo + 10 : r.hi, sp = Math.max(4, hi2 - lo2);
-    const amn = lo2 - sp * 0.6, amx = hi2 + sp * 0.6;
-    const pct = v => Math.max(0, Math.min(100, (v - amn) / (amx - amn) * 100));
-    const okL = r.lo < -100 ? 0 : pct(r.lo), okR = r.hi > 100 ? 100 : pct(r.hi);
-    const fmt = v => (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v).toFixed(1);
     el.innerHTML = '<div class="whbg" data-x="cancel"></div><div class="whp in" role="dialog" aria-label="온도 고르기"><div class="whgrip"></div>' +
       '<div class="wht"><div class="wico" style="background:' + kd.c + '">' + E(kd.nm) + '</div><div class="wtt"><b>' + E((f.id === 'daily' && r.sec ? r.sec.t + ' · ' : '') + r.t) + '</b><span>기준 ' + E(r.std || '') + '</span></div></div>' +
       '<div class="whv"><span class="n"></span></div>' +
-      '<div class="wrg"><div class="wbar"><div class="wok" style="left:' + okL.toFixed(1) + '%;right:' + (100 - okR).toFixed(1) + '%"></div><div class="wmk"></div></div><div class="wrl"><span>초록 = 기준 ' + E(r.std || '') + '</span><span class="wlab"></span></div></div>' +
-      '<div class="whw"><div class="wband" style="height:' + IT + 'px;top:' + (IT * 2) + 'px"></div><div class="wfade t"></div><div class="wfade b"></div>' +
-      col('s', ['−', '+'], 70) + col('i', ints, 92) + '<div class="wdot">.</div>' + col('d', ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], 70) + '<div class="wu">℃</div></div>' +
-      (recent.length ? '<div class="wchips"><div class="cl">최근 기록값 (누르면 그 값으로 이동)</div>' + recent.map(v => '<button class="wchip" data-x="chip" data-v="' + v + '">' + fmt(v) + '℃</button>').join('') + '</div>' : '') +
-      '<div class="whhint">숫자를 위아래로 밀거나, 위·아래 숫자를 툭 치면 한 칸씩 움직입니다</div>' +
+      '<div class="wrl"><span class="wlab"></span><span class="lg"><i style="background:#8FD3A3"></i>기준 ' + E(r.std || '') + '</span><span class="lg"><i style="background:#FBD5D5;border:1px solid #E5A3A3"></i>기준 밖</span></div>' +
+      '<div class="srow"><button class="sstep" data-s="-1" aria-label="0.1도 내리기">−0.1</button><div class="swrap">' +
+      '<div class="ssl" role="slider" tabindex="0" aria-label="온도 막대" aria-valuemin="' + mn + '" aria-valuemax="' + mx + '"><div class="srail"><div class="sok" style="' + okStyle + '"></div><div class="sknob"></div></div></div>' +
+      '<div class="sscale"></div></div><button class="sstep" data-s="1" aria-label="0.1도 올리기">+0.1</button></div>' +
+      (recent.length ? '<div class="wchips"><div class="cl">최근 기록값 (누르면 그 값으로 이동)</div>' + recent.map(x => '<button class="wchip" data-x="chip" data-v="' + x + '">' + fmt(x) + '℃</button>').join('') + '</div>' : '') +
+      '<div class="whhint">막대를 좌우로 끌거나 원하는 곳을 누르세요. 「−0.1」「+0.1」로 맞추고, 길게 누르면 계속 움직입니다</div>' +
       '<div class="whb2"><button class="ok" data-x="ok">확인</button><div class="sub2"><button data-x="cancel">취소</button><button data-x="kbd">⌨ 직접 입력</button></div></div></div>';
     sr.appendChild(el);
-    wh = { el: el, f: f, k: k, r: r, IT: IT, cols: {}, ready: false, vb: 0 };
-    const pnl = el.querySelector('.whp'), nEl = el.querySelector('.whv .n'), mk = el.querySelector('.wmk'), lab = el.querySelector('.wlab');
-    const idx = c => Math.max(0, Math.min(c.n - 1, Math.round(c.el.scrollTop / IT)));
-    const val = () => { const sg = idx(wh.cols.s) === 0 ? -1 : 1; return +(sg * (idx(wh.cols.i) + idx(wh.cols.d) / 10)).toFixed(1); };
-    const d3 = c => {
-      const pos = c.el.scrollTop / IT, a = Math.max(0, Math.floor(pos) - 3), b = Math.min(c.n - 1, Math.ceil(pos) + 3);
-      if (c.a3 != null) for (let i = c.a3; i <= c.b3; i++) if (i < a || i > b) { c.items[i].style.transform = ''; c.items[i].style.opacity = ''; }
-      for (let i = a; i <= b; i++) { const dd = i - pos, ad = Math.abs(dd), s = c.items[i].style; s.transform = 'rotateX(' + (-dd * 22).toFixed(1) + 'deg) scale(' + (1 - Math.min(0.32, ad * 0.11)).toFixed(3) + ')'; s.opacity = Math.max(0.18, 1 - ad * 0.3).toFixed(2); }
-      c.a3 = a; c.b3 = b;
+    const pnl = el.querySelector('.whp'), nEl = el.querySelector('.whv .n'), lab = el.querySelector('.wlab');
+    const ssl = el.querySelector('.ssl'), rail = el.querySelector('.ssl .srail'), knob = el.querySelector('.sknob'), scl = el.querySelector('.sscale');
+    const S = { el: el, v: start, vb: 0, ready: false, offs: [] };
+    sl = S;
+    const on = (t, ty, fn, op) => { t.addEventListener(ty, fn, op || false); S.offs.push(function () { t.removeEventListener(ty, fn, op || false); }); };
+    S.off = () => { S.offs.forEach(fn => { try { fn(); } catch (e) {} }); S.offs = []; if (S.stopHold) S.stopHold(); };
+    /* 눈금: 0.5℃ 작은 눈금(좁으면 1℃), 숫자는 1·5·10℃ 중 글자가 겹치지 않는 간격, 양끝은 범위 숫자 */
+    const ticks = () => {
+      const w = scl.getBoundingClientRect().width || 200, pc = w / (mx - mn);
+      const sm = pc * 0.5 >= 4 ? 0.5 : (pc >= 4 ? 1 : 5);
+      const st = [1, 5, 10, 20].filter(s => s * pc >= 42)[0] || 20;
+      let h = '';
+      for (let i = 0; mn + i * sm <= mx + 1e-6; i++) {
+        const x = Math.round((mn + i * sm) * 10) / 10;
+        const big = Math.abs(x / st - Math.round(x / st)) < 1e-6 || x === mn || x === mx, mid = Math.abs(x - Math.round(x)) < 1e-6;
+        h += '<div class="stk' + (big ? ' b' : mid ? ' m' : '') + '" style="left:' + pct(x).toFixed(2) + '%"></div>';
+      }
+      for (let x = Math.ceil(mn / st) * st; x <= mx + 1e-6; x += st) { if (x === mn || x === mx) continue; if ((x - mn) * pc < 34 || (mx - x) * pc < 34) continue; h += '<div class="stn" style="left:' + pct(x).toFixed(2) + '%">' + fmtN(x) + '</div>'; }
+      h += '<div class="stn e" style="left:0%">' + fmtN(mn) + '℃</div><div class="stn e" style="left:100%">' + fmtN(mx) + '℃</div>';
+      scl.innerHTML = h;
     };
     const paint = () => {
-      if (!wh) return; const v = val(), o = outOf(r, v);
-      let moved = false;
-      Object.keys(wh.cols).forEach(n => { const c = wh.cols[n]; d3(c); const i = idx(c); if (c.on !== i) { if (c.on != null && c.items[c.on]) c.items[c.on].classList.remove('on'); if (c.items[i]) c.items[i].classList.add('on'); if (c.on != null) moved = true; c.on = i; } });
-      if (moved && wh.ready && navigator.vibrate && Date.now() - wh.vb > 45) { wh.vb = Date.now(); try { navigator.vibrate(8); } catch (e) {} }
+      const v = S.v, o = outOf(r, v);
       pnl.className = 'whp ' + (o ? 'out' : 'in');
       nEl.innerHTML = fmt(v) + '<small>℃</small>';
-      mk.style.left = pct(v).toFixed(1) + '%';
+      knob.style.left = pct(v).toFixed(2) + '%';
       lab.textContent = o ? '기준 밖 ⚠' : '기준 안 ✓';
+      ssl.setAttribute('aria-valuenow', String(v)); ssl.setAttribute('aria-valuetext', fmt(v) + '℃ ' + (o ? '기준 밖' : '기준 안'));
     };
-    const goTo = (c, i, smooth) => { i = Math.max(0, Math.min(c.n - 1, i)); try { if (smooth && c.el.scrollTo) c.el.scrollTo({ top: i * IT, behavior: 'smooth' }); else c.el.scrollTop = i * IT; } catch (e) { c.el.scrollTop = i * IT; } };
-    const setV = (v, smooth) => { const ab = Math.min(kd.mx + 0.9, Math.abs(v)), iv = Math.floor(ab + 1e-6), dv = Math.round((ab - iv) * 10) % 10; goTo(wh.cols.s, v < 0 || (v === 0 && r.hi < 0) ? 0 : 1, smooth); goTo(wh.cols.i, iv, smooth); goTo(wh.cols.d, dv, smooth); };
-    [].forEach.call(el.querySelectorAll('.wc'), cEl => {
-      const c = { el: cEl, items: cEl.querySelectorAll('.wi'), n: cEl.querySelectorAll('.wi').length, on: null };
-      wh.cols[cEl.dataset.w] = c;
-      let raf = 0; cEl.addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; paint(); }); });
-      /* 마우스 끌기 (PC). 터치는 기본 스크롤 관성 + scroll-snap 멈춤 */
-      let dn = null, moved = false;
-      cEl.addEventListener('mousedown', ev => { if (ev.button !== 0) return; dn = { y: ev.clientY, t: cEl.scrollTop }; moved = false; cEl.classList.add('drag'); ev.preventDefault(); });
-      const mm = ev => { if (!dn) return; const dy = ev.clientY - dn.y; if (Math.abs(dy) > 4) moved = true; cEl.scrollTop = dn.t - dy; };
-      const mu = () => { if (!dn) return; dn = null; cEl.classList.remove('drag'); goTo(c, Math.round(cEl.scrollTop / IT), true); setTimeout(() => { moved = false; }, 0); };
-      window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu);
-      c.off = () => { window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); };
-      /* 툭 치면 그쪽으로 한 칸 */
-      cEl.addEventListener('click', ev => { if (moved) return; const it = ev.target.closest('.wi'); if (!it) return; const cu = idx(c), ti = +it.dataset.i; if (ti !== cu) goTo(c, cu + (ti > cu ? 1 : -1), true); });
+    const setV = (x, buzz) => {
+      x = clamp(x); if (x === S.v) return; S.v = x; paint();
+      if (buzz && S.ready && navigator.vibrate && Date.now() - S.vb > 40) { S.vb = Date.now(); try { navigator.vibrate(6); } catch (e) {} }
+    };
+    const fromX = cx => { const rc = rail.getBoundingClientRect(); return mn + (cx - rc.left) / (rc.width || 1) * (mx - mn); };
+    /* 막대 끌기·누르기 */
+    let drag = null;
+    const dn = cx => { drag = 1; ssl.classList.add('drag'); setV(fromX(cx), true); };
+    const mv = cx => { if (drag) setV(fromX(cx), true); };
+    const up = () => { drag = null; ssl.classList.remove('drag'); };
+    if (window.PointerEvent) {
+      on(ssl, 'pointerdown', ev => { if (ev.button > 0) return; ev.preventDefault(); try { ssl.setPointerCapture(ev.pointerId); } catch (e) {} try { ssl.focus(); } catch (e) {} dn(ev.clientX); });
+      on(ssl, 'pointermove', ev => { if (drag) { ev.preventDefault(); mv(ev.clientX); } });
+      on(ssl, 'pointerup', up); on(ssl, 'pointercancel', up); on(ssl, 'lostpointercapture', up);
+    } else {
+      on(ssl, 'touchstart', ev => { ev.preventDefault(); dn(ev.touches[0].clientX); }, { passive: false });
+      on(ssl, 'touchmove', ev => { ev.preventDefault(); mv(ev.touches[0].clientX); }, { passive: false });
+      on(ssl, 'touchend', up); on(ssl, 'touchcancel', up);
+      on(ssl, 'mousedown', ev => { if (ev.button !== 0) return; ev.preventDefault(); dn(ev.clientX); });
+      on(window, 'mousemove', ev => mv(ev.clientX)); on(window, 'mouseup', up);
+    }
+    on(ssl, 'keydown', ev => {
+      const d = { ArrowLeft: -0.1, ArrowDown: -0.1, ArrowRight: 0.1, ArrowUp: 0.1, PageDown: -1, PageUp: 1 }[ev.key];
+      if (d) { ev.preventDefault(); setV(S.v + d, true); }
     });
-    setV(start, false);
-    requestAnimationFrame(() => { setV(start, false); paint(); setTimeout(() => { if (wh) wh.ready = true; }, 250); });
-    paint();
-    const done = () => { Object.keys(wh.cols).forEach(n => wh.cols[n].off()); };
+    /* −0.1 / +0.1: 한 번 누르면 0.1, 길게 누르면 계속 (오래 누를수록 빨라짐) */
+    let hT = 0, hBtn = null;
+    S.stopHold = () => { clearTimeout(hT); hT = 0; if (hBtn) hBtn.classList.remove('on'); hBtn = null; };
+    const hold = (b, ev) => {
+      ev.preventDefault(); S.stopHold(); hBtn = b; b.classList.add('on');
+      const d = +b.dataset.s / 10; let n = 0;
+      const rep = () => { setV(S.v + d, true); n++; hT = setTimeout(rep, n > 15 ? 40 : 90); };
+      setV(S.v + d, true); hT = setTimeout(rep, 450);
+    };
+    [].forEach.call(el.querySelectorAll('.sstep'), b => {
+      if (window.PointerEvent) {
+        on(b, 'pointerdown', ev => { if (ev.button > 0) return; try { b.setPointerCapture(ev.pointerId); } catch (e) {} hold(b, ev); });
+        on(b, 'pointerup', S.stopHold); on(b, 'pointercancel', S.stopHold); on(b, 'lostpointercapture', S.stopHold);
+      } else {
+        on(b, 'touchstart', ev => hold(b, ev), { passive: false }); on(b, 'touchend', S.stopHold); on(b, 'touchcancel', S.stopHold);
+        on(b, 'mousedown', ev => hold(b, ev)); on(b, 'mouseup', S.stopHold); on(b, 'mouseleave', S.stopHold);
+      }
+      on(b, 'contextmenu', ev => ev.preventDefault());
+    });
+    on(window, 'resize', ticks);
+    ticks(); paint();
+    requestAnimationFrame(() => { if (sl === S) ticks(); });
+    setTimeout(() => { S.ready = true; }, 250);
     el.addEventListener('click', ev => {
       const b = ev.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x;
-      if (x === 'chip') { setV(+b.dataset.v, true); return; }
-      if (x === 'cancel') { done(); wheelClose(); return; }
-      if (x === 'kbd') { done(); wheelClose(); (pend[k] || (pend[k] = {})).kb = true; formView(); const inp = box.querySelector('input[data-in="temp"][data-k="' + k + '"]'); if (inp) inp.focus(); return; }
-      if (x === 'ok') { if (!needMe()) { done(); wheelClose(); return; } const v = val(); done(); wheelClose(); saveTemp(f, k, v, 'wheel'); }
+      if (x === 'chip') { setV(+b.dataset.v, false); return; }
+      if (x === 'cancel') { sliderClose(); return; }
+      if (x === 'kbd') { sliderClose(); (pend[k] || (pend[k] = {})).kb = true; formView(); const inp = box.querySelector('input[data-in="temp"][data-k="' + k + '"]'); if (inp) inp.focus(); return; }
+      if (x === 'ok') { if (!needMe()) { sliderClose(); return; } const v = S.v; sliderClose(); saveTemp(f, k, v, 'slider'); }
     });
   }
-  /* ══════════ 온도 휠 v006 끝 ══════════ */
+  /* ══════════ 온도 슬라이더 v007 끝 ══════════ */
 
   /* ══════════ v006 말로 입력 (미흡 사유·특이사항·개선조치·이탈사항 칸) ══════════
      · 🎤 누르고 말하면 칸 끝에 글자로 이어 붙임 (기존 글 안 지움). 다시 누르면 멈춤.
@@ -637,7 +688,7 @@
 #hck .vbar .vhint{flex-basis:100%;font-size:17px;font-weight:800;color:#7A3A00;word-break:keep-all}
 #hck .vbar .vhint:empty{display:none}
 #hck .vnew{border-color:#1E4E8C!important;background:#F2F7FF!important}
-${WHEEL_CSS}
+${SLIDER_CSS}
 #hck-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(30px);opacity:0;transition:.25s;background:#111;color:#fff;font-size:19px;font-weight:800;padding:14px 22px;border-radius:14px;z-index:2147483001;pointer-events:none;max-width:90vw;text-align:center;font-family:Pretendard,'Noto Sans KR',sans-serif}
 #hck-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (max-width:700px){
@@ -731,10 +782,10 @@ ${WHEEL_CSS}
       const e = rec.tp[r.k], p = pend[r.k] || {};
       const neg = p.neg != null ? p.neg : r.hi < 0;
       const has = e && e.v != null && e.v !== '';
-      /* v005: 기본은 휠(🎡 돌려서 고르기). 숫자판 입력은 「⌨ 직접 입력」을 눌렀을 때만 보임 */
-      let h = '<div class="r">' + q + '<div class="tin"><button class="whb" data-a="wheel" data-k="' + r.k + '">🎡 ' + (has ? '다시 고르기' : '돌려서 고르기') + '</button>' + (p.kb || p.raw ? '' : '<button class="kbb" data-a="kbd" data-k="' + r.k + '">⌨ 직접 입력</button>') + '</div>';
+      /* v007: 기본은 막대 슬라이더(↔ 막대로 고르기). 숫자판 입력은 「⌨ 직접 입력」을 눌렀을 때만 보임 */
+      let h = '<div class="r">' + q + '<div class="tin"><button class="whb" data-a="slide" data-k="' + r.k + '">↔ ' + (has ? '다시 고르기' : '막대로 고르기') + '</button>' + (p.kb || p.raw ? '' : '<button class="kbb" data-a="kbd" data-k="' + r.k + '">⌨ 직접 입력</button>') + '</div>';
       if (p.kb || p.raw) h += '<div class="tin tkb"><button class="sg' + (neg ? ' on' : '') + '" data-a="sign" data-k="' + r.k + '" title="영하(−) 켜고 끄기">−</button><input data-in="temp" data-k="' + r.k + '" inputmode="decimal" placeholder="' + (e ? '다시 입력' : '℃') + '" value="' + E(p.raw || '') + '"><button class="rec" data-a="rec" data-k="' + r.k + '">기록</button><button class="kbb" data-a="kbx" data-k="' + r.k + '">닫기</button></div>';
-      if (has) { const o = outOf(r, e.v); h += '<div class="tdone ' + (o ? 'out' : 'in') + '"><button class="v" data-a="wheel" data-k="' + r.k + '" title="눌러서 휠로 다시 고르기">' + (+e.v).toFixed(1) + '℃</button> · ' + E(e.hm || '') + ' 기록 · ' + E(e.by || '') + '<span class="lab ' + (o ? 'out' : 'in') + '">' + (o ? '기준 밖' : '기준 안') + '</span></div>'; }
+      if (has) { const o = outOf(r, e.v); h += '<div class="tdone ' + (o ? 'out' : 'in') + '"><button class="v" data-a="slide" data-k="' + r.k + '" title="눌러서 막대로 다시 고르기">' + (+e.v).toFixed(1) + '℃</button> · ' + E(e.hm || '') + ' 기록 · ' + E(e.by || '') + '<span class="lab ' + (o ? 'out' : 'in') + '">' + (o ? '기준 밖' : '기준 안') + '</span></div>'; }
       return h + '</div>';
     }
     if (r.ty === 'nums') {
@@ -961,7 +1012,7 @@ ${WHEEL_CSS}
       const neg = p.neg != null ? p.neg : r.hi < 0; const v = +((neg ? -1 : 1) * +raw).toFixed(1);
       saveTemp(f, k, v, 'key'); return;
     }
-    if (a === 'wheel') { if (!needMe()) return; wheelOpen(f, k); return; }
+    if (a === 'slide' || a === 'wheel') { if (!needMe()) return; sliderOpen(f, k); return; }
     if (a === 'kbd') { (pend[k] || (pend[k] = {})).kb = true; formView(); const inp = box.querySelector('input[data-in="temp"][data-k="' + k + '"]'); if (inp) inp.focus(); return; }
     if (a === 'kbx') { delete pend[k]; return formView(); }
     if (a === 'zero') { if (!needMe()) return; const r = rowsOf(f).find(x => x.k === k); r.cols.forEach((c, i) => { rec.it[k + '|' + i] = stamp({ v: 0 }); }); put(f, rec); return formView(); }
