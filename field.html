@@ -47,9 +47,12 @@ window.FIELD_APP = true;
       .catch(function () { return caches.match('./field_khform.js').then(function (r) { return r ? r.text() : ''; }); }).catch(function () { return ''; }),
     /* 2026-11-20 생산 주문 현황 v001: 상단 오른쪽 「📋 주문현황」 버튼 + 「주문현황 알려줘」 말로 열기 (field_orders.js, 실패해도 앱은 그대로 열림) */
     fetch('field_orders.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
-      .catch(function () { return caches.match('./field_orders.js').then(function (r) { return r ? r.text() : ''; }); }).catch(function () { return ''; })])
+      .catch(function () { return caches.match('./field_orders.js').then(function (r) { return r ? r.text() : ''; }); }).catch(function () { return ''; }),
+    /* 2026-11-30 일반위생관리 및 공정점검표 v001: 첫 화면 큰 버튼 → K-HACCP 일일일지(P0070) 양식, 모두 양호·창고 온도 기록 (field_hygiene.js, 실패해도 앱은 그대로 열림) */
+    fetch('field_hygiene.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .catch(function () { return caches.match('./field_hygiene.js').then(function (r) { return r ? r.text() : ''; }); }).catch(function () { return ''; })])
     .then(function (a) {
-      var t = a[0], patch = a[1] + "\n" + a[2] + "\n" + (a[4] || '') + "\n" + (a[5] || '') + "\n" + (a[6] || '');
+      var t = a[0], patch = a[1] + "\n" + a[2] + "\n" + (a[4] || '') + "\n" + (a[5] || '') + "\n" + (a[6] || '') + "\n" + (a[7] || '');
       var s = t.indexOf('<script type="text/plain" id="app-code">'); var e = s < 0 ? -1 : t.indexOf('</' + 'script>', s);
       if (s < 0 || e < 0) throw 0;
       t = t.slice(0, e) + '\n' + patch + '\n' + t.slice(e);
