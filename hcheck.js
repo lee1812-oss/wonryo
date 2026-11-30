@@ -1,4 +1,4 @@
-/* ══ HACCP 현장점검 v007 (2026-11-30 20:25 온도 입력을 휠 대신 위 가로 막대 슬라이더로: 두꺼운 막대(64px)·큰 손잡이를 좌우로 끌기/누르기 0.1℃ 단위, 기준 구간 초록·밖 연한 빨강, 양옆 −0.1/+0.1(길게 누르면 계속), 저장 src:'slider') · v006 (2026-11-30 20:15 인쇄본을 K-HACCP 출력 양식 그대로(결재칸·표 칸·체크박스) · 온도 휠 디자인(원통·기준 막대·최근 기록값 칩) · 미흡 사유·특이사항 「🎤 말로 입력」)
+/* ══ HACCP 현장점검 v007 (2026-11-30 20:30 온도 입력을 휠 대신 위 가로 막대 슬라이더로: 두꺼운 막대(64px)·큰 손잡이를 좌우로 끌기/누르기 0.1℃ 단위, 기준 구간 초록·밖 연한 빨강, 양옆 −0.1/+0.1(길게 누르면 계속), 저장 src:'slider') · v006 (2026-11-30 20:15 인쇄본을 K-HACCP 출력 양식 그대로(결재칸·표 칸·체크박스) · 온도 휠 디자인(원통·기준 막대·최근 기록값 칩) · 미흡 사유·특이사항 「🎤 말로 입력」)
 /* ══ HACCP 현장점검 v005 (2026-11-30 19:55 온도 칸 휠 입력: 「🎡 돌려서 고르기」 → 아래서 판이 올라와 부호·정수·소수 3개 휠(관성 스크롤·툭 치기·마우스 끌기)로 고르고 「확인」을 눌러야만 저장(src:'wheel'). 「⌨ 직접 입력」은 보조) · v004 (2026-11-30 19:37 일지 맨 아래 「🖨 저장·출력」 → 사무실 프린터(HP ePrint)로 A4 1장 · 인쇄 서버 Apps Script 「HACCP 일지 인쇄」(drawbread01), 잠금 열쇠로 확인) · v003 (2026-11-30 17:51 일지별 QR로 바로 열기 check.html?f=daily 등) · v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
    「아이패드·태블릿·휴대폰으로 돌아다니며 현장에서 직접 체크 → 값으로 저장 → 퇴근 때 조조가 K-HACCP에 일괄 반영」
    - 주소: check.html (통합재고관리 index.html을 불러와 잠금 해제 뒤 이 화면만 덮어 보여 줌. 로그인·공유 저장소는 통합재고관리와 같음)
@@ -10,7 +10,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v007', BUILT = '2026-11-30 20:25';
+  const VER = 'v007', BUILT = '2026-11-30 20:30';
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
   const PRINT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec', LS_PR = 'wonryo_hck_print';
   const LS_H = 'wonryo_hyg_v1', LS_C = 'wonryo_hck_v1', LS_ME = 'wonryo_hck_me', LS_PULL = 'wonryo_hck_pull';
@@ -366,14 +366,14 @@
 #hck-wh .ssl{position:relative;height:64px;border-radius:18px;background:#FBD5D5;border:2px solid #94A3B8;box-sizing:border-box;overflow:hidden;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:none}
 #hck-wh .ssl:focus{border-color:#2D9CDB}
 #hck-wh .ssl.drag{cursor:grabbing}
-#hck-wh .srail{position:relative;height:100%;margin:0 27px}
+#hck-wh .srail{position:relative;height:100%;margin:0 25px}
 #hck-wh .sok{position:absolute;top:0;bottom:0;background:#8FD3A3}
-#hck-wh .sknob{position:absolute;top:50%;left:0;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#fff;border:4px solid #0F172A;box-sizing:border-box;box-shadow:0 3px 10px rgba(0,0,0,.4);pointer-events:none}
-#hck-wh .sknob:after{content:'';position:absolute;left:50%;top:9px;bottom:9px;width:4px;margin-left:-2px;border-radius:2px;background:#0F172A}
+#hck-wh .sknob{position:absolute;top:50%;left:0;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#fff;border:4px solid #0F172A;box-sizing:border-box;box-shadow:0 3px 10px rgba(0,0,0,.4);pointer-events:none}
+#hck-wh .sknob:after{content:'';position:absolute;left:50%;top:8px;bottom:8px;width:4px;margin-left:-2px;border-radius:2px;background:#0F172A}
 #hck-wh .out .sknob{border-color:#C62828}
 #hck-wh .out .sknob:after{background:#C62828}
 #hck-wh .ssl.drag .sknob{transform:scale(1.1)}
-#hck-wh .sscale{position:relative;height:36px;margin:0 29px}
+#hck-wh .sscale{position:relative;height:36px;margin:0 27px}
 #hck-wh .stk{position:absolute;top:2px;width:2px;height:6px;margin-left:-1px;background:#A3ADBA}
 #hck-wh .stk.m{height:9px;background:#64748B}
 #hck-wh .stk.b{height:13px;background:#1F2937}
@@ -387,7 +387,7 @@
 #hck-wh .whb2 .ok{display:block;width:100%;min-height:62px;border-radius:16px;border:0;background:#14432A;color:#fff;font-size:23px;font-weight:900;white-space:nowrap}
 #hck-wh .whb2 .sub2{display:flex;gap:8px;margin-top:8px}
 #hck-wh .whb2 .sub2 button{flex:1;min-height:54px;border-radius:14px;border:1.5px solid #CBD5E1;background:#fff;color:#374151;font-size:17px;font-weight:800;white-space:nowrap;padding:0 6px}
-@media (max-width:430px){#hck-wh .whp{padding-left:12px;padding-right:12px}#hck-wh .srow{gap:6px}#hck-wh .sstep{width:56px;font-size:17px}}
+@media (max-width:430px){#hck-wh .whp{padding-left:10px;padding-right:10px}#hck-wh .srow{gap:5px}#hck-wh .sstep{width:54px;font-size:17px}#hck-wh .stn{font-size:14px}#hck-wh .stn.e{font-size:15px}}
 @media (max-height:720px){#hck-wh .whv .n{font-size:50px}#hck-wh .whhint{display:none}#hck-wh .whv{margin-top:2px}#hck-wh .wrl{margin-bottom:8px}}
 `;
   const SL_RANGE = { '냉장': [-5, 15], '냉동': [-40, 0], '급냉': [-40, 0], '상온': [0, 40] };
@@ -435,7 +435,7 @@
     const fmtN = x => (x < 0 ? '−' : '') + Math.abs(x);
     /* 초록(기준 구간) 위치: 막대 끝까지 이어지면 둥근 끝 안쪽까지 칠함 */
     const okL = pct(Math.max(mn, r.lo)), okR = pct(Math.min(mx, r.hi));
-    const okStyle = okR <= okL ? 'display:none' : 'left:' + (okL <= 0 ? '-30px' : okL.toFixed(2) + '%') + ';right:' + (okR >= 100 ? '-30px' : (100 - okR).toFixed(2) + '%');
+    const okStyle = okR <= okL ? 'display:none' : 'left:' + (okL <= 0 ? '-28px' : okL.toFixed(2) + '%') + ';right:' + (okR >= 100 ? '-28px' : (100 - okR).toFixed(2) + '%');
     const el = document.createElement('div'); el.id = 'hck-wh';
     el.innerHTML = '<div class="whbg" data-x="cancel"></div><div class="whp in" role="dialog" aria-label="온도 고르기"><div class="whgrip"></div>' +
       '<div class="wht"><div class="wico" style="background:' + kd.c + '">' + E(kd.nm) + '</div><div class="wtt"><b>' + E((f.id === 'daily' && r.sec ? r.sec.t + ' · ' : '') + r.t) + '</b><span>기준 ' + E(r.std || '') + '</span></div></div>' +
@@ -458,14 +458,14 @@
     const ticks = () => {
       const w = scl.getBoundingClientRect().width || 200, pc = w / (mx - mn);
       const sm = pc * 0.5 >= 4 ? 0.5 : (pc >= 4 ? 1 : 5);
-      const st = [1, 5, 10, 20].filter(s => s * pc >= 42)[0] || 20;
+      const st = [1, 5, 10, 20].filter(s => s * pc >= 38)[0] || 20;
       let h = '';
       for (let i = 0; mn + i * sm <= mx + 1e-6; i++) {
         const x = Math.round((mn + i * sm) * 10) / 10;
         const big = Math.abs(x / st - Math.round(x / st)) < 1e-6 || x === mn || x === mx, mid = Math.abs(x - Math.round(x)) < 1e-6;
         h += '<div class="stk' + (big ? ' b' : mid ? ' m' : '') + '" style="left:' + pct(x).toFixed(2) + '%"></div>';
       }
-      for (let x = Math.ceil(mn / st) * st; x <= mx + 1e-6; x += st) { if (x === mn || x === mx) continue; if ((x - mn) * pc < 34 || (mx - x) * pc < 34) continue; h += '<div class="stn" style="left:' + pct(x).toFixed(2) + '%">' + fmtN(x) + '</div>'; }
+      for (let x = Math.ceil(mn / st) * st; x <= mx + 1e-6; x += st) { if (x === mn || x === mx) continue; if ((x - mn) * pc < 30 || (mx - x) * pc < 30) continue; h += '<div class="stn" style="left:' + pct(x).toFixed(2) + '%">' + fmtN(x) + '</div>'; }
       h += '<div class="stn e" style="left:0%">' + fmtN(mn) + '℃</div><div class="stn e" style="left:100%">' + fmtN(mx) + '℃</div>';
       scl.innerHTML = h;
     };
