@@ -11,7 +11,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v010', BUILT = '2026-11-30 21:12';
+  const VER = 'v011', BUILT = '2026-11-30 21:33';
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
   const PRINT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec', LS_PR = 'wonryo_hck_print';
   const LS_H = 'wonryo_hyg_v1', LS_C = 'wonryo_hck_v1', LS_ME = 'wonryo_hck_me', LS_PULL = 'wonryo_hck_pull';
@@ -759,6 +759,8 @@ ${SLIDER_CSS}
  #hck .sech{padding:10px}
 }
 @media (max-width:1100px){#hck .ver .vx,#hck .ver .vy{display:none}}
+.apkb{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;width:100%;min-height:56px;margin:12px 0 4px;padding:8px 14px;border:2px solid #14432A;border-radius:12px;background:#fff;color:#14432A;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit}
+.apkb span{font-size:15px;font-weight:700;color:#3C4A42}
 @supports (height:100dvh){#hck,#hck-wh{height:100dvh}}`;
   let sr = null;
 
@@ -809,6 +811,8 @@ ${SLIDER_CSS}
       (D !== today ? '<button data-a="today">오늘로</button>' : '') + '<button data-a="day" data-n="1">다음날 ▶</button>' +
       '<select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>';
     h += '<div class="nums"><div class="num"><b>' + due.length + '</b><span>오늘 할 일지</span></div><div class="num ok"><b>' + doneN + '</b><span>완료</span></div><div class="num ' + (badN ? 'bad' : '') + '"><b>' + badN + '</b><span>미흡·기준 밖</span></div></div>';
+    /* v011 브라우저로 열었을 때만 안드로이드 앱 내려받기 안내 (앱으로 열면 숨김) */
+    if (window.HAPK && !window.HAPK.isApp()) h += '<button class="apkb" data-a="apk">📲 앱 다운로드(안드로이드) <span>휴대폰·태블릿에 앱으로 설치</span></button>';
     h += '<h2>오늘 할 일지 (' + WD[x.getDay()] + '요일)</h2><div class="cards">' + due.map(f => cardHtml(f, 'due')).join('') + '</div>';
     h += '<h2>이번 달 1회</h2><div class="cards">' + mon.map(f => { const md0 = monthDone(f, D); return md0 && md0 !== D ? cardHtml(f).replace('<span class="bd todo">미작성</span>', '<span class="bd ok">✔ ' + md(md0) + ' 완료</span>') : cardHtml(f, md0 ? '' : 'due'); }).join('') + '</div>';
     h += '<h2>필요할 때 쓰는 일지</h2><div class="cards">' + anyF.map(f => cardHtml(f)).join('') + '</div>';
@@ -1044,6 +1048,7 @@ ${SLIDER_CSS}
     const a = b.dataset.a;
     if (b.tagName === 'SELECT') return;
     if (a === 'fs') { fsToggle(); return; }
+    if (a === 'apk') { if (window.HAPK) window.HAPK.open(); return; }
     if (a === 'home') { home(); box.scrollTop = 0; return; }
     if (a === 'day') { const x = dObj(D); x.setDate(x.getDate() + (+b.dataset.n)); D = ymd(x); home(); return; }
     if (a === 'today') { D = ymd(new Date()); home(); return; }

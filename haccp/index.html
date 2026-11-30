@@ -39,10 +39,62 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 </style>
 </head>
 <body>
-<div id="app-top"><b>🧾 HACCP 현장점검</b><span id="app-ver">v010 · <i class="vy">2026-</i>11-30 21:12</span></div>
+<div id="app-top"><b>🧾 HACCP 현장점검</b><span id="app-ver">v011 · <i class="vy">2026-</i>11-30 21:33</span></div>
 <div id="app-ld"><div><b>🧾 HACCP 현장점검</b>불러오는 중입니다…</div></div>
+<style>
+/* v011 안드로이드 앱(APK) 내려받기 안내: 브라우저로 열었을 때만 보임 */
+.hl-apk{display:block;width:100%;min-height:56px;margin-top:14px;border:2px solid #14432A;border-radius:12px;background:#fff;color:#14432A;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit}
+#apk-modal{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px}
+#apk-modal .am-card{background:#fff;color:#111;border-radius:16px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:20px 18px;box-shadow:0 8px 30px rgba(0,0,0,.3);word-break:keep-all;overflow-wrap:break-word}
+#apk-modal h2{margin:0 0 12px;font-size:21px;font-weight:900;color:#14432A;line-height:1.35}
+#apk-modal .am-dl{display:flex;align-items:center;justify-content:center;min-height:58px;border-radius:12px;background:#14432A;color:#fff;font-size:19px;font-weight:900;text-decoration:none}
+#apk-modal .am-url{margin:8px 0 14px;font-size:15px;font-weight:700;color:#333;word-break:break-all;background:#F1F3F5;border-radius:8px;padding:8px 10px}
+#apk-modal ol{margin:0 0 12px;padding-left:24px;font-size:17px;line-height:1.6;font-weight:700;color:#111}
+#apk-modal ol li{margin-bottom:6px}
+#apk-modal .am-note{font-size:15px;line-height:1.55;color:#333;font-weight:600;margin-bottom:14px}
+#apk-modal .am-row{display:flex;gap:10px}
+#apk-modal .am-row button{flex:1;min-height:56px;border-radius:12px;font-size:18px;font-weight:900;font-family:inherit;cursor:pointer;border:2px solid #14432A;background:#fff;color:#14432A}
+</style>
 <script>
-/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v010 · 2026-11-30 21:12 ══
+/* v011 · 2026-11-30 21:33 HACCP 현장점검 안드로이드 앱(APK) 안내 (이혜영 님 요청 「휴대폰 앱으로 다운로드 가능하도록」)
+   - 앱(kr.co.drawbread.haccp)으로 열면 시작 주소에 ?app=1 → 이 창에서는 버튼 숨김. 홈 화면 앱(standalone)·android-app:// 로 열려도 숨김. */
+(function () {
+  var APK_URL = 'https://lee1812-oss.github.io/wonryo/haccp/drawbread-haccp.apk';
+  var TWAK = 'wonryo_hck_twa';
+  function isApp() {
+    try { if (/[?&]app=1(&|$)/.test(location.search)) sessionStorage.setItem(TWAK, '1'); if (sessionStorage.getItem(TWAK) === '1') return true; } catch (e) {}
+    if ((document.referrer || '').indexOf('android-app://') === 0) return true;
+    try { if (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches) return true; } catch (e) {}
+    if (navigator.standalone) return true;
+    return false;
+  }
+  isApp();
+  function close() { var m = document.getElementById('apk-modal'); if (m) m.remove(); }
+  function open() {
+    close();
+    var m = document.createElement('div'); m.id = 'apk-modal';
+    m.innerHTML = '<div class="am-card" role="dialog" aria-label="앱 다운로드 안내">' +
+      '<h2>📲 HACCP 현장점검 앱 내려받기<br>(안드로이드 휴대폰·태블릿)</h2>' +
+      '<a class="am-dl" href="' + APK_URL + '" download="drawbread-haccp.apk">⬇ 앱 파일 내려받기</a>' +
+      '<div class="am-url">' + APK_URL + '</div>' +
+      '<ol><li>위 초록 버튼을 눌러 앱 파일(drawbread-haccp.apk)을 내려받습니다.</li>' +
+      '<li>내려받은 파일을 누르고, 「출처를 알 수 없는 앱」 창이 뜨면 「설정」에서 「이 출처 허용」을 켭니다.</li>' +
+      '<li>「설치」를 누르고, 설치된 「HACCP 점검」 앱을 열어 통합재고관리 아이디로 로그인합니다.</li></ol>' +
+      '<div class="am-note">※ 안드로이드(갤럭시 휴대폰·갤럭시 탭) 전용입니다. 아이폰은 사파리에서 공유 버튼 → 「홈 화면에 추가」로 씁니다.<br>※ 아이디·비밀번호는 이사님께 받으세요.</div>' +
+      '<div class="am-row"><button type="button" class="am-copy">주소 복사</button><button type="button" class="am-x">닫기</button></div></div>';
+    m.addEventListener('click', function (ev) {
+      if (ev.target === m || ev.target.closest('.am-x')) { close(); return; }
+      var c = ev.target.closest('.am-copy');
+      if (c) { var done = function () { c.textContent = '복사했습니다'; }; try { navigator.clipboard.writeText(APK_URL).then(done, function () { prompt('주소를 길게 눌러 복사하세요', APK_URL); }); } catch (e) { prompt('주소를 길게 눌러 복사하세요', APK_URL); } }
+    });
+    document.body.appendChild(m);
+  }
+  window.HAPK = { url: APK_URL, isApp: isApp, open: open, close: close };
+})();
+</script>
+<script>
+/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v011 · 2026-11-30 21:33 ══
+   - v011 (2026-11-30 21:33): 안드로이드 앱(APK) 내려받기 안내 버튼(브라우저로 열었을 때만, 위 HAPK 블록). APK 패키지 kr.co.drawbread.haccp
    - 2026-11-30 이혜영 님 요청: 「생산실 앱과 일부 연동돼 있어서 열 때 생산일지가 잠깐 보였다가 넘어간다 → 완전히 분리해서 별도 앱으로」
    - 예전(check.html v001~v009): 통합재고관리 index.html(약 2MB) 전체를 불러와 잠금을 푼 뒤 hcheck.js 화면을 덮어 씌움 → 뒤 화면이 잠깐 보였음.
    - 지금: 통합재고관리를 전혀 불러오지 않음. 로그인(아이디·비밀번호 → 공유 저장소 열쇠)과 공유 저장소 보내기·받기에
@@ -53,7 +105,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 window.HCHECK_APP = true;
 (function () {
   'use strict';
-  var APP_VER = 'v010', APP_BUILT = '2026-11-30 21:12';
+  var APP_VER = 'v011', APP_BUILT = '2026-11-30 21:33';
   var ITER = 210000, SHARE_SALT = 'wonryo-share-v1', ACCT_ITER = 600000, LOGIN_ID = '빵을그리다';
   var TE = new TextEncoder(), TD = new TextDecoder();
   /* 기기 저장 키 — 통합재고관리와 같이 쓰는 것(읽기 위주)과 이 앱 것 */
@@ -236,7 +288,9 @@ window.HCHECK_APP = true;
       '<label><input type="checkbox" class="hl-rem"' + (pref.noPw ? '' : ' checked') + '>비밀번호 저장</label></div>' +
       '<div class="hl-err"' + (msg ? ' style="display:block"' : '') + '>' + esc(msg || '') + '</div>' +
       '<button class="hl-go">로그인</button>' +
-      '<div class="hl-note">이 기기에서 처음 한 번만 로그인하면 다음부터는 바로 열립니다(「비밀번호 저장」 켜 둠). 비밀번호를 여러 번 틀려도 점검 기록은 지워지지 않습니다.</div></div>';
+      '<div class="hl-note">이 기기에서 처음 한 번만 로그인하면 다음부터는 바로 열립니다(「비밀번호 저장」 켜 둠). 비밀번호를 여러 번 틀려도 점검 기록은 지워지지 않습니다.</div>' +
+      (window.HAPK && !window.HAPK.isApp() ? '<button type="button" class="hl-apk">📲 앱 다운로드(안드로이드)</button>' : '') + '</div>';
+    var apkB = box.querySelector('.hl-apk'); if (apkB) apkB.onclick = function () { window.HAPK.open(); };
     var idI = box.querySelector('.hl-id'), pw = box.querySelector('.hl-pw'), go = box.querySelector('.hl-go'), er = box.querySelector('.hl-err');
     var sid = box.querySelector('.hl-sid'), remC = box.querySelector('.hl-rem'), busyL = false;
     setTimeout(function () { try { (idI.value ? pw : idI).focus(); } catch (e) {} }, 60);
