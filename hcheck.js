@@ -1,4 +1,4 @@
-/* ══ HACCP 현장점검 v004 (2026-11-30 19:35 일지 맨 아래 「🖨 저장·출력」 → 사무실 프린터(HP ePrint)로 A4 1장 · 인쇄 서버 Apps Script 「HACCP 일지 인쇄」(drawbread01), 잠금 열쇠로 확인) · v003 (2026-11-30 17:51 일지별 QR로 바로 열기 check.html?f=daily 등) · v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
+/* ══ HACCP 현장점검 v004 (2026-11-30 19:37 일지 맨 아래 「🖨 저장·출력」 → 사무실 프린터(HP ePrint)로 A4 1장 · 인쇄 서버 Apps Script 「HACCP 일지 인쇄」(drawbread01), 잠금 열쇠로 확인) · v003 (2026-11-30 17:51 일지별 QR로 바로 열기 check.html?f=daily 등) · v002 (2026-11-30 17:45 갤탭 SM-T583용 「전체 화면」 버튼 추가) · v001 (2026-11-30 Aside 사무실 PC, 이혜영 님 요청)
    「아이패드·태블릿·휴대폰으로 돌아다니며 현장에서 직접 체크 → 값으로 저장 → 퇴근 때 조조가 K-HACCP에 일괄 반영」
    - 주소: check.html (통합재고관리 index.html을 불러와 잠금 해제 뒤 이 화면만 덮어 보여 줌. 로그인·공유 저장소는 통합재고관리와 같음)
    - 일일일지(일반위생관리 및 공정점검표)는 생산실 키오스크 field_hygiene.js와 같은 기록(code 'hyg~날짜')을 같이 쓴다.
@@ -9,7 +9,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v004', BUILT = '2026-11-30 19:35';
+  const VER = 'v004', BUILT = '2026-11-30 19:37';
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
   const PRINT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec', LS_PR = 'wonryo_hck_print';
   const LS_H = 'wonryo_hyg_v1', LS_C = 'wonryo_hck_v1', LS_ME = 'wonryo_hck_me', LS_PULL = 'wonryo_hck_pull';
@@ -422,10 +422,10 @@
 #hck .notes textarea{width:100%;min-height:64px;border-radius:12px;border:2px solid #9AA4AE;padding:10px;font-size:19px;font-weight:600;resize:vertical}
 #hck .fin{position:sticky;bottom:0;background:linear-gradient(rgba(241,243,245,0),#F1F3F5 30%);padding:18px 0 max(12px,env(safe-area-inset-bottom));display:flex;gap:10px}
 #hck .fin .big{flex:1}
-#hck .fin{flex-wrap:wrap}
-#hck .fin .big.pr{flex:1 1 100%;min-height:62px;background:#1E4E8C;color:#fff;font-size:22px}
-#hck .fin .big.pr[disabled]{opacity:.6}
-#hck .prst{flex:1 1 100%;text-align:center;font-size:16px;font-weight:700;color:#1E4E8C;margin-top:-4px}
+#hck .prbox{margin:18px 0 6px}
+#hck .prbox .big.pr{display:block;width:100%;min-height:62px;background:#1E4E8C;color:#fff;font-size:21px}
+#hck .prbox .big.pr[disabled]{opacity:.6}
+#hck .prst{text-align:center;font-size:16px;font-weight:700;color:#1E4E8C;margin-top:8px;word-break:keep-all}
 #hck .warnbox{background:#FFF1DC;border:2px solid #D97706;color:#7A3A00;border-radius:12px;padding:10px 14px;font-size:18px;font-weight:700;margin:10px 0}
 #hck .topinfo{font-size:17px;font-weight:700;color:#14432A;margin-top:6px}
 #hck-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(30px);opacity:0;transition:.25s;background:#111;color:#fff;font-size:19px;font-weight:800;padding:14px 22px;border-radius:14px;z-index:2147483001;pointer-events:none;max-width:90vw;text-align:center;font-family:Pretendard,'Noto Sans KR',sans-serif}
@@ -646,8 +646,8 @@
       h += '<div class="notes">' + f.notes.map(n => '<label>' + E(n[1]) + '</label><textarea data-in="memo" data-k="' + n[0] + '" placeholder="비워 두면 완료 때 「' + E(n[2]) + '」">' + E((rec[n[0]] || {}).v || '') + '</textarea>').join('') + '</div>';
     }
     const lp = lastPrint(f, D);
-    h += '<div class="fin">' + (c.done ? '<button class="big sub" data-a="undone">완료 취소</button>' : '') + '<button class="big" data-a="finish">' + (c.done ? '다시 완료 저장' : '작성 완료') + '</button>' +
-      '<button class="big pr" data-a="print">🖨 저장·출력</button>' + (lp ? '<div class="prst">마지막 출력 ' + E(lp) + ' · 고쳤으면 다시 누르면 고친 내용으로 1장 더 나옵니다</div>' : '') + '</div>';
+    h += '<div class="prbox"><button class="big pr" data-a="print">🖨 저장·출력 (사무실 프린터로 1장)</button>' + (lp ? '<div class="prst">마지막 출력 ' + E(lp) + ' · 고친 뒤 다시 누르면 고친 내용으로 1장 더 나옵니다</div>' : '') + '</div>';
+    h += '<div class="fin">' + (c.done ? '<button class="big sub" data-a="undone">완료 취소</button>' : '') + '<button class="big" data-a="finish">' + (c.done ? '다시 완료 저장' : '작성 완료') + '</button></div>';
     h += '</div>';
     const st = box.scrollTop; box.innerHTML = h; box.scrollTop = st; paintSync();
   }
