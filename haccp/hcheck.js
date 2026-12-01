@@ -972,7 +972,7 @@ ${SLIDER_CSS}
       const nv = k => { const v = memo(k); const n = (f.notes || []).find(x => x[0] === k); return v || (n ? n[2] : ''); };
       const q = k => { const e = rec.it[k]; return '<td class="b5 qq">' + X(R[k].t) + (e && e.v === 'n' && e.note ? '<div class="red">└ ' + X(e.note) + '</div>' : '') + '</td>' + okCells(e); };
       const spW = [memo('sp')].concat(bad).filter(Boolean).join('\n');
-      const t0 = '<table class="kt"><colgroup><col style="width:21mm"><col style="width:17mm"><col><col style="width:21mm"><col style="width:21mm"></colgroup>' +
+      const t0 = '<table class="kt wkt"><colgroup><col style="width:21mm"><col style="width:17mm"><col><col style="width:21mm"><col style="width:21mm"></colgroup>' +
         '<tr class="rT"><td class="b13 ttl2" colspan="5">일반위생관리 및 공정점검표<div class="sub">(주간)</div></td></tr>' +
         '<tr class="rI"><td class="b14 c inf" colspan="2">점검 일자</td><td class="b15 c infv" colspan="3">' + X(d) + '</td></tr>' +
         '<tr class="rH"><td class="b8 c" colspan="2" rowspan="2">구 분</td><td class="b7 c" rowspan="2">점 검 내 용</td><td class="b9 c" colspan="2">기 록</td></tr>' +
@@ -984,7 +984,7 @@ ${SLIDER_CSS}
       const n = (k, j) => val(k + '|' + j);
       const tot = (ks) => { const vs = ks.map(([k, j]) => n(k, j)); return vs.every(v => v !== '') ? String(vs.reduce((a, v) => a + (+v || 0), 0)) : ''; };
       const cell = (v, cls, cs) => '<td class="' + cls + ' c"' + (cs > 1 ? ' colspan="' + cs + '"' : '') + '>' + X(v) + '</td>';
-      let t1 = '<table class="kt wk"><colgroup><col style="width:36mm">' + '<col style="width:16mm">'.repeat(8) + '<col style="width:13mm"><col></colgroup>' +
+      let t1 = '<table class="kt wk wkt"><colgroup><col style="width:44mm">' + '<col style="width:15mm">'.repeat(8) + '<col style="width:13mm"><col></colgroup>' +
         '<tr class="rT"><td class="b13 ttl2" colspan="11">방충 · 방서 점검표<div class="sub">(매주 금요일)</div></td></tr>' +
         '<tr class="rI"><td class="b14 c inf" colspan="2">점검 일자</td><td class="b15 c infv" colspan="9">' + X(d) + '</td></tr>' +
         '<tr class="rS"><td class="b8 b9 sec" colspan="11">■ 포충등 - 비래해충</td></tr>' +
@@ -1078,7 +1078,7 @@ ${SLIDER_CSS}
       '.tvn{font-size:12pt;font-weight:bold}.tm{font-size:7.5pt;line-height:1.1}.tv{padding:0.5pt 1pt}' +
       '.hh{font-size:8.5pt;color:#222;line-height:1.15}' +
       '.ft{margin-top:6pt;font-size:7.5pt;color:#333;text-align:right}' +
-      '.wk{margin-top:10pt}.rS td{height:15pt;font-weight:bold;font-size:10.5pt}.rN td{height:19pt}.kt td.sec{text-align:left}';
+      '.wk{margin-top:6pt}.rS td{height:13pt;font-weight:bold;font-size:10.5pt}.rN td{height:16.5pt}.kt td.sec{text-align:left}.wkt td.ttl2{height:28pt;font-size:19pt}.wkt .r1 td{height:21pt}';
     const ft = '<div class="ft">현장점검 앱 출력 · 출력 ' + X(o.at || '') + ' · 앱 ' + X(o.ver || '') + ' · ' + (done ? '작성 완료' + (rec.done.mt ? ' ' + X(new Date(rec.done.mt).toTimeString().slice(0, 5)) : '') : '작성 중') + ' · 빈칸 = 앱에 입력 안 됨' + (o.test ? ' · <b>시험 출력</b>' : '') + '</div>';
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + X(f.t) + ' ' + X(d) + '</title><style>' + css + '</style></head><body>' + apv + body + ft + '</body></html>';
   }
