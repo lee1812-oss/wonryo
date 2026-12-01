@@ -12,7 +12,8 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v012', BUILT = '2026-12-01 08:28';
+  const VER = 'v013', BUILT = '2026-12-01 15:28';
+  /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
   const PRINT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec', LS_PR = 'wonryo_hck_print';
   const LS_H = 'wonryo_hyg_v1', LS_C = 'wonryo_hck_v1', LS_ME = 'wonryo_hck_me', LS_PULL = 'wonryo_hck_pull';
@@ -109,23 +110,30 @@
         ['조명시설', '먼지 없음'], ['배수로', '퇴적물, 악취 없음'], ['방충망, 포충등', '먼지, 이물질, 검은때 없음 · 방충망 훼손 여부']]) }],
       notes: [] },
 
+    /* v013: K-HACCP 주간일지(P0080) 2026-12-01 개정 양식 기준. 옛 기록의 i0(쥐덫 문항)은 읽을 때 무시됨(문항에 없음). 같은 뜻의 칸은 옛 키 그대로 */
     { id: 'weekly', t: '주간일지', full: '일반위생관리 및 공정점검표 (주간) + 방충·방서 점검표', cyc: 'fri', cycT: '매주 금요일', ap: '박태일', o: 'yn',
       secs: [
-        { t: '청소 소독', rows: okRows('i', [
-          '쥐덫, 해충유인 포획장치에 포획된 개체수는 정기적으로 확인하고 있는가?',
-          '냉장, 냉동, 실온 창고 내부 청소 상태는 양호한가?',
+        { t: '청소 소독', rows: okRows('i', ['',
+          '창고 내부 청소 상태는 양호한가?',
           '작업장 벽, 제조설비(제품과 직접 닿지 않는 부분)에 대한 청소·소독 상태는 양호한가?',
-          '위생복 세탁은 실시하였는가?']) },
-        { t: '방충·방서 점검표 (포획 개체수)', note: '트랩을 보고 마리 수를 넣으세요. 하나도 없으면 「포획 없음 (0)」을 누르면 됩니다', rows: [
-          { k: 'b1', t: '포충등 1', h: '작업장 내부 (급냉실 우)', ty: 'nums', cols: ['파리', '나방', '모기', '하루살이', '기타'] },
-          { k: 'b2', t: '포충등 2', h: '반죽실 (믹서기 상)', ty: 'nums', cols: ['파리', '나방', '모기', '하루살이', '기타'] },
-          { k: 'b3', t: '포충등 3', h: '물류 출입구 (냉동창고 2)', ty: 'nums', cols: ['파리', '나방', '모기', '하루살이', '기타'] },
-          { ty: 'info', t: '바퀴트랩 1~8: 소독업체에 외주처리하고 있으며, 정기적으로 소독관리하고 있음 (외부용역업체의 소독증명서 첨부 참조) → 입력 없음' },
-          { k: 'r1', t: '쥐트랩 1', h: '복도 (물류출입문 좌)', ty: 'nums', cols: ['쥐', '기타'] },
-          { k: 'r2', t: '쥐트랩 2', h: '복도 (물류출입문 우)', ty: 'nums', cols: ['쥐', '기타'] },
-          { k: 'r3', t: '쥐트랩 3', h: '사무실 외부 (출입문 좌)', ty: 'nums', cols: ['쥐', '기타'] },
-          { k: 'r4', t: '쥐트랩 4', h: '사무실 외부 (출입문 우)', ty: 'nums', cols: ['쥐', '기타'] }] }
-      ], notes: [['sp', '특이사항 (청소 소독)', '특이사항 없음'], ['ac', '개선조치 및 결과 (청소 소독)', '개선 조치 사항 없음'], ['bsp', '방충·방서 기준이탈(원인파악)', '이상없음'], ['bac', '방충·방서 개선조치', '이상없음']] },
+          '위생복 세탁은 실시하였는가?']).slice(1) },
+        { t: '포충등 - 비래해충', note: '트랩을 보고 마리 수를 넣으세요. 하나도 없으면 「포획 없음 (0)」을 누르면 됩니다', rows: [
+          { k: 'b1', t: '작업장 내부 (급냉실 우)', h: '포충등 1', ty: 'nums', cols: ['파리', '나방', '모기', '하루살이', '기타'] },
+          { k: 'b2', t: '반죽실 (믹서기 상)', h: '포충등 2', ty: 'nums', cols: ['파리', '나방', '모기', '하루살이', '기타'] },
+          { k: 'b3', t: '물류 출입구 (냉동창고 2)', h: '포충등 3', ty: 'nums', cols: ['파리', '나방', '모기', '하루살이', '기타'] }] },
+        { t: '보행해충트랩', rows: [
+          { k: 'g1', t: '작업장(씽크대 아래)', ty: 'nums', cols: ['나방', '모기', '하루살이', '기타'] },
+          { k: 'g2', t: '반죽실(출입문 우)', ty: 'nums', cols: ['나방', '모기', '하루살이', '기타'] },
+          { k: 'g3', t: '위생전실(출입문 우)', ty: 'nums', cols: ['나방', '모기', '하루살이', '기타'] },
+          { k: 'g4', t: '원료보관실(출입문 안쪽 우)', ty: 'nums', cols: ['나방', '모기', '하루살이', '기타'] },
+          { k: 'g5', t: '원료보관실(출입문 바깥쪽 우)', ty: 'nums', cols: ['나방', '모기', '하루살이', '기타'] },
+          { k: 'g6', t: '외포장실(씽크대 우)', ty: 'nums', cols: ['나방', '모기', '하루살이', '기타'] }] },
+        { t: '쥐트랩', rows: [
+          { k: 'r1', t: '쥐트랩 1', h: '영업장 내부', ty: 'nums', cols: ['쥐', '기타'] },
+          { k: 'r2', t: '쥐트랩 2', h: '영업장 내부', ty: 'nums', cols: ['쥐', '기타'] },
+          { k: 'r3', t: '쥐트랩 3', h: '영업장 외부', ty: 'nums', cols: ['쥐', '기타'] },
+          { k: 'r4', t: '쥐트랩 4', h: '영업장 외부', ty: 'nums', cols: ['쥐', '기타'] }] }
+      ], notes: [['sp', '특이사항 (청소 소독)', '특이사항 없음'], ['ac', '개선조치 및 결과 (청소 소독)', '개선 조치 없음'], ['bmg', '방충·방서 관리사항', '위생 관리 철저히 하고 있음'], ['bsp', '방충·방서 기준이탈(원인파악)', '기준 이탈 없음'], ['bac', '방충·방서 개선조치(조치사항)', '개선 조치 없음']] },
 
     { id: 'w8', t: 'W8 창고 보관', full: '창고 보관(냉동/냉장/실온) 위생 점검 일지', cyc: 'fri', cycT: '매주 금요일', ap: '이혜영', o: 'ok',
       secs: [
@@ -231,7 +239,7 @@
     const out = Object.assign({}, a, { it: {}, tp: {} });
     if (b.f) out.f = b.f;
     ['it', 'tp'].forEach(sec => { const ks = new Set([...Object.keys(a[sec] || {}), ...Object.keys(b[sec] || {})]); ks.forEach(k => { const v = later((a[sec] || {})[k], (b[sec] || {})[k]); if (v) out[sec][k] = v; }); });
-    const nk = new Set(['sp', 'ac', 'done', 'bsp', 'bac', 'csp', 'cac']); Object.keys(b).forEach(k => { if (/^(sp|ac|done|[bc](sp|ac))$/.test(k)) nk.add(k); });
+    const nk = new Set(['sp', 'ac', 'done', 'bsp', 'bac', 'bmg', 'csp', 'cac']); Object.keys(b).forEach(k => { if (/^(sp|ac|done|bmg|[bc](sp|ac))$/.test(k)) nk.add(k); });
     nk.forEach(k => { const v = later(a[k], b[k]); if (v) out[k] = v; else delete out[k]; });
     out.ts = (a.ts || '') > (b.ts || '') ? a.ts : (b.ts || '');
     return out;
@@ -958,6 +966,41 @@ ${SLIDER_CSS}
         '<tr class="rF"><td class="b8 c" colspan="3">특이사항</td><td class="b7 c" colspan="3">개선조치 및 결과</td><td class="b7 c">조치자</td><td class="b9 c">승인자</td></tr>' +
         '<tr class="rV"><td class="b10 c sm" colspan="3">' + (spTxt ? BR(spTxt) : '특이사항 없음') + '</td><td class="b11 sm" colspan="3">' + (acTxt ? BR(acTxt) : '개선조치 없음') + '</td><td class="b11 c sm">' + X(by) + '</td><td class="b12 c sm">' + X(ap) + '</td></tr>' +
         '</table>';
+    } else if (f.id === 'weekly') {
+      /* v013: K-HACCP 주간일지 2026-12-01 개정 양식 그대로 (일반위생관리 및 공정점검표(주간) + 방충·방서 점검표(매주 금요일)) */
+      const R = {}; f.secs.forEach(s => s.rows.forEach(r => { R[r.k] = r; }));
+      const nv = k => { const v = memo(k); const n = (f.notes || []).find(x => x[0] === k); return v || (n ? n[2] : ''); };
+      const q = k => { const e = rec.it[k]; return '<td class="b5 qq">' + X(R[k].t) + (e && e.v === 'n' && e.note ? '<div class="red">└ ' + X(e.note) + '</div>' : '') + '</td>' + okCells(e); };
+      const spW = [memo('sp')].concat(bad).filter(Boolean).join('\n');
+      const t0 = '<table class="kt"><colgroup><col style="width:21mm"><col style="width:17mm"><col><col style="width:21mm"><col style="width:21mm"></colgroup>' +
+        '<tr class="rT"><td class="b13 ttl2" colspan="5">일반위생관리 및 공정점검표<div class="sub">(주간)</div></td></tr>' +
+        '<tr class="rI"><td class="b14 c inf" colspan="2">점검 일자</td><td class="b15 c infv" colspan="3">' + X(d) + '</td></tr>' +
+        '<tr class="rH"><td class="b8 c" colspan="2" rowspan="2">구 분</td><td class="b7 c" rowspan="2">점 검 내 용</td><td class="b9 c" colspan="2">기 록</td></tr>' +
+        '<tr class="rH"><td class="b7 c">예</td><td class="b9 c">아니오</td></tr>' +
+        '<tr class="r1"><td class="b8 c" rowspan="3">주간<br>(월요일)</td><td class="b7 c" rowspan="3">청소<br>소독</td>' + q('i1') + '</tr>' +
+        '<tr class="r1">' + q('i2') + '</tr><tr class="r1">' + q('i3') + '</tr>' +
+        '<tr class="rF"><td class="b8 c" colspan="3">특이사항</td><td class="b9 c" colspan="2">개선조치 및 결과</td></tr>' +
+        '<tr class="rV"><td class="b10 c sm" colspan="3">' + BR(spW || '특이사항 없음') + '</td><td class="b12 c sm" colspan="2">' + BR(nv('ac')) + '</td></tr></table>';
+      const n = (k, j) => val(k + '|' + j);
+      const tot = (ks) => { const vs = ks.map(([k, j]) => n(k, j)); return vs.every(v => v !== '') ? String(vs.reduce((a, v) => a + (+v || 0), 0)) : ''; };
+      const cell = (v, cls, cs) => '<td class="' + cls + ' c"' + (cs > 1 ? ' colspan="' + cs + '"' : '') + '>' + X(v) + '</td>';
+      let t1 = '<table class="kt wk"><colgroup><col style="width:36mm">' + '<col style="width:16mm">'.repeat(8) + '<col style="width:13mm"><col></colgroup>' +
+        '<tr class="rT"><td class="b13 ttl2" colspan="11">방충 · 방서 점검표<div class="sub">(매주 금요일)</div></td></tr>' +
+        '<tr class="rI"><td class="b14 c inf" colspan="2">점검 일자</td><td class="b15 c infv" colspan="9">' + X(d) + '</td></tr>' +
+        '<tr class="rS"><td class="b8 b9 sec" colspan="11">■ 포충등 - 비래해충</td></tr>' +
+        '<tr class="rH"><td class="b8 c">설비위치</td>' + ['파리', '나방', '모기', '하루살이'].map(c => cell(c, 'b7', 2)).join('') + cell('기타', 'b7', 1) + cell('합계', 'b9', 1) + '</tr>';
+      ['b1', 'b2', 'b3'].forEach(k => { t1 += '<tr class="rN"><td class="b8 c sm">' + X(R[k].t) + '</td>' + [0, 1, 2, 3].map(j => cell(n(k, j), 'b5', 2)).join('') + cell(n(k, 4), 'b5', 1) + cell(tot([0, 1, 2, 3, 4].map(j => [k, j])), 'b6', 1) + '</tr>'; });
+      t1 += '<tr class="rS"><td class="b8 b9 sec" colspan="11">■ 보행해충트랩</td></tr>' +
+        '<tr class="rH"><td class="b8 c" colspan="3">설비위치</td>' + ['나방', '모기', '하루살이'].map(c => cell(c, 'b7', 2)).join('') + cell('기타', 'b7', 1) + cell('합계', 'b9', 1) + '</tr>';
+      ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'].forEach(k => { t1 += '<tr class="rN"><td class="b8 c sm" colspan="3">' + X(R[k].t) + '</td>' + [0, 1, 2].map(j => cell(n(k, j), 'b5', 2)).join('') + cell(n(k, 3), 'b5', 1) + cell(tot([0, 1, 2, 3].map(j => [k, j])), 'b6', 1) + '</tr>'; });
+      const RT = ['r1', 'r2', 'r3', 'r4'], RS = [3, 2, 2, 2];
+      t1 += '<tr class="rS"><td class="b8 b9 sec" colspan="11">■ 쥐트랩</td></tr>' +
+        '<tr class="rH"><td class="b8 c" rowspan="2">쥐트랩</td>' + cell('영업장 내부', 'b7', 5) + cell('영업장 외부', 'b7', 4) + '<td class="b9 c" rowspan="2">합계</td></tr>' +
+        '<tr class="rH">' + RT.map((k, i) => cell(R[k].t, 'b7', RS[i])).join('') + '</tr>';
+      ['쥐', '기타'].forEach((nm, j) => { t1 += '<tr class="rN"><td class="b8 c">' + nm + '</td>' + RT.map((k, i) => cell(n(k, j), 'b5', RS[i])).join('') + cell(tot(RT.map(k => [k, j])), 'b6', 1) + '</tr>'; });
+      t1 += '<tr class="rF"><td class="b8 c" colspan="4">관리사항</td><td class="b7 c" colspan="4">기준이탈(원인파악)</td><td class="b9 c" colspan="3">개선조치(조치사항)</td></tr>' +
+        '<tr class="rV"><td class="b10 c sm" colspan="4">' + BR(nv('bmg')) + '</td><td class="b11 c sm" colspan="4">' + BR(nv('bsp')) + '</td><td class="b12 c sm" colspan="3">' + BR(nv('bac')) + '</td></tr></table>';
+      body = t0 + t1;
     } else {
       /* 나머지 일지: K-HACCP 출력과 같은 틀(제목 칸·점검일자 줄·구분/점검 내용/점검결과·체크박스·특이사항 줄) */
       let h = '';
@@ -1034,7 +1077,8 @@ ${SLIDER_CSS}
       '.cb{width:12.5pt;height:12.5pt;vertical-align:middle}' +
       '.tvn{font-size:12pt;font-weight:bold}.tm{font-size:7.5pt;line-height:1.1}.tv{padding:0.5pt 1pt}' +
       '.hh{font-size:8.5pt;color:#222;line-height:1.15}' +
-      '.ft{margin-top:6pt;font-size:7.5pt;color:#333;text-align:right}';
+      '.ft{margin-top:6pt;font-size:7.5pt;color:#333;text-align:right}' +
+      '.wk{margin-top:10pt}.rS td{height:15pt;font-weight:bold;font-size:10.5pt}.rN td{height:19pt}.kt td.sec{text-align:left}';
     const ft = '<div class="ft">현장점검 앱 출력 · 출력 ' + X(o.at || '') + ' · 앱 ' + X(o.ver || '') + ' · ' + (done ? '작성 완료' + (rec.done.mt ? ' ' + X(new Date(rec.done.mt).toTimeString().slice(0, 5)) : '') : '작성 중') + ' · 빈칸 = 앱에 입력 안 됨' + (o.test ? ' · <b>시험 출력</b>' : '') + '</div>';
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + X(f.t) + ' ' + X(d) + '</title><style>' + css + '</style></head><body>' + apv + body + ft + '</body></html>';
   }
@@ -1255,6 +1299,6 @@ ${SLIDER_CSS}
     setInterval(paintSync, 5000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
   }
-  window.HCK = { setDate: d => { D = d; cur ? formView() : home(); }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
+  window.HCK = { printTest: (id, d, rec, o) => printHtml(formOf(id), rec || getRec(formOf(id), d), Object.assign({ L, W1P, ver: VER, date: d, test: true }, o || {})), setDate: d => { D = d; cur ? formView() : home(); }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open); else setTimeout(open, 50);
 })();
