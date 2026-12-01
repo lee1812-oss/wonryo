@@ -2852,7 +2852,7 @@
    - 윗줄: 화면 폭이 좁으면 단계적으로 줄인다(1 여백 → 2 글자 숨김(아이콘만) → 3 글자 작게 → 4 더 작게 → 5 전체 축소). 줄바꿈이 없어질 때까지.
    - 기록·버튼 동작은 건드리지 않는다. 이 블록을 지우면 예전 모양으로 돌아간다. */
 (function () { if (!window.FIELD_APP) return;
-  const FHX_VER = 'v021', FHX_BUILT = '2026-11-30 20:50';   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
+  const FHX_VER = 'v022', FHX_BUILT = '2026-12-01 15:00';   /* v022 (2026-12-01): 오븐·급냉·금속 일지 위 품목 버튼 어느 것을 눌러도 「✕ 빼기」가 나오게 (예전엔 작업 시작 기록이 있는 품목만, 품목 고른 뒤 빼기 v002) */   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
   const st = document.createElement('style');
   st.textContent = [
     '#fld .fld-top{flex-wrap:wrap;row-gap:4px}',
@@ -2938,27 +2938,42 @@
 
 
 
-/* ══ 품목 고른 뒤 바로 빼기 v001 · 2026-11-11 20:18 (2026-11-11 Aside, 사용자 「품목 선택 후 품목 삭제할 수 있게」) ══
+/* ══ 품목 고른 뒤 바로 빼기 v002 · 2026-12-01 15:00 (2026-11-11 Aside, 사용자 「품목 선택 후 품목 삭제할 수 있게」) ══
    - 첫 화면 「어떤 품목의 단계를 볼까요?」에서 품목을 고르면 그 옆에 「✕ 이 품목 빼기」.
    - 오븐·급냉·배합·금속 일지 위 품목 버튼에서 고른 품목 옆에도 「✕ 빼기」.
    - 누르면 「작업 시작한 품목 빼기」(fldWsDel)와 똑같이 동작: 확인 창(측정 기록 몇 줄이 같이 지워지는지), 생산량을 이미 넣었으면 막음, 다른 기기에도 전달.
+   - v002 (2026-12-01, 사용자 「몽블랑만 빼기가 나오고 빅몽블랑·구운크로와상78·낱개 품목은 안 나와 삭제가 안 된다」):
+     v001은 「① 작업 시작」 기록(pday ws:날짜:코드)이 있는 품목만 빼기를 보여 줘서, 생산량 입력·다른 기기·낱개로 들어온 품목은 버튼이 안 나왔다.
+     이제 고른 품목이면 모두 「✕ 빼기」가 나온다(배합 일지는 줄 코드가 품목 코드가 아니라 예전처럼 작업 시작 품목만).
+     안전 규칙은 fldWsDel 그대로: 생산량이 입력된 품목은 「📦 생산량 입력」에서 취소 안내, 측정 줄이 있으면 몇 줄 지워지는지 확인, 지운 줄은 del 목록,
+     고친 기록(ccpchg)은 줄 수정·삭제 블록이 남김. 승인된 일지가 풀리면 빼기 뒤에 「승인이 풀렸다」는 안내 창을 한 번 더 띄운다(조용히 풀리지 않게).
    - 이 블록을 지우면 예전(작업 시작 화면에서만 빼기)으로 돌아감. */
 (function () { if (!window.FIELD_APP) return;
-  const VER = 'v001', BUILT = '2026-11-11 20:18';
+  const VER = 'v002', BUILT = '2026-12-01 15:00';
   const st = document.createElement('style');
   st.textContent = '#fld button.fpk-del,#fld .fsf-pk button.fpk-del,#fld .fpv-pk button.fpk-del{min-height:54px!important;padding:0 16px!important;border-radius:12px!important;border:2px solid #C62828!important;background:#fff!important;color:#C62828!important;font-size:17px!important;font-weight:800!important;cursor:pointer;white-space:nowrap;box-shadow:none!important}';
   document.head.appendChild(st);
   const started = () => { try { const P = prodS(), D = fldD(); return new Set(Object.keys(P.pday || {}).filter(k => k.startsWith('ws:' + D + ':')).map(k => k.slice(('ws:' + D + ':').length))); } catch (e) { return new Set(); } };
   const btn = (code, label) => '<button type="button" class="fpk-del" data-fwsdel="' + esc(code) + '" title="오늘 작업에서 이 품목을 뺍니다">✕ ' + esc(label) + '</button>';
+  const isMixPick = b => { try { return b.getAttribute('data-fpv') === 'item' && typeof FLD !== 'undefined' && FLD.type === 'mix'; } catch (e) { return false; } };
   const add = () => { try { const ws = started();
       const a = document.querySelector('#fld .fsf-pk button.on[data-ffocus]'); const c1 = a && a.dataset.ffocus;
-      if (c1 && ws.has(c1) && !document.querySelector('#fld .fsf-pk .fpk-del')) a.insertAdjacentHTML('afterend', btn(c1, '이 품목 빼기'));
+      if (c1 && !document.querySelector('#fld .fsf-pk .fpk-del')) a.insertAdjacentHTML('afterend', btn(c1, '이 품목 빼기'));
       const b = document.querySelector('#fld .fpv-pk button.on[data-c]'); const c2 = b && b.dataset.c;
-      if (c2 && ws.has(c2) && !document.querySelector('#fld .fpv-pk .fpk-del')) b.insertAdjacentHTML('afterend', btn(c2, '빼기'));
+      if (c2 && (ws.has(c2) || !isMixPick(b)) && !document.querySelector('#fld .fpv-pk .fpk-del')) b.insertAdjacentHTML('afterend', btn(c2, '빼기'));
     } catch (e) {} };
   const _r = fieldRender; fieldRender = function () { const r = _r.apply(this, arguments); add(); return r; };
   const tag = () => { try { const sm = document.querySelector('#fld .rqbar small'); if (sm && !sm.querySelector('.fpkd-ver')) sm.insertAdjacentHTML('beforeend', '<span class="fpkd-ver"> · 품목 고른 뒤 빼기 ' + VER + ' · ' + BUILT + '</span>'); } catch (e) {} };
   const _r2 = fieldRender; fieldRender = function () { const r = _r2.apply(this, arguments); tag(); return r; };
+  /* 승인된 일지가 빼기로 풀리면 한 번 더 알림 (원래 빼기 동작은 그대로) */
+  const _del = window.fldWsDel;
+  if (typeof _del === 'function') window.fldWsDel = function (code) {
+    let ap = [];
+    try { const D = fldD(); ap = Object.values(ccpS().logs || {}).filter(g => g && g.date === D && g.apAt && CCP_ORDER.includes(g.type) && ['rows', 'pass'].some(sec => (g[sec] || []).some(r => r.code === code))); } catch (e) { ap = []; }
+    const r = _del.apply(this, arguments);
+    try { const off = ap.filter(g => !g.apAt); if (off.length) { const nm = off.map(g => { try { return CCP_TYPES[g.type].short; } catch (e) { return g.type; } }).join('·');
+        alert('⚠ 승인된 ' + nm + ' 일지에서 측정 기록을 지워 승인이 풀렸습니다.\n\n지운 기록은 「📝 고친 기록」에 남았습니다.\n일지를 다시 확인하고 승인받아 주세요.'); } } catch (e) {}
+    return r; };
   window.__fpkDel = { VER, BUILT };
   try { if (typeof FLD !== 'undefined' && FLD.open) fieldRender(); } catch (e) {}
 })();
