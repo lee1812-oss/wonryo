@@ -1,3 +1,4 @@
+/* ══ HACCP 현장점검 v018 (12-02 사진 다시 보기·사진 포함/빼고 출력: 일지 기록에 연결된 사진을 어느 기기에서든 썸네일로 보고(인쇄 서버 v003 「thumb」, 같은 열쇠 확인·이 앱 사진 폴더 안 파일만·공개 링크 없음, 받은 썸네일은 이 기기 저장소에 보관) 누르면 크게 보기. 드라이브에 없는 사진은 「사진을 찾을 수 없음」. 「🖨 저장·출력」 → 사진이 있으면 [사진 포함해서 출력]/[사진 빼고 출력] 선택(사진 포함 = 일지 1장 뒤 「사진 첨부」 쪽, 한 쪽 6장, 본문엔 「사진 n장(첨부 1쪽 참조)」), 사진 없으면 바로 일지만. 사진은 K-HACCP에 넣지 않음 ══ */
 /* ══ HACCP 현장점검 v017 (12-02 14:00 모든 숫자 칸 구역 카드(포충등·보행트랩·쥐트랩)와 「미흡」 사진 줄에 「✔ 저장 · 📷 다음 구역 QR」(강조 카드 남색, 나머지 흰 바탕), 좁으면 2줄. 일지 제목 줄에 작은 「📷 QR 찍기」 항상(목록에서 들어와도 첫 QR) ══ */
 /* ══ HACCP 현장점검 v016 (12-02 13:21 구역 사진 첨부: 숫자 칸이 있는 구역(포충등·보행트랩·쥐트랩)과 「미흡」 칸에 「📷 사진 첨부」(카메라)·「앨범」(사진 고르기) → 기기에서 긴 변 1280px·JPEG 0.8로 줄여 인쇄 서버(Apps Script 「HACCP 일지 인쇄」 v002)로 보내 drawbread01 드라이브 「HACCP 현장점검 사진\날짜\」에 저장. 기록에는 rec.it['ph|구역|번호'] = {v:{st,id,nm,hm,n,at}} 목록만(사진 데이터 없음, 삭제는 v.del). 구역당 3장, 썸네일·다시 찍기·삭제, 숫자 1 이상·미흡이면 「사진 첨부 권장」. 보내지 못한 사진은 기기(IndexedDB wonryo_hck_photo)에 모아 두었다가 다시 연결되면 자동 전송. 인쇄본은 그 구역에 「사진 n장」만. QR로 들어간 강조 구역 카드 안에 [📷 사진 첨부] [✔ 저장 · 📷 다음 구역 QR], 위·아래 큰 QR 버튼과 저장 띠는 없앰(강조 구역 없을 때만 위에 작은 「📷 QR 찍기」) ══ */
 /* ══ HACCP 현장점검 v015 (2026-12-02 12:56 숫자 칸·QR 이어 찍기: 숫자 칸은 빈칸+회색 0 안내, 누르면 전체 선택이라 치면 덮어쓰기, 앞자리 0 자동 제거(02→2, 0·0.5·-0.5 유지), 합계는 넣은 칸만 더하고 모두 빈칸이면 빈칸. 「📷 다음 구역 QR 찍기」 버튼(일지 위·아래·목록) → 앱 안 카메라(BarcodeDetector, 없으면 같은 폴더 jsqr.js)로 일지 QR(?f=)·포집기 QR(#trap=)·is.gd/bbhaccp를 읽어 입력 중 칸 저장 후 바로 이동, 저장·이동 뒤 「✔ 저장됨 · 다음 구역 QR 찍기」 띠) ══ */
@@ -16,7 +17,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v017', BUILT = '2026-12-02 14:00';
+  const VER = 'v018', BUILT = '2026-12-02 14:13';
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -872,6 +873,25 @@ ${SLIDER_CSS}
 #hck .fttl{display:flex;align-items:center;justify-content:space-between;gap:10px}#hck .fttl .ft{flex:1 1 auto;min-width:0}#hck .fttl .qrs{flex:0 0 auto;white-space:nowrap;font-size:17px;padding:0 14px}
 #hck .qrs{min-height:54px;padding:0 18px;border:2px solid #0D1C42;border-radius:12px;background:#fff;color:#0D1C42;font-size:18px;font-weight:900;font-family:inherit;cursor:pointer}
 @media (max-width:430px){#hck .phb button{font-size:17px;padding:4px 6px}#hck .phb .phg{flex-basis:56px}#hck .pht{flex-basis:calc(50% - 5px)}#hck .phi{height:96px}}
+#hck .phi{cursor:pointer}#hck .phi span.miss{color:#B91C1C}#hck .phi span small{font-size:13px}#hck .phm b.miss{color:#B91C1C}
+#hck-prc,#hck-pv{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483006;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.62);padding:14px;box-sizing:border-box;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111;word-break:keep-all}
+#hck-prc .pcard{width:100%;max-width:520px;max-height:100%;overflow-y:auto;background:#fff;border-radius:18px;padding:20px 18px 16px;box-sizing:border-box;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#hck-prc .pt{font-size:23px;font-weight:900;color:#0D1C42;margin-bottom:8px}
+#hck-prc .pi{font-size:17px;font-weight:700;color:#1F2937;line-height:1.5;margin-bottom:14px}
+#hck-prc .pb{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:76px;margin:0 0 12px;border-radius:14px;border:2.5px solid #0D1C42;background:#fff;color:#0D1C42;font-size:21px;font-weight:900;font-family:inherit;line-height:1.25;cursor:pointer;padding:8px 10px;box-sizing:border-box}
+#hck-prc .pb small{display:block;font-size:16px;font-weight:700;margin-top:4px;color:inherit}
+#hck-prc .pb.with{background:#0D1C42;color:#fff}
+#hck-prc .pb[disabled]{opacity:.45;cursor:default}
+#hck-prc .pw{font-size:16px;font-weight:800;color:#9A3412;background:#FFF1E6;border-radius:10px;padding:10px 12px;margin:0 0 12px;line-height:1.45}
+#hck-prc .pc{width:100%;min-height:56px;border-radius:12px;border:1.5px solid #64748B;background:#F8FAFC;color:#0F172A;font-size:19px;font-weight:900;font-family:inherit;cursor:pointer}
+#hck-pv{flex-direction:column;background:rgba(0,0,0,.92);color:#fff;padding:0}
+#hck-pv .pvt{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:10px 12px;flex:0 0 auto}
+#hck-pv .pvc{flex:1 1 auto;min-width:0;font-size:18px;font-weight:900;line-height:1.35}
+#hck-pv .pvc small{font-size:16px;font-weight:700;color:#CBD5E1}
+#hck-pv button{flex:0 0 auto;min-height:56px;min-width:96px;border-radius:12px;border:2px solid #fff;background:#fff;color:#0D1C42;font-size:19px;font-weight:900;font-family:inherit;cursor:pointer}
+#hck-pv .pvi{flex:1 1 auto;width:100%;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 8px 12px;box-sizing:border-box}
+#hck-pv .pvi img{max-width:100%;max-height:100%;object-fit:contain;display:block;border-radius:6px}
+#hck-pv .pvi span{font-size:20px;font-weight:800;text-align:center;line-height:1.5}#hck-pv .pvi small{font-size:16px;color:#CBD5E1}
 @supports (height:100dvh){#hck,#hck-wh{height:100dvh}}`;
   let sr = null;
 
@@ -984,7 +1004,7 @@ ${SLIDER_CSS}
     const cb = on => '<img class="cb" src="' + (on ? CB_ON : CB_OFF) + '">';
     const off = p => { const e = rec.it[p + '|off']; return !!(e && e.v === 1); };
     const val = k => { const e = rec.it[k]; return e && e.v != null ? String(e.v) : ''; };
-    const phP = k => { const n = phKeys(rec, k).length; return n ? '<div class="hh">사진 ' + n + '장</div>' : ''; }; /* v016 인쇄본은 「사진 n장」 글자만 */
+    const phP = k => { const n = phKeys(rec, k).length; if (!n) return ''; const rf = o.phRef && o.phRef[k]; return '<div class="hh">사진 ' + (rf ? rf.n : n) + '장' + (rf ? '(첨부 ' + rf.a + (rf.b !== rf.a ? '~' + rf.b : '') + '쪽 참조)' : '') + '</div>'; }; /* v016 「사진 n장」 · v018 사진 포함 출력이면 「사진 n장(첨부 1쪽 참조)」 */
     const by = o.by || '';
     /* 미흡 사유는 K-HACCP 양식에 따로 칸이 없어 특이사항 칸에 그대로 옮긴다 (적힌 글 그대로) */
     const bad = [];
@@ -1173,7 +1193,7 @@ ${SLIDER_CSS}
       h += '<div class="notes">' + f.notes.map(n => '<label>' + E(n[1]) + '</label><textarea data-in="memo" data-k="' + n[0] + '" placeholder="비워 두면 완료 때 「' + E(n[2]) + '」">' + E((rec[n[0]] || {}).v || '') + '</textarea>' + vbar('memo', n[0])).join('') + '</div>';
     }
     const lp = lastPrint(f, D);
-    h += '<div class="prbox"><button class="big pr" data-a="print">🖨 저장·출력 (사무실 프린터로 1장)</button>' + (lp ? '<div class="prst">마지막 출력 ' + E(lp) + ' · 고친 뒤 다시 누르면 고친 내용으로 1장 더 나옵니다</div>' : '') + '</div>';
+    h += '<div class="prbox"><button class="big pr" data-a="print">🖨 저장·출력 (사무실 프린터로)</button>' + (lp ? '<div class="prst">마지막 출력 ' + E(lp) + ' · 고친 뒤 다시 누르면 고친 내용으로 1장 더 나옵니다</div>' : '') + '</div>';
     h += '<div class="fin">' + (c.done ? '<button class="big sub" data-a="undone">완료 취소</button>' : '') + '<button class="big" data-a="finish">' + (c.done ? '다시 완료 저장' : '작성 완료') + '</button></div>';
     h += '</div>';
     const st = box.scrollTop; box.innerHTML = h; box.scrollTop = st; paintSync(); phPaint(); phStat();
@@ -1409,6 +1429,7 @@ ${SLIDER_CSS}
     if (a === 'kbx') { delete pend[k]; return formView(); }
     if (a === 'ph' || a === 'phg') { if (!needMe()) return; phPick(f, k, '', a === 'phg'); return; } /* v016 */
     if (a === 'phre') { if (!needMe()) return; const pp = k.split('|'); phPick(f, pp[1], pp[2], false); return; }
+    if (a === 'phview') { phView(k); return; } /* v018 크게 보기 */
     if (a === 'phdel') { if (!confirm('이 사진을 지울까요?\n(드라이브에 저장된 사진도 휴지통으로 갑니다)')) return; phRemove(f, rec, k); put(f, rec); say('사진을 지웠습니다'); return formView(); }
     if (a === 'qrnext') { commitNow(); say('✔ 저장됨 · 다음 구역 QR을 찍으세요'); setTimeout(qrOpen, 150); return; }
     if (a === 'zero') { if (!needMe()) return; const r = rowsOf(f).find(x => x.k === k); r.cols.forEach((c, i) => { rec.it[k + '|' + i] = stamp({ v: 0 }); }); put(f, rec); return formView(); }
@@ -1470,7 +1491,7 @@ ${SLIDER_CSS}
      키 rec.it['ph|구역키|사진번호'] = { v: { st:'wait'|'ok', id, nm, hm, n, at } 또는 { del:1 }, mt, by } (칸마다 나중 것이 이김 = 기기끼리 합쳐짐)
      보내기 전 사진은 IndexedDB(wonryo_hck_photo) q(보낼 것)·t(이 기기 썸네일)에 둠 → 인터넷이 돌아오면 자동 전송 */
   const PH_MAX = 3, PH_DBN = 'wonryo_hck_photo';
-  const PHS = { busy: false, n: 0, sending: false, err: '', pick: null, th: {}, mem: [] };
+  const PHS = { busy: false, n: 0, sending: false, err: '', pick: null, th: {}, mem: [], miss: {}, fail: {}, tw: {}, tf: false, big: {} }; /* v018 miss·fail·tw(받을 썸네일)·big(크게 보기) */
   function phKeys(rec, rk) {
     const it = (rec && rec.it) || {}, pre = 'ph|' + rk + '|';
     return Object.keys(it).filter(k => k.indexOf(pre) === 0 && it[k] && it[k].v && typeof it[k].v === 'object' && !it[k].v.del).sort((a, b) => String(it[a].v.at || '') < String(it[b].v.at || '') ? -1 : 1);
@@ -1509,20 +1530,124 @@ ${SLIDER_CSS}
     if (n) {
       h += '<div class="phl">' + ks.map(k => {
         const e = rec.it[k], v = e.v, cid = k.split('|')[2];
-        return '<div class="pht"><div class="phi" data-cid="' + E(cid) + '">' + (PHS.th[cid] ? '<img src="' + PHS.th[cid] + '" alt="사진">' : '<span>사진</span>') + '</div>' +
-          '<div class="phm">' + E(v.hm || '') + ' · ' + E(e.by || '') + '<br><b class="' + (v.st === 'ok' ? 'ok' : 'wt') + '">' + (v.st === 'ok' ? '✔ 드라이브 저장됨' : '⏳ 보내는 중') + '</b></div>' +
+        const ms = v.id && PHS.miss[v.id];
+        return '<div class="pht"><div class="phi" data-a="phview" data-k="' + E(k) + '" data-cid="' + E(cid) + '" data-id="' + E(v.id || '') + '" title="누르면 크게 보기">' + (PHS.th[cid] ? '<img src="' + PHS.th[cid] + '" alt="사진">' : '<span>사진</span>') + '</div>' +
+          '<div class="phm">' + E(v.hm || '') + ' · ' + E(e.by || '') + '<br><b class="' + (ms ? 'miss' : v.st === 'ok' ? 'ok' : 'wt') + '">' + (ms ? '⚠ 사진을 찾을 수 없음' : v.st === 'ok' ? '✔ 드라이브 저장됨' : '⏳ 보내는 중') + '</b></div>' +
           '<div class="phbt"><button data-a="phre" data-k="' + E(k) + '">다시 찍기</button><button class="del" data-a="phdel" data-k="' + E(k) + '">삭제</button></div></div>';
       }).join('') + '</div>';
     }
     return h;
   }
-  /* 썸네일: 이 기기에서 찍은 것만 기기 저장소에서 꺼내 보임. 다른 기기 사진은 「드라이브 저장됨」 글자만 (공개 링크로 열지 않음) */
+  /* v018 썸네일: 이 기기에서 찍은 것 = 기기 저장소(t) → 없으면 인쇄 서버 「thumb」(같은 열쇠 확인, 이 앱 사진 폴더 안 파일만, 긴 변 400px)로 받아 기기 저장소에 보관.
+     드라이브에 없는 사진은 「사진을 찾을 수 없음」. 아직 다른 기기에서 올라가지 않은 사진(id 없음)은 「다른 기기에서 보내는 중」. 공개 링크는 쓰지 않음 */
+  const PR_PER = 6; /* 사진 첨부 쪽 한 쪽 장수 (인쇄 서버 PH_PER와 같아야 함) */
   function phPaint() {
     if (!box) return;
     [].forEach.call(box.querySelectorAll('.phi[data-cid]'), el => {
-      const cid = el.dataset.cid; if (PHS.th[cid]) return;
-      if (PHS.th[cid] === '') { el.innerHTML = '<span>다른 기기<br>사진</span>'; return; }
-      phGet('t', cid).then(o => { PHS.th[cid] = o && o.th ? o.th : ''; el.innerHTML = PHS.th[cid] ? '<img src="' + PHS.th[cid] + '" alt="사진">' : '<span>다른 기기<br>사진</span>'; });
+      const cid = el.dataset.cid, id = el.dataset.id || '';
+      const img = () => { if (!el.querySelector('img')) el.innerHTML = '<img src="' + PHS.th[cid] + '" alt="사진">'; };
+      if (PHS.th[cid]) { img(); return; }
+      const other = () => {
+        if (!id) { el.innerHTML = '<span>다른 기기에서<br>보내는 중</span>'; return; }
+        if (PHS.miss[id]) { el.innerHTML = '<span class="miss">사진을<br>찾을 수 없음</span>'; const b = el.parentNode && el.parentNode.querySelector('.phm b'); if (b) { b.className = 'miss'; b.textContent = '⚠ 사진을 찾을 수 없음'; } return; }
+        if (PHS.fail[id] && Date.now() - PHS.fail[id] < 60000) { el.innerHTML = '<span>불러오지 못함<br><small>누르면 다시</small></span>'; return; }
+        el.innerHTML = '<span>사진<br>불러오는 중…</span>';
+        if (!PHS.tw[id]) PHS.tw[id] = cid;
+        setTimeout(phFetch, 30);
+      };
+      if (PHS.th[cid] === '') { other(); return; }
+      phGet('t', cid).then(o => { PHS.th[cid] = o && o.th ? o.th : ''; if (PHS.th[cid]) img(); else other(); });
+    });
+  }
+  function phPost(body, ms) {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = ctl ? setTimeout(() => ctl.abort(), ms || 60000) : 0;
+    return fetch(PRINT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined }).then(r => r.json()).then(j => { clearTimeout(tm); return j; }, e => { clearTimeout(tm); throw e; });
+  }
+  function phFetch() {
+    if (PHS.tf) return;
+    const ids = Object.keys(PHS.tw).slice(0, 8); if (!ids.length) return;
+    const key = (window.WLOCK && WLOCK.shareKey && WLOCK.shareKey()) || '';
+    if (!key || navigator.onLine === false) { ids.forEach(id => { PHS.fail[id] = Date.now(); delete PHS.tw[id]; }); phPaint(); return; }
+    PHS.tf = true;
+    phPost({ key: key, action: 'thumb', ids: ids }, 60000).then(j => {
+      const items = (j && j.ok && j.items) || [];
+      ids.forEach(id => {
+        const cid = PHS.tw[id]; delete PHS.tw[id];
+        const it = items.filter(x => x.id === id)[0];
+        if (it && it.data) { PHS.th[cid] = it.data; delete PHS.fail[id]; phPut('t', { cid: cid, th: it.data, at: nowIso(), d: D, id: id }); }
+        else if (it && it.miss) PHS.miss[id] = 1;
+        else PHS.fail[id] = Date.now();
+      });
+    }, () => { ids.forEach(id => { PHS.fail[id] = Date.now(); delete PHS.tw[id]; }); }).then(() => { PHS.tf = false; phPaint(); if (Object.keys(PHS.tw).length) setTimeout(phFetch, 50); });
+  }
+  /* v018 크게 보기: 이 기기에서 아직 못 보낸 사진은 기기 대기열 원본, 올라간 사진은 서버에서 1280px 원본(같은 열쇠 확인) */
+  function phBig(id) {
+    if (PHS.big[id]) return Promise.resolve(PHS.big[id]);
+    const key = (window.WLOCK && WLOCK.shareKey && WLOCK.shareKey()) || '';
+    if (!key) return Promise.resolve('');
+    return phPost({ key: key, action: 'thumb', ids: [id], big: true }, 60000).then(j => {
+      const it = j && j.ok && j.items && j.items[0];
+      if (it && it.miss) { PHS.miss[id] = 1; return '!miss'; }
+      if (it && it.data) { const ks = Object.keys(PHS.big); if (ks.length > 5) delete PHS.big[ks[0]]; PHS.big[id] = it.data; return it.data; }
+      return '';
+    }, () => '');
+  }
+  function phLabel(f, r) {
+    if (!r) return '';
+    const m = /^([bgr])(\d)$/.exec(r.k), code = f.id === 'weekly' && m ? { b: 'L', g: 'W', r: 'R' }[m[1]] + '-0' + m[2] + ' ' : '';
+    return (r.sec && r.sec.t ? r.sec.t + ' · ' : '') + code + String(r.t || r.k);
+  }
+  function phView(k) {
+    const f = cur; if (!f || !sr) return;
+    const rec = getRec(f, D), e = rec.it[k]; if (!e || !e.v || e.v.del) return;
+    const p = k.split('|'), rk = p[1], cid = p[2], v = e.v, r = rowsOf(f).filter(x => x.k === rk)[0];
+    if (v.id) delete PHS.fail[v.id];
+    let el = sr.getElementById('hck-pv');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'hck-pv'; sr.appendChild(el);
+      el.addEventListener('click', ev => { if (ev.target.closest('[data-pv]') || ev.target === el) { el.style.display = 'none'; el.dataset.cid = ''; el.innerHTML = ''; } });
+    }
+    el.dataset.cid = cid;
+    el.innerHTML = '<div class="pvt"><div class="pvc">' + E(phLabel(f, r)) + '<br><small>찍은 시각 ' + E(v.hm || '-') + ' · 점검자 ' + E(e.by || '-') + '</small></div><button data-pv="x">닫기 ✕</button></div><div class="pvi"><span>사진을 불러오는 중…</span></div>';
+    el.style.display = 'flex';
+    const pv = el.querySelector('.pvi'), live = () => el.dataset.cid === cid && el.style.display !== 'none';
+    const show = u => { if (live()) pv.innerHTML = '<img src="' + u + '" alt="사진">'; };
+    const msg = t => { if (live()) pv.innerHTML = '<span>' + t + '</span>'; };
+    if (PHS.th[cid]) show(PHS.th[cid]);
+    phGet('q', cid).then(q => {
+      if (q && q.data) { show(q.data); return; }
+      if (!v.id) { if (!PHS.th[cid]) msg('아직 드라이브로 보내는 중인 사진입니다<br><small>찍은 기기가 인터넷에 연결되면 올라갑니다</small>'); return; }
+      phBig(v.id).then(u => {
+        if (u === '!miss') { msg('사진을 찾을 수 없음<br><small>드라이브에서 지워졌거나 옮겨졌습니다</small>'); phPaint(); }
+        else if (u) show(u);
+        else if (!PHS.th[cid]) msg('사진을 불러오지 못했습니다<br><small>인터넷을 확인한 뒤 다시 눌러 주세요</small>');
+      });
+    });
+  }
+  /* v018 인쇄용 사진 목록: 일지 칸 순서 → 칸 안에서 찍은 순서 */
+  function phList(f, rec) {
+    const out = [];
+    rowsOf(f).forEach(r => {
+      if (r.sec && r.sec.person && personOff(rec, r.sec.person)) return;
+      phKeys(rec, r.k).forEach(k => { const e = rec.it[k], v = e.v; out.push({ k: k, rk: r.k, id: v.st === 'ok' && v.id ? v.id : '', zone: phLabel(f, r), hm: v.hm || '', by: e.by || '' }); });
+    });
+    return out;
+  }
+  /* v018 출력 방법 고르기: [사진 포함해서 출력] [사진 빼고 출력] */
+  function prChoose(f, list) {
+    return new Promise(done => {
+      const up = list.filter(p => p.id).length, wait = list.length - up, pages = Math.ceil(up / PR_PER);
+      let el = sr.getElementById('hck-prc');
+      if (!el) { el = document.createElement('div'); el.id = 'hck-prc'; sr.appendChild(el); }
+      el.innerHTML = '<div class="pcard" role="dialog" aria-label="출력 방법 고르기"><div class="pt">🖨 출력 방법을 골라 주세요</div>' +
+        '<div class="pi">' + E(md(D)) + ' 「' + E(f.t) + '」 · 점검자 ' + E(me()) + '<br>이 일지에 첨부한 사진 ' + list.length + '장이 있습니다</div>' +
+        '<button class="pb with" data-p="with"' + (up ? '' : ' disabled') + '>📷 사진 포함해서 출력<small>일지 1장 + 사진 첨부 ' + (pages || 1) + '쪽</small></button>' +
+        '<button class="pb without" data-p="without">📄 사진 빼고 출력<small>일지 1장만 (사진 칸엔 「사진 n장」 글자)</small></button>' +
+        (wait ? '<div class="pw">아직 드라이브로 보내지 못한 사진 ' + wait + '장은 첨부 쪽에 들어가지 않습니다' + (up ? '' : '. 사진이 올라간 뒤 다시 눌러 주세요') + '</div>' : '') +
+        '<button class="pc" data-p="no">취소</button></div>';
+      el.style.display = 'flex';
+      const fin = v => { el.style.display = 'none'; el.onclick = null; done(v); };
+      el.onclick = ev => { const b = ev.target.closest('[data-p]'); if (b) { if (b.disabled) return; fin(b.dataset.p === 'no' ? null : b.dataset.p); return; } if (ev.target === el) fin(null); };
     });
   }
   function phStat() {
@@ -1638,7 +1763,7 @@ ${SLIDER_CSS}
   }
 
   /* v004 저장·출력: 입력된 값 그대로 A4 1장 → 인쇄 서버 → 사무실 프린터. 같은 일지 30초 안 다시 누름 막음 */
-  const prAt = {};
+  const prAt = {}, PRT = { mode: '', last: null }; /* v018 PRT.mode='preview' = 시험(조조 확인용, 화면에서는 켤 수 없음) */
   function lastPrint(f, d) { try { return (JSON.parse(localStorage.getItem(LS_PR) || '{}'))[d + '~' + f.id] || ''; } catch (e) { return ''; } }
   function setLastPrint(f, d, v) { try { const o = JSON.parse(localStorage.getItem(LS_PR) || '{}'); o[d + '~' + f.id] = v; const ks = Object.keys(o).sort(); ks.slice(0, Math.max(0, ks.length - 200)).forEach(k => delete o[k]); localStorage.setItem(LS_PR, JSON.stringify(o)); } catch (e) {} }
   async function doPrint(f, btn) {
@@ -1646,26 +1771,34 @@ ${SLIDER_CSS}
     const ae = sr.activeElement; if (ae && ae.blur) ae.blur(); /* 쓰던 글 칸도 먼저 저장 */
     await new Promise(r => setTimeout(r, 300));
     const k = D + '~' + f.id;
-    if (prAt[k] && Date.now() - prAt[k] < 30000) { say('방금 보냈습니다. 30초 뒤에 다시 누를 수 있습니다'); return; }
+    const TST = PRT.mode === 'preview'; /* v018 시험: 서버가 PDF만 돌려줌(프린터·메일 안 보냄) */
+    if (!TST && prAt[k] && Date.now() - prAt[k] < 30000) { say('방금 보냈습니다. 30초 뒤에 다시 누를 수 있습니다'); return; }
     const key = (window.WLOCK && WLOCK.shareKey && WLOCK.shareKey()) || '';
     if (!key) { alert('로그인(잠금 해제)이 안 되어 있어 출력할 수 없습니다.\n통합재고관리 직원 아이디로 다시 열어 주세요.'); return; }
-    const rec = getRec(f, D), miss = missOf(f, rec);
-    if (!confirm('점검자: ' + me() + '\n' + md(D) + ' 「' + f.t + '」 일지를\n사무실 프린터로 1장 출력할까요?' + (me() ? '' : ''))) return;
+    const rec = getRec(f, D), miss = missOf(f, rec), phl = phList(f, rec);
+    let withPh = false;
+    if (phl.length) { const ch = await prChoose(f, phl); if (!ch) return; withPh = ch === 'with'; } /* v018 사진이 있으면 포함/빼고 고르기 */
+    else if (!confirm('점검자: ' + me() + '\n' + md(D) + ' 「' + f.t + '」 일지를\n사무실 프린터로 1장 출력할까요?')) return;
     if (miss.length && !confirm('빈칸 ' + miss.length + '개가 있습니다. 그래도 출력할까요?\n(빈칸은 인쇄본에서도 빈칸으로 나옵니다)\n\n' + miss.slice(0, 8).map((x, i) => (i + 1) + '. ' + x).join('\n') + (miss.length > 8 ? '\n…' : ''))) return;
-    prAt[k] = Date.now();
+    if (!TST) prAt[k] = Date.now();
     put(f, rec); /* 저장(공유 저장소로 보내기)도 한 번 더 */
     if (btn) { btn.disabled = true; btn.textContent = '🖨 보내는 중…'; }
     const at = ymd(new Date()) + ' ' + hmNow();
-    const html = printHtml(f, getRec(f, D), { L, W1P, by: me(), at, ver: VER, date: D });
+    const inc = withPh ? phl.filter(p => p.id) : [], phRef = {};
+    inc.forEach((p, i) => { const pg = Math.floor(i / PR_PER) + 1, x = phRef[p.rk] || (phRef[p.rk] = { n: 0, a: pg, b: pg }); x.n++; x.b = pg; });
+    const html = printHtml(f, getRec(f, D), { L, W1P, by: me(), at, ver: VER, date: D, phRef: inc.length ? phRef : null, test: TST });
     let j = null, err = '';
     try {
-      const ctl = typeof AbortController === 'function' ? new AbortController() : null; const tm = ctl ? setTimeout(() => ctl.abort(), 60000) : 0;
-      const r = await fetch(PRINT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, action: 'print', form: f.id, date: D, title: f.t, by: me(), html }), signal: ctl ? ctl.signal : undefined });
-      clearTimeout(tm); j = await r.json();
+      const body = { key, action: 'print', form: f.id, date: D, title: f.t, by: me(), html };
+      if (inc.length) body.photos = inc.map(p => ({ id: p.id, zone: p.zone, hm: p.hm, by: p.by }));
+      if (TST) { body.mode = 'preview'; body.test = true; }
+      j = await phPost(body, inc.length ? 170000 : 60000);
     } catch (e) { err = '인터넷 연결을 확인한 뒤 다시 눌러 주세요'; }
-    if (j && j.ok) {
-      const t = j.at || hmNow(); setLastPrint(f, D, t + (j.mode === 'dry' ? ' (시험 모드: 메일로만)' : ''));
-      say('🖨 사무실 프린터로 보냈습니다 (' + t + ')' + (j.mode === 'dry' ? ' · 시험 모드' : ''));
+    if (j && j.ok && TST) { PRT.last = j; say('시험 미리보기 PDF 받음 (' + (j.pages || '?') + '쪽)'); }
+    else if (j && j.ok) {
+      const t = j.at || hmNow(), pp = j.photoPages ? ' · 일지 1장 + 사진 ' + j.photoPages + '쪽' : ''; setLastPrint(f, D, t + pp + (j.mode === 'dry' ? ' (시험 모드: 메일로만)' : ''));
+      say('🖨 사무실 프린터로 보냈습니다 (' + t + ')' + pp + (j.mode === 'dry' ? ' · 시험 모드' : ''));
+      if (j.miss) alert('사진 ' + j.miss + '장은 드라이브에서 찾을 수 없어\n사진 첨부 쪽에 「사진을 찾을 수 없음」 칸으로 나갔습니다.');
     } else {
       prAt[k] = 0; err = err || (j && j.error) || '알 수 없는 오류';
       alert('출력하지 못했습니다.\n' + err + '\n\n입력한 값은 저장되어 있습니다.');
@@ -1730,6 +1863,6 @@ ${SLIDER_CSS}
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
     window.addEventListener('hashchange', () => { goTrap(); });
   }
-  window.HCK = { ph: { send: () => phSend(), count: () => phCount(), all: () => phAll('q'), keys: (id, d, rk) => phKeys(getRec(formOf(id), d), rk), add: (file, id, d, rk) => { PHS.pick = { f: id, d: d, rk: rk, rep: '' }; return phAdd(file); }, stat: () => ({ n: PHS.n, err: PHS.err, busy: PHS.busy }) }, qrParse: t => qrParse(t), printTest: (id, d, rec, o) => printHtml(formOf(id), rec || getRec(formOf(id), d), Object.assign({ L, W1P, ver: VER, date: d, test: true }, o || {})), setDate: d => { D = d; cur ? formView() : home(); }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
+  window.HCK = { prt: PRT, phList: (id, d) => phList(formOf(id), getRec(formOf(id), d)), ph: { send: () => phSend(), count: () => phCount(), all: () => phAll('q'), keys: (id, d, rk) => phKeys(getRec(formOf(id), d), rk), add: (file, id, d, rk) => { PHS.pick = { f: id, d: d, rk: rk, rep: '' }; return phAdd(file); }, stat: () => ({ n: PHS.n, err: PHS.err, busy: PHS.busy }) }, qrParse: t => qrParse(t), printTest: (id, d, rec, o) => printHtml(formOf(id), rec || getRec(formOf(id), d), Object.assign({ L, W1P, ver: VER, date: d, test: true }, o || {})), setDate: d => { D = d; cur ? formView() : home(); }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open); else setTimeout(open, 50);
 })();
