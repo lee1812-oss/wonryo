@@ -1,4 +1,4 @@
-// 빵을그리다 HACCP 현장점검 (haccp/) 오프라인 캐시 v015 · 2026-12-02 12:56
+// 빵을그리다 HACCP 현장점검 (haccp/) 오프라인 캐시 v015 · 2026-12-02 13:03
 // 이 폴더(haccp/)만 맡음. 화면·hcheck.js는 네트워크 우선(새 배포 바로 반영), 인터넷이 끊기면 저장해 둔 것으로 열림.
 const CACHE = 'hck-app-v015';
 const ASSETS = ['./', './index.html', './hcheck.js', './jsqr.js', './manifest.webmanifest', './icon_192.png', './icon_512.png', './icon_apple.png', './icon_maskable.png'];

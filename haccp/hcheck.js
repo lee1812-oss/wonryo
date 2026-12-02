@@ -14,7 +14,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v015', BUILT = '2026-12-02 12:56';
+  const VER = 'v015', BUILT = '2026-12-02 13:03';
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -839,9 +839,9 @@ ${SLIDER_CSS}
 #hck-qr.fail .qm{flex:1;display:flex;align-items:center;justify-content:center;margin:12px;border-radius:14px;font-size:21px;background:#fff;color:#0D1C42}
 #hck-qr.fail .qm.bad{color:#B71C1C}
 #hck-qr .qb{display:flex;gap:10px;flex-wrap:wrap;padding:10px 12px}
-#hck-qr .qb button{flex:1 1 150px;min-height:58px;border:0;border-radius:12px;background:#fff;color:#0D1C42;font-size:19px;font-weight:900;font-family:inherit;cursor:pointer}
+#hck-qr .qb button{flex:1 1 140px;min-height:58px;padding:0 8px;white-space:nowrap;border:0;border-radius:12px;background:#fff;color:#0D1C42;font-size:18px;font-weight:900;font-family:inherit;cursor:pointer}
 #hck-qr .qr-retry{display:none}
-#hck-qr.fail .qr-retry{display:block;background:#FCF1D0}
+#hck-qr.fail .qr-retry,#hck-qr.slow .qr-retry{display:block;background:#FCF1D0}
 #hck-qr .qn{padding:0 16px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom));font-size:16px;font-weight:700;color:#E3E8F2;text-align:center;line-height:1.45}
 @supports (height:100dvh){#hck,#hck-wh{height:100dvh}}`;
   let sr = null;
@@ -1217,7 +1217,7 @@ ${SLIDER_CSS}
   }
   function qrMsg(t, bad) { const m = QR.el && QR.el.querySelector('.qm'); if (!m) return; m.textContent = t; m.className = 'qm' + (bad ? ' bad' : ''); }
   function qrStop() {
-    clearTimeout(QR.t);
+    clearTimeout(QR.t); clearTimeout(QR.sw);
     if (QR.st) { try { QR.st.getTracks().forEach(tr => { try { tr.stop(); } catch (e) {} }); } catch (e) {} QR.st = null; }
     const v = QR.el && QR.el.querySelector('video'); if (v) { try { v.pause(); } catch (e) {} try { v.srcObject = null; } catch (e) {} }
   }
@@ -1287,12 +1287,13 @@ ${SLIDER_CSS}
     if (!sr || !box) return;
     if (cur && Object.keys(pend).some(k => pend[k] && String(pend[k].raw || '').trim()) && !confirm('「기록」을 누르지 않은 온도 칸이 있습니다.\n그 숫자는 저장되지 않습니다. 그대로 QR을 찍을까요?')) return;
     commitNow(); bandHide();
-    const d = qrEl(); d.classList.remove('fail'); d.style.display = 'flex'; QR.on = true; QR.last = ''; qrMsg('카메라를 켜는 중…');
+    const d = qrEl(); d.classList.remove('fail'); d.classList.remove('slow'); d.style.display = 'flex'; QR.on = true; QR.last = ''; qrMsg('카메라를 켜는 중…');
+    clearTimeout(QR.sw); QR.sw = setTimeout(() => { if (QR.on && !QR.st && !d.classList.contains('fail')) { d.classList.add('slow'); qrMsg('카메라를 묻는 창이 뜨면 「허용」을 눌러 주세요. 안 켜지면 아래 버튼을 눌러 주세요.'); } }, 4000);
     const md = navigator.mediaDevices;
     if (!md || !md.getUserMedia) { qrFail('이 기기에서는 앱 안 카메라를 쓸 수 없습니다. 「사진 찍어 읽기」나 「목록에서 고르기」를 눌러 주세요.'); return; }
     md.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }).then(st => {
       if (!QR.on) { st.getTracks().forEach(tr => tr.stop()); return; }
-      QR.st = st; const v = d.querySelector('video'); v.setAttribute('playsinline', ''); v.muted = true; v.srcObject = st;
+      QR.st = st; d.classList.remove('slow'); const v = d.querySelector('video'); v.setAttribute('playsinline', ''); v.muted = true; v.srcObject = st;
       try { const pp = v.play(); if (pp && pp.catch) pp.catch(() => {}); } catch (e) {}
       qrMsg('QR을 네모 안에 맞춰 주세요');
       qrEngine().then(ok => { if (!QR.on) return; if (!ok) { qrFail('QR 읽기 도구를 불러오지 못했습니다. 인터넷을 확인한 뒤 다시 찍어 주세요.'); return; } qrLoop(); });
@@ -1392,11 +1393,13 @@ ${SLIDER_CSS}
     if (!cur) return; const f = cur, rec = getRec(f, D), k = t.dataset.k;
     if (!me()) { needMe(); return; }
     if (kind === 'note') { const e = rec.it[k]; if (!e) return; rec.it[k] = stamp(Object.assign({}, e, { note: t.value.trim() })); put(f, rec); return; }
-    if (kind === 'num') { const v = numClean(t.value); if (ev.type === 'input') return; rec.it[k] = stamp({ v: v === '' ? '' : +v }); put(f, rec); return formView(); }
+    if (kind === 'num') { const v = numClean(t.value); if (ev.type === 'input') return; rec.it[k] = stamp({ v: v === '' ? '' : +v }); put(f, rec); return softView(); }
     if (kind === 'txt') { rec.it[k] = stamp({ v: t.value.trim() }); const pp = k.match(/^(p\d)\|/); if (pp) touchPerson(rec, pp[1]); put(f, rec); return; }
     if (kind === 'pname') { rec.it[k + '|name'] = stamp({ v: t.value }); put(f, rec); return; }
     if (kind === 'memo') { rec[k] = stamp({ v: t.value.trim() }); put(f, rec); return; }
   }
+  /* v015 숫자 칸 저장 뒤 다시 그릴 때, 방금 누른 다음 칸의 커서를 지키고 전체 선택 */
+  function softView() { setTimeout(() => { if (!cur || !box) return; const a = sr.activeElement; const ok = a && box.contains(a) && a.dataset && a.dataset.k && a.tagName === 'INPUT'; const k = ok ? a.dataset.k : '', ki = ok ? a.dataset.in : ''; formView(); if (k) { const n = box.querySelector('input[data-in="' + ki + '"][data-k="' + k + '"]'); if (n) { try { n.focus({ preventScroll: true }); } catch (e) { n.focus(); } } } }, 0); }
   function numClean(s) { return String(s || '').replace(/[^\d]/g, '').replace(/^0+(?=\d)/, ''); }
   function liveTot(t) { const ng = t.closest('.ng'); const tb = ng && ng.querySelector('.tot b'); if (!tb) return; let s = 0, any = false; ng.querySelectorAll('input[data-in="num"]').forEach(x => { if (x.value !== '') { any = true; s += +x.value || 0; } }); tb.textContent = any ? String(s) : ''; }
   function finish(f, rec) {
@@ -1521,6 +1524,6 @@ ${SLIDER_CSS}
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
     window.addEventListener('hashchange', () => { goTrap(); });
   }
-  window.HCK = { printTest: (id, d, rec, o) => printHtml(formOf(id), rec || getRec(formOf(id), d), Object.assign({ L, W1P, ver: VER, date: d, test: true }, o || {})), setDate: d => { D = d; cur ? formView() : home(); }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
+  window.HCK = { qrParse: t => qrParse(t), printTest: (id, d, rec, o) => printHtml(formOf(id), rec || getRec(formOf(id), d), Object.assign({ L, W1P, ver: VER, date: d, test: true }, o || {})), setDate: d => { D = d; cur ? formView() : home(); }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open); else setTimeout(open, 50);
 })();
