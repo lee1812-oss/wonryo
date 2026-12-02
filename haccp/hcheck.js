@@ -17,7 +17,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v018', BUILT = '2026-12-02 14:13';
+  const VER = 'v018', BUILT = '2026-12-02 14:18';
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -884,7 +884,7 @@ ${SLIDER_CSS}
 #hck-prc .pb[disabled]{opacity:.45;cursor:default}
 #hck-prc .pw{font-size:16px;font-weight:800;color:#9A3412;background:#FFF1E6;border-radius:10px;padding:10px 12px;margin:0 0 12px;line-height:1.45}
 #hck-prc .pc{width:100%;min-height:56px;border-radius:12px;border:1.5px solid #64748B;background:#F8FAFC;color:#0F172A;font-size:19px;font-weight:900;font-family:inherit;cursor:pointer}
-#hck-pv{flex-direction:column;background:rgba(0,0,0,.92);color:#fff;padding:0}
+#hck-pv{flex-direction:column;background:#0B0F19;color:#fff;padding:0}
 #hck-pv .pvt{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:10px 12px;flex:0 0 auto}
 #hck-pv .pvc{flex:1 1 auto;min-width:0;font-size:18px;font-weight:900;line-height:1.35}
 #hck-pv .pvc small{font-size:16px;font-weight:700;color:#CBD5E1}
@@ -1532,7 +1532,7 @@ ${SLIDER_CSS}
         const e = rec.it[k], v = e.v, cid = k.split('|')[2];
         const ms = v.id && PHS.miss[v.id];
         return '<div class="pht"><div class="phi" data-a="phview" data-k="' + E(k) + '" data-cid="' + E(cid) + '" data-id="' + E(v.id || '') + '" title="누르면 크게 보기">' + (PHS.th[cid] ? '<img src="' + PHS.th[cid] + '" alt="사진">' : '<span>사진</span>') + '</div>' +
-          '<div class="phm">' + E(v.hm || '') + ' · ' + E(e.by || '') + '<br><b class="' + (ms ? 'miss' : v.st === 'ok' ? 'ok' : 'wt') + '">' + (ms ? '⚠ 사진을 찾을 수 없음' : v.st === 'ok' ? '✔ 드라이브 저장됨' : '⏳ 보내는 중') + '</b></div>' +
+          '<div class="phm">' + E(v.hm || '') + ' · ' + E(e.by || '') + '<br><b class="' + (ms ? 'miss' : v.st === 'ok' ? 'ok' : 'wt') + '">' + (ms ? '⚠ 드라이브에 없음' : v.st === 'ok' ? '✔ 드라이브 저장됨' : '⏳ 보내는 중') + '</b></div>' +
           '<div class="phbt"><button data-a="phre" data-k="' + E(k) + '">다시 찍기</button><button class="del" data-a="phdel" data-k="' + E(k) + '">삭제</button></div></div>';
       }).join('') + '</div>';
     }
@@ -1549,7 +1549,7 @@ ${SLIDER_CSS}
       if (PHS.th[cid]) { img(); return; }
       const other = () => {
         if (!id) { el.innerHTML = '<span>다른 기기에서<br>보내는 중</span>'; return; }
-        if (PHS.miss[id]) { el.innerHTML = '<span class="miss">사진을<br>찾을 수 없음</span>'; const b = el.parentNode && el.parentNode.querySelector('.phm b'); if (b) { b.className = 'miss'; b.textContent = '⚠ 사진을 찾을 수 없음'; } return; }
+        if (PHS.miss[id]) { el.innerHTML = '<span class="miss">사진을<br>찾을 수 없음</span>'; const b = el.parentNode && el.parentNode.querySelector('.phm b'); if (b) { b.className = 'miss'; b.textContent = '⚠ 드라이브에 없음'; } return; }
         if (PHS.fail[id] && Date.now() - PHS.fail[id] < 60000) { el.innerHTML = '<span>불러오지 못함<br><small>누르면 다시</small></span>'; return; }
         el.innerHTML = '<span>사진<br>불러오는 중…</span>';
         if (!PHS.tw[id]) PHS.tw[id] = cid;
@@ -1642,7 +1642,7 @@ ${SLIDER_CSS}
       el.innerHTML = '<div class="pcard" role="dialog" aria-label="출력 방법 고르기"><div class="pt">🖨 출력 방법을 골라 주세요</div>' +
         '<div class="pi">' + E(md(D)) + ' 「' + E(f.t) + '」 · 점검자 ' + E(me()) + '<br>이 일지에 첨부한 사진 ' + list.length + '장이 있습니다</div>' +
         '<button class="pb with" data-p="with"' + (up ? '' : ' disabled') + '>📷 사진 포함해서 출력<small>일지 1장 + 사진 첨부 ' + (pages || 1) + '쪽</small></button>' +
-        '<button class="pb without" data-p="without">📄 사진 빼고 출력<small>일지 1장만 (사진 칸엔 「사진 n장」 글자)</small></button>' +
+        '<button class="pb without" data-p="without">📄 사진 빼고 출력<small>일지 1장만</small></button>' +
         (wait ? '<div class="pw">아직 드라이브로 보내지 못한 사진 ' + wait + '장은 첨부 쪽에 들어가지 않습니다' + (up ? '' : '. 사진이 올라간 뒤 다시 눌러 주세요') + '</div>' : '') +
         '<button class="pc" data-p="no">취소</button></div>';
       el.style.display = 'flex';
