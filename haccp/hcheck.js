@@ -1,3 +1,4 @@
+/* ══ HACCP 현장점검 v014 (2026-12-02 11:59 포집기 QR: 포충등·보행트랩·쥐트랩 옆 QR(haccp/#trap=L-01 등)을 찍으면 주간일지의 그 위치 칸으로 바로 가서 칸을 노랗게 표시하고 첫 칸에 커서. L-01~03=포충등 b1~3, W-01~06=보행트랩 g1~6, R-01~04=쥐트랩 r1~4. 앱이 열린 채 다른 QR을 찍어도(주소 # 바뀜) 그 칸으로 이동) ══ */
 /* ══ HACCP 현장점검 v012 (2026-12-01 08:28 온도 막대 비선형 눈금: 기준 안(적정) 구간이 막대의 80%, 기준 밖 양쪽은 각 10%로 짧게(끝으로 갈수록 압축). 값↔위치 = slMap·slPos·slVal 하나로 막대 색·손잡이·눈금·누른 위치 모두 계산. 휴대폰(폭 430 이하)은 −0.1/+0.1을 막대 아래로 내려 막대를 넓힘) ══ */
 /* ══ HACCP 현장점검 v010 (2026-11-30 21:12 별도 앱으로 분리: 주소 haccp/ · 통합재고관리 index.html을 불러오지 않음 → 열 때 생산일지 화면이 보이지 않음. 로그인·공유 저장소 접속은 haccp/index.html의 최소 코드(같은 아이디·비밀번호, 같은 저장 키). 대기열은 이 앱 자체(wonryo_hck_outbox_v1), 옛 check.html은 haccp/로 자동 이동) */
 /* ══ HACCP 현장점검 v009 (2026-11-30 21:01 휴대폰·태블릿 화면 맞춤: 문서 옆 넘침 0(뒤 화면 스크롤 막음), 목록 카드 배지 줄바꿈, 일지 줄 칸이 화면 폭 안에서 줄바꿈(입력칸 최소폭 0), 상단 바 좁은 화면 2줄·연도/「업데이트」 줄임, 온도 판 「확인」 아래 고정·낮은 화면 압축·회전 때 눈금 다시 그림, 화면 높이 --vh(innerHeight)·dvh는 지원 때만, 글자 clamp) · v008 (2026-11-30 20:39 온도 막대 색을 관공서 서식 톤으로: 단색 블록 대신 부드러운 그라데이션(기준 가운데 차분한 초록 #2E7D4F → 경계 샌드 #D6B25E → 기준 밖 절제된 적색 #B42318), 기준선 흰 눈금선, 막대 1px 테두리·안쪽 그림자, 손잡이 흰 바탕·얇은 테두리, 숫자·배지 색을 손잡이 위치 색에 맞춤(값→색 함수 slColor 하나), 기준선 1℃ 안쪽은 「기준 안 · 경계 근접」) · v007 (2026-11-30 20:31 온도 입력을 휠 대신 위 가로 막대 슬라이더로: 두꺼운 막대(64px)·큰 손잡이를 좌우로 끌기/누르기 0.1℃ 단위, 기준 구간 초록·밖 연한 빨강, 양옆 −0.1/+0.1(길게 누르면 계속), 저장 src:'slider') · v006 (2026-11-30 20:15 인쇄본을 K-HACCP 출력 양식 그대로(결재칸·표 칸·체크박스) · 온도 휠 디자인(원통·기준 막대·최근 기록값 칩) · 미흡 사유·특이사항 「🎤 말로 입력」)
@@ -12,7 +13,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v013', BUILT = '2026-12-01 15:28';
+  const VER = 'v014', BUILT = '2026-12-02 11:59';
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
   const PRINT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec', LS_PR = 'wonryo_hck_print';
@@ -1114,8 +1115,28 @@ ${SLIDER_CSS}
     h += '<div class="fin">' + (c.done ? '<button class="big sub" data-a="undone">완료 취소</button>' : '') + '<button class="big" data-a="finish">' + (c.done ? '다시 완료 저장' : '작성 완료') + '</button></div>';
     h += '</div>';
     const st = box.scrollTop; box.innerHTML = h; box.scrollTop = st; paintSync();
+    if (trapK && cur && cur.id === 'weekly') markTrap(false);
   }
   function redraw() { if (!box) return; if (cur) { const a = sr.activeElement; if (a && box.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; formView(); } else home(); }
+
+
+  /* ── v014 포집기 QR → 주간일지 그 칸 ── */
+  let trapK = '';
+  const TRAP_NAME = { L: '포충등', W: '보행해충트랩', R: '쥐트랩' };
+  function trapOf() { try { const s = (location.hash || '') + '&' + (location.search || ''); const m = s.match(/trap=([LWR])-?0*(\d+)/i); if (!m) return null; const p = m[1].toUpperCase(); return { k: { L: 'b', W: 'g', R: 'r' }[p] + (+m[2]), label: p + '-' + pad(+m[2]), kind: TRAP_NAME[p] }; } catch (e) { return null; } }
+  function markTrap(move) {
+    const inp = box && box.querySelector('input[data-k="' + trapK + '|0"]'); const row = inp && inp.closest('.r'); if (!row) return;
+    row.style.outline = '4px solid #E8A317'; row.style.outlineOffset = '3px'; row.style.background = '#FFF6D6'; row.style.borderRadius = '10px';
+    if (move) { row.scrollIntoView({ block: 'center' }); setTimeout(() => { try { inp.focus(); } catch (e) {} }, 350); }
+  }
+  function goTrap() {
+    const t = trapOf(); const wf = FORMS.find(x => x.id === 'weekly'); if (!t || !wf) return false;
+    const row = rowsOf(wf).find(r => r.k === t.k); if (!row) { say('라벨 ' + t.label + '에 맞는 칸이 주간일지에 없습니다'); return false; }
+    trapK = t.k; cur = wf; formView(); setTimeout(() => markTrap(true), 200);
+    say(t.label + ' ' + t.kind + ' · ' + row.t + ' 칸입니다. 잡힌 수를 넣으세요' + (me() ? '' : ' (먼저 「점검자」를 골라 주세요)'));
+    if (!me()) setTimeout(() => { const s = box.querySelector('select[data-a="me"]'); if (s) { s.style.outline = '4px solid #C62828'; s.style.outlineOffset = '2px'; } }, 300);
+    return true;
+  }
 
   /* ── 온도 저장 (숫자판·휠 공통) ── */
   function saveTemp(f, k, v, src) {
@@ -1290,7 +1311,8 @@ ${SLIDER_CSS}
     /* v003 일지 QR: 코팅한 일지에 붙인 QR(check.html?f=일지 → v010부터 haccp/?f=일지로 자동 이동)로 열면 그 일지를 바로 보여 주고, 점검자를 먼저 고르게 표시 */
     let qf = ''; try { qf = new URLSearchParams(location.search).get('f') || ''; } catch (e) {}
     const qform = qf && FORMS.find(x => x.id === qf);
-    if (qform) {
+    if (goTrap()) { /* v014 포집기 QR */ }
+    else if (qform) {
       cur = qform; formView(); box.scrollTop = 0;
       if (!me()) setTimeout(() => { const s = box.querySelector('select[data-a="me"]'); if (s) { s.style.outline = '4px solid #C62828'; s.style.outlineOffset = '2px'; } say('먼저 「점검자」에서 이름을 골라 주세요'); }, 300);
     } else home();
@@ -1298,6 +1320,7 @@ ${SLIDER_CSS}
     setInterval(() => { if (!document.hidden) pull(); }, 60000);
     setInterval(paintSync, 5000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+    window.addEventListener('hashchange', () => { goTrap(); });
   }
   window.HCK = { printTest: (id, d, rec, o) => printHtml(formOf(id), rec || getRec(formOf(id), d), Object.assign({ L, W1P, ver: VER, date: d, test: true }, o || {})), setDate: d => { D = d; cur ? formView() : home(); }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open); else setTimeout(open, 50);
