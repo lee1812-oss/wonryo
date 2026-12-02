@@ -1,3 +1,4 @@
+/* ══ HACCP 현장점검 v016 (12-02 13:21 구역 사진 첨부: 숫자 칸이 있는 구역(포충등·보행트랩·쥐트랩)과 「미흡」 칸에 「📷 사진 첨부」(카메라)·「앨범」(사진 고르기) → 기기에서 긴 변 1280px·JPEG 0.8로 줄여 인쇄 서버(Apps Script 「HACCP 일지 인쇄」 v002)로 보내 drawbread01 드라이브 「HACCP 현장점검 사진\날짜\」에 저장. 기록에는 rec.it['ph|구역|번호'] = {v:{st,id,nm,hm,n,at}} 목록만(사진 데이터 없음, 삭제는 v.del). 구역당 3장, 썸네일·다시 찍기·삭제, 숫자 1 이상·미흡이면 「사진 첨부 권장」. 보내지 못한 사진은 기기(IndexedDB wonryo_hck_photo)에 모아 두었다가 다시 연결되면 자동 전송. 인쇄본은 그 구역에 「사진 n장」만. QR로 들어간 강조 구역 카드 안에 [📷 사진 첨부] [✔ 저장 · 📷 다음 구역 QR], 위·아래 큰 QR 버튼과 저장 띠는 없앰(강조 구역 없을 때만 위에 작은 「📷 QR 찍기」) ══ */
 /* ══ HACCP 현장점검 v015 (2026-12-02 12:56 숫자 칸·QR 이어 찍기: 숫자 칸은 빈칸+회색 0 안내, 누르면 전체 선택이라 치면 덮어쓰기, 앞자리 0 자동 제거(02→2, 0·0.5·-0.5 유지), 합계는 넣은 칸만 더하고 모두 빈칸이면 빈칸. 「📷 다음 구역 QR 찍기」 버튼(일지 위·아래·목록) → 앱 안 카메라(BarcodeDetector, 없으면 같은 폴더 jsqr.js)로 일지 QR(?f=)·포집기 QR(#trap=)·is.gd/bbhaccp를 읽어 입력 중 칸 저장 후 바로 이동, 저장·이동 뒤 「✔ 저장됨 · 다음 구역 QR 찍기」 띠) ══ */
 /* ══ HACCP 현장점검 v014 (2026-12-02 11:59 포집기 QR: 포충등·보행트랩·쥐트랩 옆 QR(haccp/#trap=L-01 등)을 찍으면 주간일지의 그 위치 칸으로 바로 가서 칸을 노랗게 표시하고 첫 칸에 커서. L-01~03=포충등 b1~3, W-01~06=보행트랩 g1~6, R-01~04=쥐트랩 r1~4. 앱이 열린 채 다른 QR을 찍어도(주소 # 바뀜) 그 칸으로 이동) ══ */
 /* ══ HACCP 현장점검 v012 (2026-12-01 08:28 온도 막대 비선형 눈금: 기준 안(적정) 구간이 막대의 80%, 기준 밖 양쪽은 각 10%로 짧게(끝으로 갈수록 압축). 값↔위치 = slMap·slPos·slVal 하나로 막대 색·손잡이·눈금·누른 위치 모두 계산. 휴대폰(폭 430 이하)은 −0.1/+0.1을 막대 아래로 내려 막대를 넓힘) ══ */
@@ -14,7 +15,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v015', BUILT = '2026-12-02 13:03';
+  const VER = 'v016', BUILT = '2026-12-02 13:21';
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -266,7 +267,7 @@
       paintSync();
     };
     qT[k] = setTimeout(fire, 600);
-    if (cur && !QR.on) bandShow(); /* v015 저장 직후 안내 띠 */
+    /* v016 저장 띠 자동 표시 없앰 (구역 카드 안 버튼으로) */
   }
   function flushQ() { Object.keys(qF).forEach(k => { clearTimeout(qT[k]); try { qF[k](); } catch (e) {} }); } /* v015 QR 이동 전 바로 공유 대기열로 */
   function applyRow(row) {
@@ -843,6 +844,31 @@ ${SLIDER_CSS}
 #hck-qr .qr-retry{display:none}
 #hck-qr.fail .qr-retry,#hck-qr.slow .qr-retry{display:block;background:#FCF1D0}
 #hck-qr .qn{padding:0 16px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom));font-size:16px;font-weight:700;color:#E3E8F2;text-align:center;line-height:1.45}
+#hck .r.hot{outline:4px solid #E8A317;outline-offset:3px;background:#FFF6D6;border-radius:10px}
+#hck .phb{grid-column:1/-1;display:flex;gap:8px;margin-top:2px;width:100%;min-width:0}
+#hck .phb button{min-height:56px;border-radius:12px;font-size:19px;font-weight:900;font-family:inherit;cursor:pointer;line-height:1.2;padding:4px 10px}
+#hck .phb .pha{flex:1 1 0;border:2px solid #0D1C42;background:#fff;color:#0D1C42}
+#hck .phb .pha small{font-size:15px;font-weight:800;color:#3C4A5E}
+#hck .phb .phg{flex:0 0 64px;border:2px solid #94A3B8;background:#F8FAFC;color:#0F172A;font-size:16px;padding:0}
+#hck .phb .qrn{flex:1.25 1 0;border:0;background:#0D1C42;color:#fff}
+#hck .phb button[disabled]{opacity:.45}
+#hck .phrec{grid-column:1/-1;margin-top:8px;font-size:16px;font-weight:700;color:#7C2D12;line-height:1.4}
+#hck .phrec span{display:inline-block;background:#C2410C;color:#fff;border-radius:8px;padding:3px 10px;font-weight:900;margin-right:4px}
+#hck .phrec.ok{color:#334155}
+#hck .phl{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}
+#hck .pht{flex:0 1 150px;min-width:0;border:1.5px solid #CBD5E1;border-radius:12px;padding:6px;background:#fff}
+#hck .phi{width:100%;height:110px;border-radius:8px;background:#E2E8F0;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:15px;font-weight:800;color:#334155;text-align:center;line-height:1.3}
+#hck .phi img{width:100%;height:100%;object-fit:cover;display:block}
+#hck .phm{font-size:14px;font-weight:700;color:#1F2937;margin:5px 0;line-height:1.35;word-break:keep-all}
+#hck .phm b.ok{color:#0B6B2E}#hck .phm b.wt{color:#B45309}
+#hck .phbt{display:flex;gap:6px}
+#hck .phbt button{flex:1 1 0;min-height:54px;padding:0 4px;border-radius:10px;border:1.5px solid #64748B;background:#F8FAFC;color:#0F172A;font-size:15px;font-weight:900;font-family:inherit;white-space:nowrap}
+#hck .phbt button.del{border-color:#B91C1C;color:#B91C1C;background:#fff}
+#hck .phst{margin:8px 0 0;padding:10px 12px;border-radius:10px;font-size:17px;font-weight:900;line-height:1.4}
+#hck .phst.go{background:#E0F2FE;color:#0C4A6E}#hck .phst.wait{background:#FFF1E6;color:#9A3412}
+#hck .qrsw{display:flex;justify-content:flex-end;margin:8px 0 4px}
+#hck .qrs{min-height:54px;padding:0 18px;border:2px solid #0D1C42;border-radius:12px;background:#fff;color:#0D1C42;font-size:18px;font-weight:900;font-family:inherit;cursor:pointer}
+@media (max-width:430px){#hck .phb button{font-size:17px;padding:4px 6px}#hck .phb .phg{flex-basis:56px}#hck .pht{flex-basis:calc(50% - 5px)}#hck .phi{height:96px}}
 @supports (height:100dvh){#hck,#hck-wh{height:100dvh}}`;
   let sr = null;
 
@@ -918,6 +944,7 @@ ${SLIDER_CSS}
       const e = rec.it[r.k] || {}, lb = L[r.o] || L.ok;
       let h = '<div class="r">' + q + '<div class="ch"><button class="y' + (e.v === 'y' ? ' on' : '') + '" data-a="set" data-k="' + r.k + '" data-v="y">' + (e.v === 'y' ? '✔ ' : '') + lb[0] + '</button><button class="n' + (e.v === 'n' ? ' on' : '') + '" data-a="set" data-k="' + r.k + '" data-v="n">' + (e.v === 'n' ? '✖ ' : '') + lb[1] + '</button></div>';
       if (e.v === 'n') h += '<div class="why"><input data-in="note" data-k="' + r.k + '" placeholder="무엇이 문제인가요? (이탈 내용·조치)" value="' + E(e.note || '') + '"></div>' + vbar('note', r.k);
+      if (e.v === 'n' || phKeys(rec, r.k).length) h += phBar(f, rec, r, false, e.v === 'n'); /* v016 */
       return h + '</div>';
     }
     if (r.ty === 'temp') {
@@ -932,7 +959,8 @@ ${SLIDER_CSS}
     }
     if (r.ty === 'nums') {
       let tot = 0, any = false; const ins = r.cols.map((c, i) => { const e = rec.it[r.k + '|' + i]; const v = e && e.v !== '' && e.v != null ? e.v : ''; if (v !== '') { any = true; tot += +v || 0; } return '<label>' + E(c) + '<input data-in="num" data-k="' + r.k + '|' + i + '" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + E(v) + '"></label>'; }).join('');
-      return '<div class="r">' + q + '<div class="ng">' + ins + '<span class="tot">합계 <b>' + (any ? tot : '') + '</b></span><button class="zero" data-a="zero" data-k="' + r.k + '">포획 없음 (0)</button></div></div>';
+      const got1 = r.cols.some((c, i) => { const e = rec.it[r.k + '|' + i]; return e && +e.v >= 1; });
+      return '<div class="r' + (r.k === trapK ? ' hot' : '') + '">' + q + '<div class="ng">' + ins + '<span class="tot">합계 <b>' + (any ? tot : '') + '</b></span><button class="zero" data-a="zero" data-k="' + r.k + '">포획 없음 (0)</button></div>' + phBar(f, rec, r, r.k === trapK, got1) + '</div>';
     }
     const e = rec.it[r.k] || {};
     if (r.ty === 'time') return '<div class="r">' + q + '<div class="txt"><input type="time" data-in="txt" data-k="' + r.k + '" value="' + E(e.v || '') + '"><button class="now" data-a="now" data-k="' + r.k + '">지금 시각</button></div></div>';
@@ -953,6 +981,7 @@ ${SLIDER_CSS}
     const cb = on => '<img class="cb" src="' + (on ? CB_ON : CB_OFF) + '">';
     const off = p => { const e = rec.it[p + '|off']; return !!(e && e.v === 1); };
     const val = k => { const e = rec.it[k]; return e && e.v != null ? String(e.v) : ''; };
+    const phP = k => { const n = phKeys(rec, k).length; return n ? '<div class="hh">사진 ' + n + '장</div>' : ''; }; /* v016 인쇄본은 「사진 n장」 글자만 */
     const by = o.by || '';
     /* 미흡 사유는 K-HACCP 양식에 따로 칸이 없어 특이사항 칸에 그대로 옮긴다 (적힌 글 그대로) */
     const bad = [];
@@ -975,7 +1004,7 @@ ${SLIDER_CSS}
     let body = '';
     if (f.id === 'daily') {
       const R = {}; f.secs.forEach(s => s.rows.forEach(r => { R[r.k] = r; }));
-      const q = k => '<td class="b5 qq" colspan="4">' + X(R[k].t) + '</td>' + okCells(rec.it[k]);
+      const q = k => '<td class="b5 qq" colspan="4">' + X(R[k].t) + phP(k) + '</td>' + okCells(rec.it[k]);
       const tq = '냉장/냉동실은 적정 온도를 유지하는가?<br>․냉장 0～10℃ / ․냉동 -18℃ 이하<br>․급냉 -35～-30℃';
       const tr3 = (p, cls) => ['냉장창고', '냉동창고', '급냉창고'].map((nm, i) => (i ? '<tr class="' + cls + '">' : '') + '<td class="b5 c">' + X(R[p + '|' + nm].t) + '</td>' + tempCell(R[p + '|' + nm]) + '<td class="b6 c">℃</td></tr>').join('');
       body = '<table class="kt"><colgroup><col style="width:19.2mm"><col style="width:13.21mm"><col style="width:38.75mm"><col style="width:23.71mm"><col style="width:20.82mm"><col style="width:35.61mm"><col style="width:19.23mm"><col style="width:19.23mm"></colgroup>' +
@@ -1001,7 +1030,7 @@ ${SLIDER_CSS}
       /* v013: K-HACCP 주간일지 2026-12-01 개정 양식 그대로 (일반위생관리 및 공정점검표(주간) + 방충·방서 점검표(매주 금요일)) */
       const R = {}; f.secs.forEach(s => s.rows.forEach(r => { R[r.k] = r; }));
       const nv = k => { const v = memo(k); const n = (f.notes || []).find(x => x[0] === k); return v || (n ? n[2] : ''); };
-      const q = k => { const e = rec.it[k]; return '<td class="b5 qq">' + X(R[k].t) + (e && e.v === 'n' && e.note ? '<div class="red">└ ' + X(e.note) + '</div>' : '') + '</td>' + okCells(e); };
+      const q = k => { const e = rec.it[k]; return '<td class="b5 qq">' + X(R[k].t) + phP(k) + (e && e.v === 'n' && e.note ? '<div class="red">└ ' + X(e.note) + '</div>' : '') + '</td>' + okCells(e); };
       const spW = [memo('sp')].concat(bad).filter(Boolean).join('\n');
       const t0 = '<table class="kt wkt"><colgroup><col style="width:21mm"><col style="width:17mm"><col><col style="width:21mm"><col style="width:21mm"></colgroup>' +
         '<tr class="rT"><td class="b13 ttl2" colspan="5">일반위생관리 및 공정점검표<div class="sub">(주간)</div></td></tr>' +
@@ -1020,14 +1049,14 @@ ${SLIDER_CSS}
         '<tr class="rI"><td class="b14 c inf" colspan="2">점검 일자</td><td class="b15 c infv" colspan="9">' + X(d) + '</td></tr>' +
         '<tr class="rS"><td class="b8 b9 sec" colspan="11">■ 포충등 - 비래해충</td></tr>' +
         '<tr class="rH"><td class="b8 c">설비위치</td>' + ['파리', '나방', '모기', '하루살이'].map(c => cell(c, 'b7', 2)).join('') + cell('기타', 'b7', 1) + cell('합계', 'b9', 1) + '</tr>';
-      ['b1', 'b2', 'b3'].forEach(k => { t1 += '<tr class="rN"><td class="b8 c sm">' + X(R[k].t) + '</td>' + [0, 1, 2, 3].map(j => cell(n(k, j), 'b5', 2)).join('') + cell(n(k, 4), 'b5', 1) + cell(tot([0, 1, 2, 3, 4].map(j => [k, j])), 'b6', 1) + '</tr>'; });
+      ['b1', 'b2', 'b3'].forEach(k => { t1 += '<tr class="rN"><td class="b8 c sm">' + X(R[k].t) + phP(k) + '</td>' + [0, 1, 2, 3].map(j => cell(n(k, j), 'b5', 2)).join('') + cell(n(k, 4), 'b5', 1) + cell(tot([0, 1, 2, 3, 4].map(j => [k, j])), 'b6', 1) + '</tr>'; });
       t1 += '<tr class="rS"><td class="b8 b9 sec" colspan="11">■ 보행해충트랩</td></tr>' +
         '<tr class="rH"><td class="b8 c" colspan="3">설비위치</td>' + ['나방', '모기', '하루살이'].map(c => cell(c, 'b7', 2)).join('') + cell('기타', 'b7', 1) + cell('합계', 'b9', 1) + '</tr>';
-      ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'].forEach(k => { t1 += '<tr class="rN"><td class="b8 c sm" colspan="3">' + X(R[k].t) + '</td>' + [0, 1, 2].map(j => cell(n(k, j), 'b5', 2)).join('') + cell(n(k, 3), 'b5', 1) + cell(tot([0, 1, 2, 3].map(j => [k, j])), 'b6', 1) + '</tr>'; });
+      ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'].forEach(k => { t1 += '<tr class="rN"><td class="b8 c sm" colspan="3">' + X(R[k].t) + phP(k) + '</td>' + [0, 1, 2].map(j => cell(n(k, j), 'b5', 2)).join('') + cell(n(k, 3), 'b5', 1) + cell(tot([0, 1, 2, 3].map(j => [k, j])), 'b6', 1) + '</tr>'; });
       const RT = ['r1', 'r2', 'r3', 'r4'], RS = [3, 2, 2, 2];
       t1 += '<tr class="rS"><td class="b8 b9 sec" colspan="11">■ 쥐트랩</td></tr>' +
         '<tr class="rH"><td class="b8 c" rowspan="2">쥐트랩</td>' + cell('영업장 내부', 'b7', 5) + cell('영업장 외부', 'b7', 4) + '<td class="b9 c" rowspan="2">합계</td></tr>' +
-        '<tr class="rH">' + RT.map((k, i) => cell(R[k].t, 'b7', RS[i])).join('') + '</tr>';
+        '<tr class="rH">' + RT.map((k, i) => '<td class="b7 c" colspan="' + RS[i] + '">' + X(R[k].t) + phP(k) + '</td>').join('') + '</tr>';
       ['쥐', '기타'].forEach((nm, j) => { t1 += '<tr class="rN"><td class="b8 c">' + nm + '</td>' + RT.map((k, i) => cell(n(k, j), 'b5', RS[i])).join('') + cell(tot(RT.map(k => [k, j])), 'b6', 1) + '</tr>'; });
       t1 += '<tr class="rF"><td class="b8 c" colspan="4">관리사항</td><td class="b7 c" colspan="4">기준이탈(원인파악)</td><td class="b9 c" colspan="3">개선조치(조치사항)</td></tr>' +
         '<tr class="rV"><td class="b10 c sm" colspan="4">' + BR(nv('bmg')) + '</td><td class="b11 c sm" colspan="4">' + BR(nv('bsp')) + '</td><td class="b12 c sm" colspan="3">' + BR(nv('bac')) + '</td></tr></table>';
@@ -1061,7 +1090,7 @@ ${SLIDER_CSS}
           inner += '<tr class="rH"><td class="b8 c" style="width:15%">구 분</td><td class="b7 c">점 검 내 용</td>' + (okr ? '<td class="b7 c" style="width:11%">' + X(lb[0]) + '</td><td class="b9 c" style="width:11%">' + X(lb[1]) + '</td>' : '<td class="b9 c" colspan="2" style="width:22%">기 록</td>') + '</tr>';
           rs.forEach((r, i) => {
             const first = i === 0 ? '<td class="b8 c" rowspan="' + rs.length + '">' + X(s.t) + '</td>' : '';
-            const qx = (r.g ? '[' + X(r.g) + '] ' : '') + X(r.t) + (r.h ? '<div class="hh">' + X(r.h) + '</div>' : '') + (r.std ? '<div class="hh">기준 ' + X(r.std) + '</div>' : '');
+            const qx = (r.g ? '[' + X(r.g) + '] ' : '') + X(r.t) + (r.h ? '<div class="hh">' + X(r.h) + '</div>' : '') + (r.std ? '<div class="hh">기준 ' + X(r.std) + '</div>' : '') + phP(r.k);
             if (r.ty === 'ok' || !r.ty) { const e = rec.it[r.k]; inner += '<tr class="r1">' + first + '<td class="b5 qq">' + qx + (e && e.v === 'n' && e.note ? '<div class="red">└ ' + X(e.note) + '</div>' : '') + '</td>' + (okr ? okCells(e) : '<td class="b6 c" colspan="2">' + (e && e.v ? X(e.v === 'y' ? lb[0] : lb[1]) : '') + '</td>') + '</tr>'; return; }
             let v = '';
             if (r.ty === 'temp') { const e = rec.tp[r.k]; if (e && e.v != null && e.v !== '') { const out = !isNaN(+e.v) && (+e.v < r.lo || +e.v > r.hi); v = '<span class="' + (out ? 'red' : '') + '">' + (+e.v).toFixed(1) + '℃</span>' + (e.hm ? '<div class="tm">' + X(e.hm) + (out ? ' 기준밖' : '') + '</div>' : ''); } }
@@ -1117,8 +1146,8 @@ ${SLIDER_CSS}
   function formView() {
     const f = cur, rec = getRec(f, D), c = counts(f, rec);
     let h = topBar(true) + '<div class="wrap">';
-    h += '<button class="qrb" data-a="qr">📷 다음 구역 QR 찍기</button>'; /* v015 */
-    h += '<div class="fhead"><div class="ft">' + E(f.t) + (c.done ? ' <span class="bd ok">✔ 완료</span>' : '') + '</div><div class="fs">' + E(f.full) + ' · ' + E(f.cycT) + ' · 승인 ' + E(f.ap) + '</div>' + (f.top ? '<div class="topinfo">' + E(f.top) + '</div>' : '') +
+    if (!(trapK && f.id === 'weekly')) h += '<div class="qrsw"><button class="qrs" data-a="qr">📷 QR 찍기</button></div>'; /* v016 작게, 강조 구역이 있으면 그 카드 안 버튼 */
+    h += '<div class="fhead"><div class="ft">' + E(f.t) + (c.done ? ' <span class="bd ok">✔ 완료</span>' : '') + '</div><div class="fs">' + E(f.full) + ' · ' + E(f.cycT) + ' · 승인 ' + E(f.ap) + '</div>' + (f.top ? '<div class="topinfo">' + E(f.top) + '</div>' : '') + '<div class="phst" id="hck-phst" style="display:none"></div>' +
       '<div class="meta"><span class="prog">' + md(D) + ' · 입력 ' + c.got + '/' + c.need + (c.bad ? ' · <span style="color:#C62828">미흡·기준 밖 ' + c.bad + '</span>' : '') + '</span><select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div></div>';
     if (!dueOn(f, D) && f.cyc !== 'any' && f.cyc !== 'month') h += '<div class="warnbox">※ 오늘(' + WD[dObj(D).getDay()] + '요일)은 이 일지를 쓰는 날(' + E(f.cycT) + ')이 아닙니다. 그래도 쓰면 이 날짜로 저장됩니다.</div>';
     f.secs.forEach((s, si) => {
@@ -1142,11 +1171,10 @@ ${SLIDER_CSS}
       h += '<div class="notes">' + f.notes.map(n => '<label>' + E(n[1]) + '</label><textarea data-in="memo" data-k="' + n[0] + '" placeholder="비워 두면 완료 때 「' + E(n[2]) + '」">' + E((rec[n[0]] || {}).v || '') + '</textarea>' + vbar('memo', n[0])).join('') + '</div>';
     }
     const lp = lastPrint(f, D);
-    h += '<button class="qrb" data-a="qr">📷 다음 구역 QR 찍기 <span>저장은 자동</span></button>'; /* v015 */
     h += '<div class="prbox"><button class="big pr" data-a="print">🖨 저장·출력 (사무실 프린터로 1장)</button>' + (lp ? '<div class="prst">마지막 출력 ' + E(lp) + ' · 고친 뒤 다시 누르면 고친 내용으로 1장 더 나옵니다</div>' : '') + '</div>';
     h += '<div class="fin">' + (c.done ? '<button class="big sub" data-a="undone">완료 취소</button>' : '') + '<button class="big" data-a="finish">' + (c.done ? '다시 완료 저장' : '작성 완료') + '</button></div>';
     h += '</div>';
-    const st = box.scrollTop; box.innerHTML = h; box.scrollTop = st; paintSync();
+    const st = box.scrollTop; box.innerHTML = h; box.scrollTop = st; paintSync(); phPaint(); phStat();
     if (trapK && cur && cur.id === 'weekly') markTrap(false);
   }
   function redraw() { if (!box) return; if (cur) { const a = sr.activeElement; if (a && box.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; formView(); } else home(); }
@@ -1195,6 +1223,7 @@ ${SLIDER_CSS}
     sr.appendChild(b); QR.band = b; return b;
   }
   function bandShow(txt) {
+    if (txt) say('✔ ' + txt); return; /* v016 띠 대신 짧은 알림만 */
     if (!sr || !box) return; const b = bandEl();
     b.innerHTML = '<span>✔ ' + E(txt || '저장됨') + '</span><b>📷 다음 구역 QR 찍기</b>';
     let top = 8; try { const tb = box.querySelector('.top'); if (tb) top = Math.max(8, Math.round(tb.getBoundingClientRect().bottom) + 6); } catch (e) {}
@@ -1376,6 +1405,10 @@ ${SLIDER_CSS}
     if (a === 'slide' || a === 'wheel') { if (!needMe()) return; sliderOpen(f, k); return; }
     if (a === 'kbd') { (pend[k] || (pend[k] = {})).kb = true; formView(); const inp = box.querySelector('input[data-in="temp"][data-k="' + k + '"]'); if (inp) inp.focus(); return; }
     if (a === 'kbx') { delete pend[k]; return formView(); }
+    if (a === 'ph' || a === 'phg') { if (!needMe()) return; phPick(f, k, '', a === 'phg'); return; } /* v016 */
+    if (a === 'phre') { if (!needMe()) return; const pp = k.split('|'); phPick(f, pp[1], pp[2], false); return; }
+    if (a === 'phdel') { if (!confirm('이 사진을 지울까요?\n(드라이브에 저장된 사진도 휴지통으로 갑니다)')) return; phRemove(f, rec, k); put(f, rec); say('사진을 지웠습니다'); return formView(); }
+    if (a === 'qrnext') { commitNow(); say('✔ 저장됨 · 다음 구역 QR을 찍으세요'); setTimeout(qrOpen, 150); return; }
     if (a === 'zero') { if (!needMe()) return; const r = rowsOf(f).find(x => x.k === k); r.cols.forEach((c, i) => { rec.it[k + '|' + i] = stamp({ v: 0 }); }); put(f, rec); return formView(); }
     if (a === 'now') { if (!needMe()) return; rec.it[k] = stamp({ v: hmNow() }); put(f, rec); return formView(); }
     if (a === 'off') { if (!needMe()) return; const cur0 = personOff(rec, k); rec.it[k + '|off'] = stamp({ v: cur0 ? 0 : 1 }); put(f, rec); return formView(); }
@@ -1431,6 +1464,177 @@ ${SLIDER_CSS}
     });
     return miss;
   }
+  /* ── v016 구역 사진: 기기에서 줄여 인쇄 서버(Apps Script)로 → drawbread01 드라이브 「HACCP 현장점검 사진\\날짜\\」. 기록에는 목록만 ──
+     키 rec.it['ph|구역키|사진번호'] = { v: { st:'wait'|'ok', id, nm, hm, n, at } 또는 { del:1 }, mt, by } (칸마다 나중 것이 이김 = 기기끼리 합쳐짐)
+     보내기 전 사진은 IndexedDB(wonryo_hck_photo) q(보낼 것)·t(이 기기 썸네일)에 둠 → 인터넷이 돌아오면 자동 전송 */
+  const PH_MAX = 3, PH_DBN = 'wonryo_hck_photo';
+  const PHS = { busy: false, n: 0, sending: false, err: '', pick: null, th: {}, mem: [] };
+  function phKeys(rec, rk) {
+    const it = (rec && rec.it) || {}, pre = 'ph|' + rk + '|';
+    return Object.keys(it).filter(k => k.indexOf(pre) === 0 && it[k] && it[k].v && typeof it[k].v === 'object' && !it[k].v.del).sort((a, b) => String(it[a].v.at || '') < String(it[b].v.at || '') ? -1 : 1);
+  }
+  let phDbP = null;
+  function phDb() {
+    if (phDbP) return phDbP;
+    phDbP = new Promise((ok, no) => {
+      try {
+        if (!window.indexedDB) { no(new Error('no idb')); return; }
+        const r = indexedDB.open(PH_DBN, 1);
+        r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('q')) d.createObjectStore('q', { keyPath: 'cid' }); if (!d.objectStoreNames.contains('t')) d.createObjectStore('t', { keyPath: 'cid' }); };
+        r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error || new Error('idb'));
+      } catch (e) { no(e); }
+    });
+    phDbP.catch(() => { phDbP = null; });
+    return phDbP;
+  }
+  function phTx(st, mode, fn) { return phDb().then(d => new Promise((ok, no) => { const t = d.transaction(st, mode), s = t.objectStore(st); let out; const rq = fn(s); if (rq) rq.onsuccess = () => { out = rq.result; }; t.oncomplete = () => ok(out); t.onerror = () => no(t.error); t.onabort = () => no(t.error); })); }
+  function phPut(st, o) { return phTx(st, 'readwrite', s => s.put(o)).catch(() => { if (st === 'q') { PHS.mem = PHS.mem.filter(x => x.cid !== o.cid); PHS.mem.push(o); } }); }
+  function phDel(st, k) { PHS.mem = PHS.mem.filter(x => x.cid !== k); return phTx(st, 'readwrite', s => s.delete(k)).catch(() => {}); }
+  function phGet(st, k) { return phTx(st, 'readonly', s => s.get(k)).catch(() => null); }
+  function phAll(st) { return phTx(st, 'readonly', s => s.getAll()).catch(() => []).then(a => st === 'q' ? (a || []).concat(PHS.mem.filter(m => !(a || []).some(x => x.cid === m.cid))) : (a || [])); }
+  function phZone(f, r) {
+    if (!r) return '';
+    const m = /^([bgr])(\d)$/.exec(r.k); const lab = f.id === 'weekly' && m ? { b: 'L', g: 'W', r: 'R' }[m[1]] + '-0' + m[2] + '_' : '';
+    return lab + String(r.t || r.k).slice(0, 24);
+  }
+  function phBar(f, rec, r, hot, want) {
+    const ks = phKeys(rec, r.k), n = ks.length, full = n >= PH_MAX;
+    let h = '<div class="phb' + (hot ? ' hot' : '') + '"><button class="pha" data-a="ph" data-k="' + r.k + '"' + (full ? ' disabled' : '') + '>📷 사진 첨부' + (n ? ' <small>' + n + '/' + PH_MAX + '</small>' : '') + '</button>' +
+      '<button class="phg" data-a="phg" data-k="' + r.k + '" title="앨범에서 사진 고르기"' + (full ? ' disabled' : '') + '>앨범</button>' +
+      (hot ? '<button class="qrn" data-a="qrnext" data-k="' + r.k + '">✔ 저장 · 📷 다음 구역 QR</button>' : '') + '</div>';
+    if (want && !n) h += '<div class="phrec"><span>사진 첨부 권장</span> ' + (r.ty === 'ok' ? '미흡 내용을 사진으로 남겨 두세요' : '잡힌 벌레가 보이게 찍어 두세요') + ' (필수 아님)</div>';
+    if (full) h += '<div class="phrec ok">사진은 한 구역에 ' + PH_MAX + '장까지입니다</div>';
+    if (n) {
+      h += '<div class="phl">' + ks.map(k => {
+        const e = rec.it[k], v = e.v, cid = k.split('|')[2];
+        return '<div class="pht"><div class="phi" data-cid="' + E(cid) + '">' + (PHS.th[cid] ? '<img src="' + PHS.th[cid] + '" alt="사진">' : '<span>사진</span>') + '</div>' +
+          '<div class="phm">' + E(v.hm || '') + ' · ' + E(e.by || '') + '<br><b class="' + (v.st === 'ok' ? 'ok' : 'wt') + '">' + (v.st === 'ok' ? '✔ 드라이브 저장됨' : '⏳ 보내는 중') + '</b></div>' +
+          '<div class="phbt"><button data-a="phre" data-k="' + E(k) + '">다시 찍기</button><button class="del" data-a="phdel" data-k="' + E(k) + '">삭제</button></div></div>';
+      }).join('') + '</div>';
+    }
+    return h;
+  }
+  /* 썸네일: 이 기기에서 찍은 것만 기기 저장소에서 꺼내 보임. 다른 기기 사진은 「드라이브 저장됨」 글자만 (공개 링크로 열지 않음) */
+  function phPaint() {
+    if (!box) return;
+    [].forEach.call(box.querySelectorAll('.phi[data-cid]'), el => {
+      const cid = el.dataset.cid; if (PHS.th[cid]) return;
+      if (PHS.th[cid] === '') { el.innerHTML = '<span>다른 기기<br>사진</span>'; return; }
+      phGet('t', cid).then(o => { PHS.th[cid] = o && o.th ? o.th : ''; el.innerHTML = PHS.th[cid] ? '<img src="' + PHS.th[cid] + '" alt="사진">' : '<span>다른 기기<br>사진</span>'; });
+    });
+  }
+  function phStat() {
+    const el = sr && sr.getElementById ? sr.getElementById('hck-phst') : null; if (!el) return;
+    const n = PHS.n;
+    if (!n) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    const off = navigator.onLine === false;
+    el.className = 'phst ' + (PHS.sending ? 'go' : 'wait');
+    el.textContent = PHS.sending ? '📤 사진 ' + n + '장 보내는 중…' : '⏸ 보낼 사진 ' + n + '장 대기' + (off ? ' · 인터넷이 연결되면 자동으로 보냅니다' : PHS.err ? ' · ' + PHS.err + ' (잠시 뒤 다시 보냅니다)' : '');
+  }
+  function phInput(gal) {
+    const id = gal ? 'hck-phg' : 'hck-phc';
+    let inp = sr.getElementById(id);
+    if (!inp) {
+      inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.id = id;
+      if (!gal) inp.setAttribute('capture', 'environment');
+      inp.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+      inp.addEventListener('change', () => { const fl = inp.files && inp.files[0]; inp.value = ''; if (fl) phAdd(fl); else PHS.pick = null; });
+      sr.appendChild(inp);
+    }
+    return inp;
+  }
+  function phPick(f, rk, rep, gal) {
+    const rec = getRec(f, D);
+    if (!rep && phKeys(rec, rk).length >= PH_MAX) { say('한 구역에 사진은 ' + PH_MAX + '장까지입니다. 필요 없는 사진을 지운 뒤 찍어 주세요'); return; }
+    PHS.pick = { f: f.id, d: D, rk: rk, rep: rep || '' };
+    try { phInput(gal).click(); } catch (e) { say('카메라를 열 수 없습니다'); }
+  }
+  function phShrink(file) {
+    return new Promise((ok, no) => {
+      const u = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        try {
+          const w0 = im.naturalWidth || im.width, h0 = im.naturalHeight || im.height, m = Math.max(w0, h0) || 1;
+          const draw = (mx, q) => { const s = Math.min(1, mx / m), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * s)); c.height = Math.max(1, Math.round(h0 * s)); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); return { u: c.toDataURL('image/jpeg', q), w: c.width, h: c.height }; };
+          const big = draw(1280, 0.8), th = draw(240, 0.7);
+          URL.revokeObjectURL(u); ok({ big: big.u, w: big.w, h: big.h, th: th.u });
+        } catch (e) { URL.revokeObjectURL(u); no(e); }
+      };
+      im.onerror = () => { URL.revokeObjectURL(u); no(new Error('사진을 열 수 없습니다')); };
+      im.src = u;
+    });
+  }
+  async function phAdd(file) {
+    const p = PHS.pick; PHS.pick = null; if (!p) return;
+    const f = formOf(p.f); if (!f) return;
+    const r = rowsOf(f).find(x => x.k === p.rk);
+    say('사진을 줄이는 중…');
+    let s;
+    try { s = await phShrink(file); } catch (e) { alert('사진을 읽지 못했습니다. 다시 찍어 주세요.'); return; }
+    const now = new Date(), hm = pad(now.getHours()) + ':' + pad(now.getMinutes()), at = now.toISOString();
+    const cid = 'p' + now.getTime().toString(36) + Math.random().toString(36).slice(2, 7);
+    const rec = getRec(f, p.d);
+    if (!p.rep && phKeys(rec, p.rk).length >= PH_MAX) { say('한 구역에 사진은 ' + PH_MAX + '장까지입니다'); return; }
+    const n = Object.keys(rec.it).filter(k => k.indexOf('ph|' + p.rk + '|') === 0).length + 1;
+    PHS.th[cid] = s.th;
+    await phPut('t', { cid: cid, th: s.th, at: at, d: p.d });
+    await phPut('q', { cid: cid, op: 'up', f: f.id, ft: f.t, d: p.d, rk: p.rk, zone: phZone(f, r), by: me(), hm: hm, n: Math.min(9, n), data: s.big, at: at });
+    rec.it['ph|' + p.rk + '|' + cid] = stamp({ v: { st: 'wait', hm: hm, n: Math.min(9, n), at: at } });
+    if (p.rep) phRemove(f, rec, 'ph|' + p.rk + '|' + p.rep);
+    put(f, rec);
+    if (cur === f && D === p.d) formView();
+    say('📷 사진 저장 · ' + (r ? r.t : '') + ' (' + s.w + '×' + s.h + ')');
+    phCount(); setTimeout(phSend, 200);
+  }
+  function phRemove(f, rec, k) {
+    const e = rec.it[k], v = (e && e.v) || {}, cid = k.split('|')[2];
+    rec.it[k] = stamp({ v: { del: 1, at: v.at || '' } });
+    phDel('t', cid); delete PHS.th[cid];
+    phGet('q', cid).then(q => { if (q) phDel('q', cid); });
+    if (v.id) phPut('q', { cid: 'd' + v.id, op: 'del', id: v.id, at: nowIso() }).then(() => { phCount(); setTimeout(phSend, 300); });
+  }
+  function phCount() { return phAll('q').then(a => { PHS.n = a.length; phStat(); return a; }); }
+  async function phSend() {
+    if (PHS.busy) return; PHS.busy = true;
+    try {
+      const items = (await phCount()).sort((a, b) => String(a.at) < String(b.at) ? -1 : 1);
+      if (!items.length) { PHS.err = ''; return; }
+      if (navigator.onLine === false) { PHS.err = ''; return; }
+      const key = (window.WLOCK && WLOCK.shareKey && WLOCK.shareKey()) || '';
+      if (!key) { PHS.err = '로그인(잠금 해제) 뒤 보냅니다'; return; }
+      PHS.sending = true; phStat();
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        const body = it.op === 'del' ? { key: key, action: 'photoDel', id: it.id } : { key: key, action: 'photo', cid: it.cid, date: it.d, form: it.f, title: it.ft, zone: it.zone, by: it.by, hm: it.hm, n: it.n, data: it.data };
+        let j = null;
+        try {
+          const ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = ctl ? setTimeout(() => ctl.abort(), 60000) : 0;
+          const r = await fetch(PRINT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined });
+          clearTimeout(tm); j = await r.json();
+        } catch (e) { PHS.err = '인터넷 연결 안 됨'; break; }
+        if (j && j.ok) { await phDel('q', it.cid); PHS.err = ''; if (it.op !== 'del') phDone(it, j); }
+        else { PHS.err = (j && j.error) || '서버 오류'; if (/로그인/.test(PHS.err)) break; it.tries = (it.tries || 0) + 1; await phPut('q', it); }
+        await phCount();
+      }
+    } finally { PHS.busy = false; PHS.sending = false; await phCount(); }
+  }
+  function phDone(it, j) {
+    const f = formOf(it.f); if (!f) return;
+    const rec = getRec(f, it.d), k = 'ph|' + it.rk + '|' + it.cid, e = rec.it[k];
+    if (!e || !e.v || e.v.del) { phPut('q', { cid: 'd' + j.id, op: 'del', id: j.id, at: nowIso() }); return; } /* 보내는 사이 지운 사진 → 드라이브에서도 지움 */
+    rec.it[k] = Object.assign({}, e, { v: Object.assign({}, e.v, { st: 'ok', id: j.id, nm: j.name }), mt: nowIso() });
+    put(f, rec); redraw();
+  }
+  function phInit() {
+    window.addEventListener('online', () => { phStat(); setTimeout(phSend, 1500); });
+    window.addEventListener('offline', phStat);
+    setTimeout(phSend, 3000);
+    setInterval(() => { if (!document.hidden && PHS.n) phSend(); }, 30000);
+    /* 오래된 썸네일(40일 지난 것) 정리 */
+    setTimeout(() => { const lim = new Date(Date.now() - 40 * 86400000).toISOString(); phAll('t').then(a => a.forEach(o => { if (String(o.at || '') < lim) phDel('t', o.cid); })); }, 8000);
+  }
+
   /* v004 저장·출력: 입력된 값 그대로 A4 1장 → 인쇄 서버 → 사무실 프린터. 같은 일지 30초 안 다시 누름 막음 */
   const prAt = {};
   function lastPrint(f, d) { try { return (JSON.parse(localStorage.getItem(LS_PR) || '{}'))[d + '~' + f.id] || ''; } catch (e) { return ''; } }
@@ -1518,12 +1722,12 @@ ${SLIDER_CSS}
       cur = qform; formView(); box.scrollTop = 0;
       if (!me()) setTimeout(() => { const s = box.querySelector('select[data-a="me"]'); if (s) { s.style.outline = '4px solid #C62828'; s.style.outlineOffset = '2px'; } say('먼저 「점검자」에서 이름을 골라 주세요'); }, 300);
     } else home();
-    pull();
+    pull(); phInit(); /* v016 사진 대기열 */
     setInterval(() => { if (!document.hidden) pull(); }, 60000);
     setInterval(paintSync, 5000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
     window.addEventListener('hashchange', () => { goTrap(); });
   }
-  window.HCK = { qrParse: t => qrParse(t), printTest: (id, d, rec, o) => printHtml(formOf(id), rec || getRec(formOf(id), d), Object.assign({ L, W1P, ver: VER, date: d, test: true }, o || {})), setDate: d => { D = d; cur ? formView() : home(); }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
+  window.HCK = { ph: { send: () => phSend(), count: () => phCount(), all: () => phAll('q'), keys: (id, d, rk) => phKeys(getRec(formOf(id), d), rk), add: (file, id, d, rk) => { PHS.pick = { f: id, d: d, rk: rk, rep: '' }; return phAdd(file); }, stat: () => ({ n: PHS.n, err: PHS.err, busy: PHS.busy }) }, qrParse: t => qrParse(t), printTest: (id, d, rec, o) => printHtml(formOf(id), rec || getRec(formOf(id), d), Object.assign({ L, W1P, ver: VER, date: d, test: true }, o || {})), setDate: d => { D = d; cur ? formView() : home(); }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open); else setTimeout(open, 50);
 })();
