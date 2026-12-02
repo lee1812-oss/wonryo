@@ -1,3 +1,4 @@
+/* ══ HACCP 현장점검 v015 (2026-12-02 12:56 숫자 칸·QR 이어 찍기: 숫자 칸은 빈칸+회색 0 안내, 누르면 전체 선택이라 치면 덮어쓰기, 앞자리 0 자동 제거(02→2, 0·0.5·-0.5 유지), 합계는 넣은 칸만 더하고 모두 빈칸이면 빈칸. 「📷 다음 구역 QR 찍기」 버튼(일지 위·아래·목록) → 앱 안 카메라(BarcodeDetector, 없으면 같은 폴더 jsqr.js)로 일지 QR(?f=)·포집기 QR(#trap=)·is.gd/bbhaccp를 읽어 입력 중 칸 저장 후 바로 이동, 저장·이동 뒤 「✔ 저장됨 · 다음 구역 QR 찍기」 띠) ══ */
 /* ══ HACCP 현장점검 v014 (2026-12-02 11:59 포집기 QR: 포충등·보행트랩·쥐트랩 옆 QR(haccp/#trap=L-01 등)을 찍으면 주간일지의 그 위치 칸으로 바로 가서 칸을 노랗게 표시하고 첫 칸에 커서. L-01~03=포충등 b1~3, W-01~06=보행트랩 g1~6, R-01~04=쥐트랩 r1~4. 앱이 열린 채 다른 QR을 찍어도(주소 # 바뀜) 그 칸으로 이동) ══ */
 /* ══ HACCP 현장점검 v012 (2026-12-01 08:28 온도 막대 비선형 눈금: 기준 안(적정) 구간이 막대의 80%, 기준 밖 양쪽은 각 10%로 짧게(끝으로 갈수록 압축). 값↔위치 = slMap·slPos·slVal 하나로 막대 색·손잡이·눈금·누른 위치 모두 계산. 휴대폰(폭 430 이하)은 −0.1/+0.1을 막대 아래로 내려 막대를 넓힘) ══ */
 /* ══ HACCP 현장점검 v010 (2026-11-30 21:12 별도 앱으로 분리: 주소 haccp/ · 통합재고관리 index.html을 불러오지 않음 → 열 때 생산일지 화면이 보이지 않음. 로그인·공유 저장소 접속은 haccp/index.html의 최소 코드(같은 아이디·비밀번호, 같은 저장 키). 대기열은 이 앱 자체(wonryo_hck_outbox_v1), 옛 check.html은 haccp/로 자동 이동) */
@@ -13,7 +14,8 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v014', BUILT = '2026-12-02 11:59';
+  const VER = 'v015', BUILT = '2026-12-02 12:56';
+  const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
   const PRINT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec', LS_PR = 'wonryo_hck_print';
@@ -246,14 +248,15 @@
     return out;
   }
   function getRec(f, d) { const o = ldb(lsOf(f)); return o.recs[keyOf(f, d)] || blank(f, d); }
-  const qT = {};
+  const qT = {}, qF = {};
   function put(f, rec) {
     rec.ts = nowIso();
     const ls = lsOf(f), o = ldb(ls), k = keyOf(f, rec.d);
     o.recs[k] = o.recs[k] ? merge(o.recs[k], rec) : rec; sdb(ls, o);
     const snap = o.recs[k];
     clearTimeout(qT[k]);
-    qT[k] = setTimeout(() => {
+    const fire = qF[k] = () => {
+      delete qF[k];
       try {
         if (typeof shareOn === 'function' && shareOn() && typeof nbQueue === 'function') {
           const hyg = f.store === 'hyg';
@@ -261,8 +264,11 @@
         }
       } catch (e) {}
       paintSync();
-    }, 600);
+    };
+    qT[k] = setTimeout(fire, 600);
+    if (cur && !QR.on) bandShow(); /* v015 저장 직후 안내 띠 */
   }
+  function flushQ() { Object.keys(qF).forEach(k => { clearTimeout(qT[k]); try { qF[k](); } catch (e) {} }); } /* v015 QR 이동 전 바로 공유 대기열로 */
   function applyRow(row) {
     try {
       const o = JSON.parse(row.note || '{}'); if (!o) return false;
@@ -814,6 +820,29 @@ ${SLIDER_CSS}
 @media (max-width:1100px){#hck .ver .vx,#hck .ver .vy{display:none}}
 .apkb{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;width:100%;min-height:56px;margin:12px 0 4px;padding:8px 14px;border:2px solid #14432A;border-radius:12px;background:#fff;color:#14432A;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit}
 .apkb span{font-size:15px;font-weight:700;color:#3C4A42}
+#hck .qrb{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;width:100%;min-height:60px;margin:10px 0;padding:8px 16px;border:0;border-radius:14px;background:#0D1C42;color:#fff;font-size:21px;font-weight:900;cursor:pointer;font-family:inherit;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+#hck .qrb span{font-size:15px;font-weight:700;color:#FCF1D0}
+#hck .ng input::placeholder,#hck .tkb input::placeholder{color:#9AA4AE;font-weight:700;opacity:1}
+#hck .ng .tot b{display:inline-block;min-width:1.2em}
+#hck-band{position:fixed;left:10px;right:10px;top:70px;z-index:2147483002;display:none;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;min-height:56px;padding:8px 14px;border:0;border-radius:14px;background:#0B6B2E;color:#fff;font-size:19px;font-weight:900;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+#hck-band b{background:#fff;color:#0B6B2E;border-radius:10px;padding:6px 12px;white-space:nowrap}
+#hck-qr{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483005;display:none;flex-direction:column;background:#0D1C42;color:#fff;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all}
+#hck-qr .qh{display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
+#hck-qr .qh b{flex:1;font-size:21px;font-weight:900}
+#hck-qr .qx{min-height:56px;padding:0 22px;border:0;border-radius:12px;background:#fff;color:#0D1C42;font-size:20px;font-weight:900;font-family:inherit;cursor:pointer}
+#hck-qr .qv{flex:1;position:relative;overflow:hidden;background:#000;min-height:0}
+#hck-qr video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+#hck-qr .qf{position:absolute;left:50%;top:50%;width:62vmin;height:62vmin;margin-left:-31vmin;margin-top:-31vmin;border:4px solid #FCF1D0;border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
+#hck-qr .qm{padding:12px 16px;font-size:19px;font-weight:800;text-align:center;line-height:1.4}
+#hck-qr .qm.bad{background:#FDECEC;color:#B71C1C}
+#hck-qr.fail .qv{display:none}
+#hck-qr.fail .qm{flex:1;display:flex;align-items:center;justify-content:center;margin:12px;border-radius:14px;font-size:21px;background:#fff;color:#0D1C42}
+#hck-qr.fail .qm.bad{color:#B71C1C}
+#hck-qr .qb{display:flex;gap:10px;flex-wrap:wrap;padding:10px 12px}
+#hck-qr .qb button{flex:1 1 150px;min-height:58px;border:0;border-radius:12px;background:#fff;color:#0D1C42;font-size:19px;font-weight:900;font-family:inherit;cursor:pointer}
+#hck-qr .qr-retry{display:none}
+#hck-qr.fail .qr-retry{display:block;background:#FCF1D0}
+#hck-qr .qn{padding:0 16px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom));font-size:16px;font-weight:700;color:#E3E8F2;text-align:center;line-height:1.45}
 @supports (height:100dvh){#hck,#hck-wh{height:100dvh}}`;
   let sr = null;
 
@@ -866,6 +895,7 @@ ${SLIDER_CSS}
     h += '<div class="nums"><div class="num"><b>' + due.length + '</b><span>오늘 할 일지</span></div><div class="num ok"><b>' + doneN + '</b><span>완료</span></div><div class="num ' + (badN ? 'bad' : '') + '"><b>' + badN + '</b><span>미흡·기준 밖</span></div></div>';
     /* v011 브라우저로 열었을 때만 안드로이드 앱 내려받기 안내 (앱으로 열면 숨김) */
     if (window.HAPK && !window.HAPK.isApp()) h += '<button class="apkb" data-a="apk">📲 앱 다운로드(안드로이드) <span>휴대폰·태블릿에 앱으로 설치</span></button>';
+    h += '<button class="qrb" data-a="qr">📷 QR 찍어 일지 열기 <span>일지·포집기 QR</span></button>'; /* v015 */
     h += '<h2>오늘 할 일지 (' + WD[x.getDay()] + '요일)</h2><div class="cards">' + due.map(f => cardHtml(f, 'due')).join('') + '</div>';
     h += '<h2>이번 달 1회</h2><div class="cards">' + mon.map(f => { const md0 = monthDone(f, D); return md0 && md0 !== D ? cardHtml(f).replace('<span class="bd todo">미작성</span>', '<span class="bd ok">✔ ' + md(md0) + ' 완료</span>') : cardHtml(f, md0 ? '' : 'due'); }).join('') + '</div>';
     h += '<h2>필요할 때 쓰는 일지</h2><div class="cards">' + anyF.map(f => cardHtml(f)).join('') + '</div>';
@@ -896,13 +926,13 @@ ${SLIDER_CSS}
       const has = e && e.v != null && e.v !== '';
       /* v007: 기본은 막대 슬라이더(↔ 막대로 고르기). 숫자판 입력은 「⌨ 직접 입력」을 눌렀을 때만 보임 */
       let h = '<div class="r">' + q + '<div class="tin"><button class="whb" data-a="slide" data-k="' + r.k + '">↔ ' + (has ? '다시 고르기' : '막대로 고르기') + '</button>' + (p.kb || p.raw ? '' : '<button class="kbb" data-a="kbd" data-k="' + r.k + '">⌨ 직접 입력</button>') + '</div>';
-      if (p.kb || p.raw) h += '<div class="tin tkb"><button class="sg' + (neg ? ' on' : '') + '" data-a="sign" data-k="' + r.k + '" title="영하(−) 켜고 끄기">−</button><input data-in="temp" data-k="' + r.k + '" inputmode="decimal" placeholder="' + (e ? '다시 입력' : '℃') + '" value="' + E(p.raw || '') + '"><button class="rec" data-a="rec" data-k="' + r.k + '">기록</button><button class="kbb" data-a="kbx" data-k="' + r.k + '">닫기</button></div>';
+      if (p.kb || p.raw) h += '<div class="tin tkb"><button class="sg' + (neg ? ' on' : '') + '" data-a="sign" data-k="' + r.k + '" title="영하(−) 켜고 끄기">−</button><input data-in="temp" data-k="' + r.k + '" inputmode="decimal" autocomplete="off" placeholder="' + (e ? '다시 입력' : '0.0℃') + '" value="' + E(p.raw || '') + '"><button class="rec" data-a="rec" data-k="' + r.k + '">기록</button><button class="kbb" data-a="kbx" data-k="' + r.k + '">닫기</button></div>';
       if (has) { const o = outOf(r, e.v); h += '<div class="tdone ' + (o ? 'out' : 'in') + '"><button class="v" data-a="slide" data-k="' + r.k + '" title="눌러서 막대로 다시 고르기">' + (+e.v).toFixed(1) + '℃</button> · ' + E(e.hm || '') + ' 기록 · ' + E(e.by || '') + '<span class="lab ' + (o ? 'out' : 'in') + '">' + (o ? '기준 밖' : '기준 안') + '</span></div>'; }
       return h + '</div>';
     }
     if (r.ty === 'nums') {
-      let tot = 0, all = true; const ins = r.cols.map((c, i) => { const e = rec.it[r.k + '|' + i]; const v = e && e.v !== '' && e.v != null ? e.v : ''; if (v === '') all = false; else tot += +v || 0; return '<label>' + E(c) + '<input data-in="num" data-k="' + r.k + '|' + i + '" inputmode="numeric" value="' + E(v) + '"></label>'; }).join('');
-      return '<div class="r">' + q + '<div class="ng">' + ins + '<span class="tot">합계 ' + (all ? tot : '-') + '</span><button class="zero" data-a="zero" data-k="' + r.k + '">포획 없음 (0)</button></div></div>';
+      let tot = 0, any = false; const ins = r.cols.map((c, i) => { const e = rec.it[r.k + '|' + i]; const v = e && e.v !== '' && e.v != null ? e.v : ''; if (v !== '') { any = true; tot += +v || 0; } return '<label>' + E(c) + '<input data-in="num" data-k="' + r.k + '|' + i + '" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + E(v) + '"></label>'; }).join('');
+      return '<div class="r">' + q + '<div class="ng">' + ins + '<span class="tot">합계 <b>' + (any ? tot : '') + '</b></span><button class="zero" data-a="zero" data-k="' + r.k + '">포획 없음 (0)</button></div></div>';
     }
     const e = rec.it[r.k] || {};
     if (r.ty === 'time') return '<div class="r">' + q + '<div class="txt"><input type="time" data-in="txt" data-k="' + r.k + '" value="' + E(e.v || '') + '"><button class="now" data-a="now" data-k="' + r.k + '">지금 시각</button></div></div>';
@@ -983,7 +1013,7 @@ ${SLIDER_CSS}
         '<tr class="rF"><td class="b8 c" colspan="3">특이사항</td><td class="b9 c" colspan="2">개선조치 및 결과</td></tr>' +
         '<tr class="rV"><td class="b10 c sm" colspan="3">' + BR(spW || '특이사항 없음') + '</td><td class="b12 c sm" colspan="2">' + BR(nv('ac')) + '</td></tr></table>';
       const n = (k, j) => val(k + '|' + j);
-      const tot = (ks) => { const vs = ks.map(([k, j]) => n(k, j)); return vs.every(v => v !== '') ? String(vs.reduce((a, v) => a + (+v || 0), 0)) : ''; };
+      const tot = (ks) => { const vs = ks.map(([k, j]) => n(k, j)); const fv = vs.filter(v => v !== ''); return fv.length ? String(fv.reduce((a, v) => a + (+v || 0), 0)) : ''; /* v015 */ };
       const cell = (v, cls, cs) => '<td class="' + cls + ' c"' + (cs > 1 ? ' colspan="' + cs + '"' : '') + '>' + X(v) + '</td>';
       let t1 = '<table class="kt wk wkt"><colgroup><col style="width:44mm">' + '<col style="width:15mm">'.repeat(8) + '<col style="width:13mm"><col></colgroup>' +
         '<tr class="rT"><td class="b13 ttl2" colspan="11">방충 · 방서 점검표<div class="sub">(매주 금요일)</div></td></tr>' +
@@ -1035,7 +1065,7 @@ ${SLIDER_CSS}
             if (r.ty === 'ok' || !r.ty) { const e = rec.it[r.k]; inner += '<tr class="r1">' + first + '<td class="b5 qq">' + qx + (e && e.v === 'n' && e.note ? '<div class="red">└ ' + X(e.note) + '</div>' : '') + '</td>' + (okr ? okCells(e) : '<td class="b6 c" colspan="2">' + (e && e.v ? X(e.v === 'y' ? lb[0] : lb[1]) : '') + '</td>') + '</tr>'; return; }
             let v = '';
             if (r.ty === 'temp') { const e = rec.tp[r.k]; if (e && e.v != null && e.v !== '') { const out = !isNaN(+e.v) && (+e.v < r.lo || +e.v > r.hi); v = '<span class="' + (out ? 'red' : '') + '">' + (+e.v).toFixed(1) + '℃</span>' + (e.hm ? '<div class="tm">' + X(e.hm) + (out ? ' 기준밖' : '') + '</div>' : ''); } }
-            else if (r.ty === 'nums') { const all = r.cols.every((c, j) => val(r.k + '|' + j) !== ''); v = r.cols.map((c, j) => { const x = val(r.k + '|' + j); return X(c) + ' ' + (x === '' ? '&nbsp;&nbsp;' : X(x)); }).join(' · ') + (all ? ' · 합계 ' + r.cols.reduce((a, c, j) => a + (+val(r.k + '|' + j) || 0), 0) : ''); }
+            else if (r.ty === 'nums') { const all = r.cols.some((c, j) => val(r.k + '|' + j) !== ''); /* v015 하나라도 있으면 합계(넣은 칸만) */ v = r.cols.map((c, j) => { const x = val(r.k + '|' + j); return X(c) + ' ' + (x === '' ? '&nbsp;&nbsp;' : X(x)); }).join(' · ') + (all ? ' · 합계 ' + r.cols.reduce((a, c, j) => a + (+val(r.k + '|' + j) || 0), 0) : ''); }
             else v = X(val(r.k));
             inner += '<tr class="r1">' + first + '<td class="b5 qq">' + qx + '</td><td class="b6 c sm" colspan="2">' + v + '</td></tr>';
           });
@@ -1087,6 +1117,7 @@ ${SLIDER_CSS}
   function formView() {
     const f = cur, rec = getRec(f, D), c = counts(f, rec);
     let h = topBar(true) + '<div class="wrap">';
+    h += '<button class="qrb" data-a="qr">📷 다음 구역 QR 찍기</button>'; /* v015 */
     h += '<div class="fhead"><div class="ft">' + E(f.t) + (c.done ? ' <span class="bd ok">✔ 완료</span>' : '') + '</div><div class="fs">' + E(f.full) + ' · ' + E(f.cycT) + ' · 승인 ' + E(f.ap) + '</div>' + (f.top ? '<div class="topinfo">' + E(f.top) + '</div>' : '') +
       '<div class="meta"><span class="prog">' + md(D) + ' · 입력 ' + c.got + '/' + c.need + (c.bad ? ' · <span style="color:#C62828">미흡·기준 밖 ' + c.bad + '</span>' : '') + '</span><select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div></div>';
     if (!dueOn(f, D) && f.cyc !== 'any' && f.cyc !== 'month') h += '<div class="warnbox">※ 오늘(' + WD[dObj(D).getDay()] + '요일)은 이 일지를 쓰는 날(' + E(f.cycT) + ')이 아닙니다. 그래도 쓰면 이 날짜로 저장됩니다.</div>';
@@ -1111,6 +1142,7 @@ ${SLIDER_CSS}
       h += '<div class="notes">' + f.notes.map(n => '<label>' + E(n[1]) + '</label><textarea data-in="memo" data-k="' + n[0] + '" placeholder="비워 두면 완료 때 「' + E(n[2]) + '」">' + E((rec[n[0]] || {}).v || '') + '</textarea>' + vbar('memo', n[0])).join('') + '</div>';
     }
     const lp = lastPrint(f, D);
+    h += '<button class="qrb" data-a="qr">📷 다음 구역 QR 찍기 <span>저장은 자동</span></button>'; /* v015 */
     h += '<div class="prbox"><button class="big pr" data-a="print">🖨 저장·출력 (사무실 프린터로 1장)</button>' + (lp ? '<div class="prst">마지막 출력 ' + E(lp) + ' · 고친 뒤 다시 누르면 고친 내용으로 1장 더 나옵니다</div>' : '') + '</div>';
     h += '<div class="fin">' + (c.done ? '<button class="big sub" data-a="undone">완료 취소</button>' : '') + '<button class="big" data-a="finish">' + (c.done ? '다시 완료 저장' : '작성 완료') + '</button></div>';
     h += '</div>';
@@ -1138,6 +1170,164 @@ ${SLIDER_CSS}
     return true;
   }
 
+
+  /* ── v015 다음 구역 QR 찍기: 앱 안 카메라로 일지 QR(?f=)·포집기 QR(#trap=)·is.gd/bbhaccp 읽기 → 입력 중 칸 저장 → 바로 이동 ── */
+  const QR = { el: null, st: null, on: false, t: 0, det: null, noBD: false, cv: null, last: '', lastAt: 0, band: null, bt: 0, bAt: 0 };
+  function qrParse(t) {
+    t = String(t || '').trim(); if (!t) return null;
+    const ours = /lee1812-oss\.github\.io\/wonryo\//i.test(t), short = /(^|\/\/|\.)is\.gd\/bbhaccp(?![\w-])/i.test(t);
+    if (short) return { home: true };
+    if (!ours) return null;
+    const m = t.match(/trap=([LWR])-?0*(\d+)/i); if (m) return { trap: m[1].toUpperCase() + '-' + pad(+m[2]) };
+    const f = t.match(/[?&]f=([A-Za-z0-9_]+)/); if (f) { const fm = formOf(f[1]); return fm ? { f: fm.id } : null; }
+    if (/\/wonryo\/(check\.html|haccp\/?(index\.html)?)([?#].*)?$/i.test(t)) return { home: true };
+    return null;
+  }
+  function commitNow() {
+    try { const a = sr && sr.activeElement; if (a && a.blur && box.contains(a)) a.blur(); } catch (e) {}
+    flushQ();
+    try { if (window.HCORE && typeof HCORE.push === 'function') setTimeout(function () { try { HCORE.push(); } catch (e) {} }, 300); } catch (e) {}
+  }
+  function bandEl() {
+    if (QR.band) return QR.band;
+    const b = document.createElement('button'); b.id = 'hck-band'; b.type = 'button';
+    b.addEventListener('click', () => { if (Date.now() - QR.bAt < 450) return; bandHide(); qrOpen(); });
+    sr.appendChild(b); QR.band = b; return b;
+  }
+  function bandShow(txt) {
+    if (!sr || !box) return; const b = bandEl();
+    b.innerHTML = '<span>✔ ' + E(txt || '저장됨') + '</span><b>📷 다음 구역 QR 찍기</b>';
+    let top = 8; try { const tb = box.querySelector('.top'); if (tb) top = Math.max(8, Math.round(tb.getBoundingClientRect().bottom) + 6); } catch (e) {}
+    b.style.top = top + 'px'; if (b.style.display !== 'flex') QR.bAt = Date.now(); b.style.display = 'flex';
+    clearTimeout(QR.bt); QR.bt = setTimeout(bandHide, 6000);
+  }
+  function bandHide() { clearTimeout(QR.bt); if (QR.band) QR.band.style.display = 'none'; }
+  function qrEl() {
+    if (QR.el) return QR.el;
+    const d = document.createElement('div'); d.id = 'hck-qr';
+    d.innerHTML = '<div class="qh"><b>📷 QR 찍기</b><button type="button" class="qx" data-q="close">✕ 닫기</button></div>' +
+      '<div class="qv"><video playsinline muted autoplay></video><div class="qf"></div></div>' +
+      '<div class="qm">카메라를 켜는 중…</div>' +
+      '<div class="qb"><button type="button" class="qr-retry" data-q="retry">🔄 다시 찍기</button><button type="button" data-q="photo">📸 사진 찍어 읽기</button><button type="button" data-q="list">☰ 목록에서 고르기</button></div>' +
+      '<div class="qn">일지·포집기 옆 QR을 네모 안에 맞추면 바로 넘어갑니다<br>휴대폰 카메라 앱으로 QR을 찍어도 됩니다</div>' +
+      '<input type="file" accept="image/*" capture="environment" style="display:none">';
+    d.addEventListener('click', qrClick);
+    d.querySelector('input[type="file"]').addEventListener('change', qrFile);
+    sr.appendChild(d); QR.el = d; return d;
+  }
+  function qrMsg(t, bad) { const m = QR.el && QR.el.querySelector('.qm'); if (!m) return; m.textContent = t; m.className = 'qm' + (bad ? ' bad' : ''); }
+  function qrStop() {
+    clearTimeout(QR.t);
+    if (QR.st) { try { QR.st.getTracks().forEach(tr => { try { tr.stop(); } catch (e) {} }); } catch (e) {} QR.st = null; }
+    const v = QR.el && QR.el.querySelector('video'); if (v) { try { v.pause(); } catch (e) {} try { v.srcObject = null; } catch (e) {} }
+  }
+  function qrFail(t) { qrStop(); if (!QR.el) return; QR.el.classList.add('fail'); qrMsg(t, true); }
+  function qrClose() { QR.on = false; qrStop(); if (QR.el) { QR.el.style.display = 'none'; QR.el.classList.remove('fail'); } }
+  function qrEngine() {
+    if (QR.det || window.jsQR) return Promise.resolve(true);
+    return new Promise(res => {
+      const useJs = () => {
+        if (window.jsQR) return res(true);
+        const s = document.createElement('script'); s.src = BASE15 + 'jsqr.js?v=' + VER;
+        s.onload = () => res(!!window.jsQR); s.onerror = () => res(false); document.head.appendChild(s);
+      };
+      let BD = null; try { if (!QR.noBD && 'BarcodeDetector' in window) BD = window.BarcodeDetector; } catch (e) {}
+      if (!BD) return useJs();
+      Promise.resolve(BD.getSupportedFormats ? BD.getSupportedFormats() : ['qr_code']).then(fs => {
+        if (fs && fs.indexOf('qr_code') >= 0) { try { QR.det = new BD({ formats: ['qr_code'] }); return res(true); } catch (e) {} }
+        QR.noBD = true; useJs();
+      }).catch(() => { QR.noBD = true; useJs(); });
+    });
+  }
+  function qrFrame(src, w, h, max) {
+    const k = Math.min(1, (max || 720) / Math.max(w, h)), cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+    const c = QR.cv || (QR.cv = document.createElement('canvas')); c.width = cw; c.height = ch;
+    const g = c.getContext('2d'); g.drawImage(src, 0, 0, cw, ch); return g.getImageData(0, 0, cw, ch);
+  }
+  function qrJs(img, inv) { const r = window.jsQR ? jsQR(img.data, img.width, img.height, { inversionAttempts: inv || 'dontInvert' }) : null; return r && r.data ? r.data : ''; }
+  function qrLoop() {
+    if (!QR.on || !QR.st) return;
+    const v = QR.el.querySelector('video'); const next = ms => { QR.t = setTimeout(qrLoop, ms || 200); };
+    if (!v.videoWidth || v.readyState < 2) return next(250);
+    if (QR.det) {
+      QR.det.detect(v).then(r => { if (!QR.on) return; if (r && r.length && r[0].rawValue) qrGot(r[0].rawValue); else next(); })
+        .catch(() => { QR.det = null; QR.noBD = true; qrEngine().then(ok => { if (ok) next(); else qrFail('QR 읽기 도구를 불러오지 못했습니다. 인터넷을 확인한 뒤 다시 찍어 주세요.'); }); });
+      return;
+    }
+    let txt = ''; try { txt = qrJs(qrFrame(v, v.videoWidth, v.videoHeight, 720)); } catch (e) {}
+    if (txt) qrGot(txt); else next();
+  }
+  function qrGot(txt) {
+    const g = qrParse(txt);
+    if (!g) {
+      const now = Date.now();
+      if (txt !== QR.last || now - QR.lastAt > 2500) { QR.last = txt; QR.lastAt = now; try { if (navigator.vibrate) navigator.vibrate(80); } catch (e) {} }
+      if (QR.st) { qrMsg('HACCP 일지 QR이 아닙니다. 일지·포집기 옆 QR을 다시 찍어 주세요', true); QR.t = setTimeout(qrLoop, 900); }
+      else qrFail('HACCP 일지 QR이 아닙니다. 일지·포집기 옆 QR을 다시 찍어 주세요');
+      return false;
+    }
+    try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+    qrClose(); qrGo(g); return true;
+  }
+  function qrGo(g) {
+    commitNow();
+    let qs = ''; try { const u = new URLSearchParams(location.search); u.delete('f'); u.delete('trap'); if (g.f) u.set('f', g.f); qs = u.toString(); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + (g.trap ? '#trap=' + g.trap : '')); } catch (e) {}
+    if (g.trap) { if (goTrap()) { bandShow('저장됨 · ' + g.trap + ' 칸으로 이동'); return; } trapK = ''; home(); return; }
+    trapK = '';
+    if (g.f) {
+      cur = formOf(g.f); formView(); box.scrollTop = 0; pull(); bandShow('저장됨 · ' + cur.t + ' 열림');
+      if (!me()) setTimeout(() => { const s = box.querySelector('select[data-a="me"]'); if (s) { s.style.outline = '4px solid #C62828'; s.style.outlineOffset = '2px'; } say('먼저 「점검자」에서 이름을 골라 주세요'); }, 300);
+      else say(cur.t + ' 일지를 열었습니다');
+      return;
+    }
+    home(); box.scrollTop = 0; say('목록입니다 · 일지를 골라 주세요');
+  }
+  function qrOpen() {
+    if (!sr || !box) return;
+    if (cur && Object.keys(pend).some(k => pend[k] && String(pend[k].raw || '').trim()) && !confirm('「기록」을 누르지 않은 온도 칸이 있습니다.\n그 숫자는 저장되지 않습니다. 그대로 QR을 찍을까요?')) return;
+    commitNow(); bandHide();
+    const d = qrEl(); d.classList.remove('fail'); d.style.display = 'flex'; QR.on = true; QR.last = ''; qrMsg('카메라를 켜는 중…');
+    const md = navigator.mediaDevices;
+    if (!md || !md.getUserMedia) { qrFail('이 기기에서는 앱 안 카메라를 쓸 수 없습니다. 「사진 찍어 읽기」나 「목록에서 고르기」를 눌러 주세요.'); return; }
+    md.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }).then(st => {
+      if (!QR.on) { st.getTracks().forEach(tr => tr.stop()); return; }
+      QR.st = st; const v = d.querySelector('video'); v.setAttribute('playsinline', ''); v.muted = true; v.srcObject = st;
+      try { const pp = v.play(); if (pp && pp.catch) pp.catch(() => {}); } catch (e) {}
+      qrMsg('QR을 네모 안에 맞춰 주세요');
+      qrEngine().then(ok => { if (!QR.on) return; if (!ok) { qrFail('QR 읽기 도구를 불러오지 못했습니다. 인터넷을 확인한 뒤 다시 찍어 주세요.'); return; } qrLoop(); });
+    }).catch(err => {
+      const n = (err && err.name) || '';
+      qrFail(/NotAllowed|Security|Permission/i.test(n) ? '카메라 사용이 허용되지 않았습니다. 크롬 설정 → 사이트 설정 → 카메라에서 이 주소를 「허용」으로 바꾼 뒤 「다시 찍기」를 눌러 주세요.'
+        : /NotFound|DevicesNotFound|Overconstrained/i.test(n) ? '이 기기에서 카메라를 찾지 못했습니다. 「목록에서 고르기」를 눌러 주세요.'
+        : /NotReadable|TrackStart/i.test(n) ? '다른 앱이 카메라를 쓰고 있습니다. 그 앱을 닫고 「다시 찍기」를 눌러 주세요.'
+        : '카메라를 켜지 못했습니다' + (n ? ' (' + n + ')' : '') + '. 「다시 찍기」를 눌러 주세요.');
+    });
+  }
+  function qrClick(ev) {
+    const b = ev.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q;
+    if (q === 'close') { qrClose(); return; }
+    if (q === 'retry') { qrStop(); qrOpen(); return; }
+    if (q === 'photo') { qrStop(); const i = QR.el.querySelector('input[type="file"]'); if (i) i.click(); return; }
+    if (q === 'list') { qrClose(); trapK = ''; try { const u = new URLSearchParams(location.search); u.delete('f'); u.delete('trap'); const qs = u.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '')); } catch (e) {} home(); box.scrollTop = 0; return; }
+  }
+  function qrFile(ev) {
+    const inp = ev.target, fl = inp.files && inp.files[0]; if (!fl) return;
+    const d = qrEl(); d.style.display = 'flex'; QR.on = true; qrStop(); d.classList.add('fail'); qrMsg('사진에서 QR을 읽는 중…');
+    const url = URL.createObjectURL(fl), im = new Image();
+    const done = txt => { try { URL.revokeObjectURL(url); } catch (e) {} inp.value = ''; if (txt) qrGot(txt); else qrFail('사진에서 QR을 찾지 못했습니다. QR이 크고 또렷하게 나오게 다시 찍어 주세요.'); };
+    im.onerror = () => done('');
+    im.onload = () => {
+      qrEngine().then(ok => {
+        if (!ok) return qrFail('QR 읽기 도구를 불러오지 못했습니다. 인터넷을 확인해 주세요.');
+        const js = () => { if (!window.jsQR) return ''; let t = ''; [1200, 1800, 800].some(mx => { try { t = qrJs(qrFrame(im, im.naturalWidth, im.naturalHeight, mx), 'attemptBoth'); } catch (e) {} return !!t; }); return t; };
+        if (QR.det) QR.det.detect(im).then(r => done(r && r.length && r[0].rawValue ? r[0].rawValue : js())).catch(() => done(js()));
+        else done(js());
+      });
+    };
+    im.src = url;
+  }
+
   /* ── 온도 저장 (숫자판·휠 공통) ── */
   function saveTemp(f, k, v, src) {
     const r = rowsOf(f).find(x => x.k === k); const rec = getRec(f, D); const now = new Date();
@@ -1163,6 +1353,7 @@ ${SLIDER_CSS}
     if (a === 'today') { D = ymd(new Date()); home(); return; }
     if (a === 'open') { cur = formOf(b.dataset.f); formView(); box.scrollTop = 0; pull(); return; }
     if (a === 'req') return sendReq();
+    if (a === 'qr') { qrOpen(); return; } /* v015 */
     if (a === 'mic') { micToggle(b.dataset.in, b.dataset.k); return; }
     if (a === 'phr') { vFocus(vAppend(b.dataset.in, b.dataset.k, b.dataset.t)); return; }
     if (!cur) return;
@@ -1195,16 +1386,19 @@ ${SLIDER_CSS}
     const t = ev.target; if (!box.contains(t)) return;
     if (t.dataset.a === 'me') { setMe(t.value); t.style.outline = ''; say(t.value ? '점검자: ' + t.value : '점검자를 골라 주세요'); return; }
     const kind = t.dataset.in; if (!kind) return;
-    if (kind === 'temp') { const p = pend[t.dataset.k] || (pend[t.dataset.k] = {}); p.raw = t.value; if (/^-/.test(t.value)) { p.neg = true; p.raw = t.value.slice(1); } return; }
+    if (kind === 'temp') { const p = pend[t.dataset.k] || (pend[t.dataset.k] = {}); let s = String(t.value || '').replace(/[^\d.\-]/g, ''); if (/^-/.test(s)) { p.neg = true; const sg = t.parentNode && t.parentNode.querySelector('.sg'); if (sg) sg.classList.add('on'); } s = s.replace(/-/g, ''); const dp = s.indexOf('.'); if (dp >= 0) s = s.slice(0, dp + 1) + s.slice(dp + 1).replace(/\./g, ''); s = s.replace(/^0+(?=\d)/, ''); if (s !== t.value) t.value = s; p.raw = s; return; }
+    if (kind === 'num' && ev.type === 'input') { const s = numClean(t.value); if (s !== t.value) t.value = s; liveTot(t); } /* v015 02→2 */
     if (ev.type === 'input' && kind !== 'num') return; /* 글자는 칸을 벗어날 때 저장 */
     if (!cur) return; const f = cur, rec = getRec(f, D), k = t.dataset.k;
     if (!me()) { needMe(); return; }
     if (kind === 'note') { const e = rec.it[k]; if (!e) return; rec.it[k] = stamp(Object.assign({}, e, { note: t.value.trim() })); put(f, rec); return; }
-    if (kind === 'num') { const v = t.value.replace(/[^\d]/g, ''); if (ev.type === 'input') return; rec.it[k] = stamp({ v: v === '' ? '' : +v }); put(f, rec); return formView(); }
+    if (kind === 'num') { const v = numClean(t.value); if (ev.type === 'input') return; rec.it[k] = stamp({ v: v === '' ? '' : +v }); put(f, rec); return formView(); }
     if (kind === 'txt') { rec.it[k] = stamp({ v: t.value.trim() }); const pp = k.match(/^(p\d)\|/); if (pp) touchPerson(rec, pp[1]); put(f, rec); return; }
     if (kind === 'pname') { rec.it[k + '|name'] = stamp({ v: t.value }); put(f, rec); return; }
     if (kind === 'memo') { rec[k] = stamp({ v: t.value.trim() }); put(f, rec); return; }
   }
+  function numClean(s) { return String(s || '').replace(/[^\d]/g, '').replace(/^0+(?=\d)/, ''); }
+  function liveTot(t) { const ng = t.closest('.ng'); const tb = ng && ng.querySelector('.tot b'); if (!tb) return; let s = 0, any = false; ng.querySelectorAll('input[data-in="num"]').forEach(x => { if (x.value !== '') { any = true; s += +x.value || 0; } }); tb.textContent = any ? String(s) : ''; }
   function finish(f, rec) {
     if (!needMe()) return;
     const a = sr.activeElement; if (a && a.blur) a.blur();
@@ -1306,6 +1500,11 @@ ${SLIDER_CSS}
     box.addEventListener('click', onClick);
     box.addEventListener('change', onInput);
     box.addEventListener('input', onInput);
+    /* v015 숫자·온도 칸을 누르면 전체 선택 → 치면 덮어쓰기 */
+    const selAll = t => { try { t.select(); t.setSelectionRange(0, String(t.value).length); } catch (e) {} };
+    box.addEventListener('focusin', ev => { const t = ev.target; if (t && t.tagName === 'INPUT' && /^(num|temp)$/.test(t.dataset.in || '')) { t._sa = 1; setTimeout(() => selAll(t), 0); } });
+    box.addEventListener('click', ev => { const t = ev.target; if (t && t._sa) { t._sa = 0; selAll(t); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && QR.on) qrClose(); });
     box.addEventListener('focusout', ev => { const tg = ev.target; if (tg && tg.dataset && /^(note|txt|memo)$/.test(tg.dataset.in || '')) onInput({ target: tg, type: 'change' }); });
     try { document.title = 'HACCP 현장점검'; } catch (e) {}
     /* v003 일지 QR: 코팅한 일지에 붙인 QR(check.html?f=일지 → v010부터 haccp/?f=일지로 자동 이동)로 열면 그 일지를 바로 보여 주고, 점검자를 먼저 고르게 표시 */
