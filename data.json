@@ -1,9 +1,9 @@
 {
- "updatedAt": "2026-12-02T09:44:41+09:00",
+ "updatedAt": "2026-12-02T11:49:53+09:00",
  "baseDate": "2026-12-02",
  "company": "빵을그리다(주)",
  "source": "ecount-oapi",
- "count": 861,
+ "count": 862,
  "items": [
   {
    "code": "00001",
@@ -2640,6 +2640,10 @@
   {
    "code": "SCV03_1",
    "qty": -260.0
+  },
+  {
+   "code": "SCV04",
+   "qty": 0.0
   },
   {
    "code": "SD.25_2",
