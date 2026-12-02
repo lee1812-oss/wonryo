@@ -1,3 +1,4 @@
+/* ══ HACCP 현장점검 v017 (12-02 14:00 모든 숫자 칸 구역 카드(포충등·보행트랩·쥐트랩)와 「미흡」 사진 줄에 「✔ 저장 · 📷 다음 구역 QR」(강조 카드 남색, 나머지 흰 바탕), 좁으면 2줄. 일지 제목 줄에 작은 「📷 QR 찍기」 항상(목록에서 들어와도 첫 QR) ══ */
 /* ══ HACCP 현장점검 v016 (12-02 13:21 구역 사진 첨부: 숫자 칸이 있는 구역(포충등·보행트랩·쥐트랩)과 「미흡」 칸에 「📷 사진 첨부」(카메라)·「앨범」(사진 고르기) → 기기에서 긴 변 1280px·JPEG 0.8로 줄여 인쇄 서버(Apps Script 「HACCP 일지 인쇄」 v002)로 보내 drawbread01 드라이브 「HACCP 현장점검 사진\날짜\」에 저장. 기록에는 rec.it['ph|구역|번호'] = {v:{st,id,nm,hm,n,at}} 목록만(사진 데이터 없음, 삭제는 v.del). 구역당 3장, 썸네일·다시 찍기·삭제, 숫자 1 이상·미흡이면 「사진 첨부 권장」. 보내지 못한 사진은 기기(IndexedDB wonryo_hck_photo)에 모아 두었다가 다시 연결되면 자동 전송. 인쇄본은 그 구역에 「사진 n장」만. QR로 들어간 강조 구역 카드 안에 [📷 사진 첨부] [✔ 저장 · 📷 다음 구역 QR], 위·아래 큰 QR 버튼과 저장 띠는 없앰(강조 구역 없을 때만 위에 작은 「📷 QR 찍기」) ══ */
 /* ══ HACCP 현장점검 v015 (2026-12-02 12:56 숫자 칸·QR 이어 찍기: 숫자 칸은 빈칸+회색 0 안내, 누르면 전체 선택이라 치면 덮어쓰기, 앞자리 0 자동 제거(02→2, 0·0.5·-0.5 유지), 합계는 넣은 칸만 더하고 모두 빈칸이면 빈칸. 「📷 다음 구역 QR 찍기」 버튼(일지 위·아래·목록) → 앱 안 카메라(BarcodeDetector, 없으면 같은 폴더 jsqr.js)로 일지 QR(?f=)·포집기 QR(#trap=)·is.gd/bbhaccp를 읽어 입력 중 칸 저장 후 바로 이동, 저장·이동 뒤 「✔ 저장됨 · 다음 구역 QR 찍기」 띠) ══ */
 /* ══ HACCP 현장점검 v014 (2026-12-02 11:59 포집기 QR: 포충등·보행트랩·쥐트랩 옆 QR(haccp/#trap=L-01 등)을 찍으면 주간일지의 그 위치 칸으로 바로 가서 칸을 노랗게 표시하고 첫 칸에 커서. L-01~03=포충등 b1~3, W-01~06=보행트랩 g1~6, R-01~04=쥐트랩 r1~4. 앱이 열린 채 다른 QR을 찍어도(주소 # 바뀜) 그 칸으로 이동) ══ */
@@ -15,7 +16,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v016', BUILT = '2026-12-02 13:21';
+  const VER = 'v017', BUILT = '2026-12-02 14:00';
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -845,12 +846,13 @@ ${SLIDER_CSS}
 #hck-qr.fail .qr-retry,#hck-qr.slow .qr-retry{display:block;background:#FCF1D0}
 #hck-qr .qn{padding:0 16px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom));font-size:16px;font-weight:700;color:#E3E8F2;text-align:center;line-height:1.45}
 #hck .r.hot{outline:4px solid #E8A317;outline-offset:3px;background:#FFF6D6;border-radius:10px}
-#hck .phb{grid-column:1/-1;display:flex;gap:8px;margin-top:2px;width:100%;min-width:0}
+#hck .phb{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:2px;width:100%;min-width:0}
 #hck .phb button{min-height:56px;border-radius:12px;font-size:19px;font-weight:900;font-family:inherit;cursor:pointer;line-height:1.2;padding:4px 10px}
-#hck .phb .pha{flex:1 1 0;border:2px solid #0D1C42;background:#fff;color:#0D1C42}
+#hck .phb .pha{flex:1 1 auto;white-space:nowrap;border:2px solid #0D1C42;background:#fff;color:#0D1C42}
 #hck .phb .pha small{font-size:15px;font-weight:800;color:#3C4A5E}
 #hck .phb .phg{flex:0 0 64px;border:2px solid #94A3B8;background:#F8FAFC;color:#0F172A;font-size:16px;padding:0}
-#hck .phb .qrn{flex:1.25 1 0;border:0;background:#0D1C42;color:#fff}
+#hck .phb .qrn{flex:1 1 auto;white-space:nowrap;border:2px solid #0D1C42;background:#0D1C42;color:#fff}
+#hck .phb .qrn.lite{background:#fff;color:#0D1C42}
 #hck .phb button[disabled]{opacity:.45}
 #hck .phrec{grid-column:1/-1;margin-top:8px;font-size:16px;font-weight:700;color:#7C2D12;line-height:1.4}
 #hck .phrec span{display:inline-block;background:#C2410C;color:#fff;border-radius:8px;padding:3px 10px;font-weight:900;margin-right:4px}
@@ -867,6 +869,7 @@ ${SLIDER_CSS}
 #hck .phst{margin:8px 0 0;padding:10px 12px;border-radius:10px;font-size:17px;font-weight:900;line-height:1.4}
 #hck .phst.go{background:#E0F2FE;color:#0C4A6E}#hck .phst.wait{background:#FFF1E6;color:#9A3412}
 #hck .qrsw{display:flex;justify-content:flex-end;margin:8px 0 4px}
+#hck .fttl{display:flex;align-items:center;justify-content:space-between;gap:10px}#hck .fttl .ft{flex:1 1 auto;min-width:0}#hck .fttl .qrs{flex:0 0 auto;white-space:nowrap;font-size:17px;padding:0 14px}
 #hck .qrs{min-height:54px;padding:0 18px;border:2px solid #0D1C42;border-radius:12px;background:#fff;color:#0D1C42;font-size:18px;font-weight:900;font-family:inherit;cursor:pointer}
 @media (max-width:430px){#hck .phb button{font-size:17px;padding:4px 6px}#hck .phb .phg{flex-basis:56px}#hck .pht{flex-basis:calc(50% - 5px)}#hck .phi{height:96px}}
 @supports (height:100dvh){#hck,#hck-wh{height:100dvh}}`;
@@ -1146,8 +1149,7 @@ ${SLIDER_CSS}
   function formView() {
     const f = cur, rec = getRec(f, D), c = counts(f, rec);
     let h = topBar(true) + '<div class="wrap">';
-    if (!(trapK && f.id === 'weekly')) h += '<div class="qrsw"><button class="qrs" data-a="qr">📷 QR 찍기</button></div>'; /* v016 작게, 강조 구역이 있으면 그 카드 안 버튼 */
-    h += '<div class="fhead"><div class="ft">' + E(f.t) + (c.done ? ' <span class="bd ok">✔ 완료</span>' : '') + '</div><div class="fs">' + E(f.full) + ' · ' + E(f.cycT) + ' · 승인 ' + E(f.ap) + '</div>' + (f.top ? '<div class="topinfo">' + E(f.top) + '</div>' : '') + '<div class="phst" id="hck-phst" style="display:none"></div>' +
+    h += '<div class="fhead"><div class="fttl"><div class="ft">' + E(f.t) + (c.done ? ' <span class="bd ok">✔ 완료</span>' : '') + '</div><button class="qrs" data-a="qr">📷 QR 찍기</button></div><div class="fs">' + E(f.full) + ' · ' + E(f.cycT) + ' · 승인 ' + E(f.ap) + '</div>' + (f.top ? '<div class="topinfo">' + E(f.top) + '</div>' : '') + '<div class="phst" id="hck-phst" style="display:none"></div>' +
       '<div class="meta"><span class="prog">' + md(D) + ' · 입력 ' + c.got + '/' + c.need + (c.bad ? ' · <span style="color:#C62828">미흡·기준 밖 ' + c.bad + '</span>' : '') + '</span><select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div></div>';
     if (!dueOn(f, D) && f.cyc !== 'any' && f.cyc !== 'month') h += '<div class="warnbox">※ 오늘(' + WD[dObj(D).getDay()] + '요일)은 이 일지를 쓰는 날(' + E(f.cycT) + ')이 아닙니다. 그래도 쓰면 이 날짜로 저장됩니다.</div>';
     f.secs.forEach((s, si) => {
@@ -1501,7 +1503,7 @@ ${SLIDER_CSS}
     const ks = phKeys(rec, r.k), n = ks.length, full = n >= PH_MAX;
     let h = '<div class="phb' + (hot ? ' hot' : '') + '"><button class="pha" data-a="ph" data-k="' + r.k + '"' + (full ? ' disabled' : '') + '>📷 사진 첨부' + (n ? ' <small>' + n + '/' + PH_MAX + '</small>' : '') + '</button>' +
       '<button class="phg" data-a="phg" data-k="' + r.k + '" title="앨범에서 사진 고르기"' + (full ? ' disabled' : '') + '>앨범</button>' +
-      (hot ? '<button class="qrn" data-a="qrnext" data-k="' + r.k + '">✔ 저장 · 📷 다음 구역 QR</button>' : '') + '</div>';
+      '<button class="qrn' + (hot ? '' : ' lite') + '" data-a="qrnext" data-k="' + r.k + '">✔ 저장 · 📷 다음 구역 QR</button></div>'; /* v017 모든 구역 카드 */
     if (want && !n) h += '<div class="phrec"><span>사진 첨부 권장</span> ' + (r.ty === 'ok' ? '미흡 내용을 사진으로 남겨 두세요' : '잡힌 벌레가 보이게 찍어 두세요') + ' (필수 아님)</div>';
     if (full) h += '<div class="phrec ok">사진은 한 구역에 ' + PH_MAX + '장까지입니다</div>';
     if (n) {
