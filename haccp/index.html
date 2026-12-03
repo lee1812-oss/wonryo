@@ -45,7 +45,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 </style>
 </head>
 <body>
-<div id="app-top"><b>🧾 HACCP 현장점검</b><span id="app-ver">v020 · <i class="vy">2026-</i>12-03 14:06</span></div>
+<div id="app-top"><b>🧾 HACCP 현장점검</b><span id="app-ver">v020 · <i class="vy">2026-</i>12-03 14:08</span></div>
 <div id="app-ld"><div><b>🧾 HACCP 현장점검</b>불러오는 중입니다…</div></div>
 <style>
 /* v011 안드로이드 앱(APK) 내려받기 안내: 브라우저로 열었을 때만 보임 */
@@ -99,8 +99,8 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 })();
 </script>
 <script>
-/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v020 · 2026-12-03 14:06 ══
-- v020 (2026-12-03 14:06): 로그인 화면을 「빵을그리다 HACCP 현장점검 · 직원 로그인」으로(앱 아이콘, 통합재고관리 글자 없앰, 찍은 일지로 바로 간다는 안내), 「비밀번호 저장」→「이 휴대폰에서 로그인 유지」(같은 저장 방식), 앱 안내 문구도 「직원 아이디」. 이혜영 님 12/3 「다른 직원 폰에서 통합 재고 관리 아이디·비밀번호를 묻는다」
+/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v020 · 2026-12-03 14:08 ══
+- v020 (2026-12-03 14:08): 로그인 화면을 「빵을그리다 HACCP 현장점검 · 직원 로그인」으로(앱 아이콘, 통합재고관리 글자 없앰, 찍은 일지로 바로 간다는 안내), 「비밀번호 저장」→「이 휴대폰에서 로그인 유지」(같은 저장 방식), 앱 안내 문구도 「직원 아이디」. 이혜영 님 12/3 「다른 직원 폰에서 통합 재고 관리 아이디·비밀번호를 묻는다」
 - v019 (2026-12-03 08:18): W2 위생설비 1·2번 문항 「에어샤워」→「에어커튼」(이름만, 칸 키 그대로)
 - v018 (2026-12-02 14:18): 사진 다시 보기(어느 기기든 썸네일·크게 보기, 인쇄 서버 v003 thumb) · 「🖨 저장·출력」에서 사진 포함/빼고 고르기(사진 첨부 쪽 한 쪽 6장) · 사진은 K-HACCP에 넣지 않음
 - v017 (2026-12-02 14:00): 모든 숫자 칸 구역 카드·「미흡」 사진 줄에 「✔ 저장 · 📷 다음 구역 QR」(강조 카드 남색, 나머지 흰 바탕), 좁으면 2줄. 일지 제목 줄에 작은 「📷 QR 찍기」 항상.
@@ -120,7 +120,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 window.HCHECK_APP = true;
 (function () {
   'use strict';
-  var APP_VER = 'v020', APP_BUILT = '2026-12-03 14:06';
+  var APP_VER = 'v020', APP_BUILT = '2026-12-03 14:08';
   var ITER = 210000, SHARE_SALT = 'wonryo-share-v1', ACCT_ITER = 600000, LOGIN_ID = '빵을그리다';
   var TE = new TextEncoder(), TD = new TextDecoder();
   /* 기기 저장 키 — 통합재고관리와 같이 쓰는 것(읽기 위주)과 이 앱 것 */
@@ -296,10 +296,10 @@ window.HCHECK_APP = true;
     if (!box) { box = document.createElement('div'); box.id = 'app-login'; document.body.appendChild(box); }
     box.style.display = '';
     var dest = ''; /* v020 찍은 QR 목적지 안내(로그인해도 주소는 그대로라 그 일지·칸이 바로 열림) */
-    try { var tm = ((location.hash || '') + '&' + (location.search || '')).match(/trap=([LWR]-?\d+)/i); if (tm) dest = '포집기 ' + tm[1].toUpperCase() + ' 칸'; else if (new URLSearchParams(location.search).get('f')) dest = '찍은 일지'; } catch (e) {}
+    try { var tm = ((location.hash || '') + '&' + (location.search || '')).match(/trap=([LWR]-?\d+)/i); if (tm) dest = '포집기 ' + tm[1].toUpperCase() + ' 칸으로'; else if (new URLSearchParams(location.search).get('f')) dest = '찍은 일지로'; } catch (e) {}
     box.innerHTML = '<div class="hl-card"><div class="hl-head"><img src="icon_192.png" alt=""><h1>빵을그리다 HACCP 현장점검<small>🔒 직원 로그인</small></h1></div>' +
       '<p>우리 직원만 열 수 있습니다. 받은 <b>직원 아이디·비밀번호</b>를 넣어 주세요.</p>' +
-      (dest ? '<div class="hl-dest">✔ 로그인하면 ' + esc(dest) + '(으)로 바로 이동합니다.</div>' : '') +
+      (dest ? '<div class="hl-dest">✔ 로그인하면 ' + esc(dest) + ' 바로 이동합니다.</div>' : '') +
       '<label>아이디<input type="text" class="hl-id" autocomplete="username" autocapitalize="off" value="' + esc(savedId) + '" placeholder="아이디"></label>' +
       '<label>비밀번호<input type="password" class="hl-pw" autocomplete="current-password" placeholder="비밀번호"></label>' +
       '<div class="hl-opt"><label><input type="checkbox" class="hl-sid"' + (pref.noId ? '' : ' checked') + '>아이디 저장</label>' +
