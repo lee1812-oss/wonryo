@@ -18,7 +18,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v021', BUILT = '2026-12-03 14:20';
+  const VER = 'v021', BUILT = '2026-12-03 14:26';
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -825,6 +825,9 @@ ${SLIDER_CSS}
 @media (max-width:1100px){#hck .ver .vx,#hck .ver .vy{display:none}}
 .apkb{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;width:100%;min-height:56px;margin:12px 0 4px;padding:8px 14px;border:2px solid #14432A;border-radius:12px;background:#fff;color:#14432A;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit}
 .apkb span{font-size:15px;font-weight:700;color:#3C4A42}
+.acb{display:flex;align-items:center;justify-content:center;gap:8px 10px;flex-wrap:wrap;width:100%;min-height:56px;margin:12px 0 4px;padding:8px 14px;border:2px solid #B9C7BE;border-radius:12px;background:#F4F6F5;color:#14432A;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit}
+.acb span{font-size:15px;font-weight:700;color:#3C4A42}
+.acb.need{border-color:#E0A23B;background:#FFF6E5;color:#6B3E00}
 #hck .qrb{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;width:100%;min-height:60px;margin:10px 0;padding:8px 16px;border:0;border-radius:14px;background:#0D1C42;color:#fff;font-size:21px;font-weight:900;cursor:pointer;font-family:inherit;box-shadow:0 2px 6px rgba(0,0,0,.15)}
 #hck .qrb span{font-size:15px;font-weight:700;color:#FCF1D0}
 #hck .ng input::placeholder,#hck .tkb input::placeholder{color:#9AA4AE;font-weight:700;opacity:1}
@@ -944,6 +947,8 @@ ${SLIDER_CSS}
       (D !== today ? '<button data-a="today">오늘로</button>' : '') + '<button data-a="day" data-n="1">다음날 ▶</button>' +
       '<select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>';
     h += '<div class="nums"><div class="num"><b>' + due.length + '</b><span>오늘 할 일지</span></div><div class="num ok"><b>' + doneN + '</b><span>완료</span></div><div class="num ' + (badN ? 'bad' : '') + '"><b>' + badN + '</b><span>미흡·기준 밖</span></div></div>';
+    /* v021 직원 로그인 상태 · 관리자·로그아웃 메뉴 (haccp/index.html HACCT) */
+    if (window.HACCT) { const tk = window.HACCT.tok(); h += tk ? '<button class="acb" data-a="acct">👤 ' + E(tk.n) + ' 님 로그인됨 <span>' + (tk.adm ? '⚙ 관리자 · ' : '') + '다른 사람으로 로그인</span></button>' : '<button class="acb need" data-a="acct">🔑 내 이름·비밀번호 등록 <span>이제 사람마다 비밀번호로 들어갑니다</span></button>'; }
     /* v011 브라우저로 열었을 때만 안드로이드 앱 내려받기 안내 (앱으로 열면 숨김) */
     if (window.HAPK && !window.HAPK.isApp()) h += '<button class="apkb" data-a="apk">📲 앱 다운로드(안드로이드) <span>휴대폰·태블릿에 앱으로 설치</span></button>';
     h += '<button class="qrb" data-a="qr">📷 QR 찍어 일지 열기 <span>일지·포집기 QR</span></button>'; /* v015 */
@@ -1402,6 +1407,7 @@ ${SLIDER_CSS}
     if (b.tagName === 'SELECT') return;
     if (a === 'fs') { fsToggle(); return; }
     if (a === 'apk') { if (window.HAPK) window.HAPK.open(); return; }
+    if (a === 'acct') { if (window.HACCT) window.HACCT.menu(); return; }
     if (a === 'home') { home(); box.scrollTop = 0; return; }
     if (a === 'day') { const x = dObj(D); x.setDate(x.getDate() + (+b.dataset.n)); D = ymd(x); home(); return; }
     if (a === 'today') { D = ymd(new Date()); home(); return; }
