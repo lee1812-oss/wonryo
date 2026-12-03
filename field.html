@@ -14,17 +14,177 @@ body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:c
 .ld{text-align:center;padding:24px;font-size:19px;line-height:1.7;word-break:keep-all}
 .ld b{display:block;font-size:26px;margin-bottom:6px}
 .ld button{margin-top:16px;min-height:54px;padding:8px 24px;font-size:18px;font-weight:700;border-radius:14px;border:0;background:#7A4A23;color:#fff}
+
+.sl{width:100%;max-width:460px;margin:0 auto;padding:18px 16px 28px;box-sizing:border-box;font-size:18px;line-height:1.55;word-break:keep-all}
+.sl-ver{font-size:14px;font-weight:700;color:#5b4a38;text-align:right;margin-bottom:6px}
+.sl-hd{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.sl-hd img{width:54px;height:54px;border-radius:12px;background:#fff}
+.sl-hd b{display:block;font-size:24px;color:#3d2a17}
+.sl-hd span{display:block;font-size:17px;font-weight:700;color:#7A4A23}
+.sl-card{background:#fff;border:1px solid #e2d8c8;border-radius:16px;padding:16px;margin-bottom:12px}
+.sl-lab{font-size:16px;font-weight:700;color:#4a3b2b;margin:2px 0 8px}
+.sl-id{font-size:20px;font-weight:800;color:#222;background:#f6f2ea;border-radius:10px;padding:10px 12px}
+.sl-names{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.sl-names button{min-height:56px;font-size:18px;font-weight:700;border-radius:12px;border:2px solid #d9cdb9;background:#fff;color:#2b2015;padding:4px}
+.sl-names button.on{border-color:#1F4E9A;background:#FFF2B3}
+.sl-names button i{display:block;font-style:normal;font-size:13px;color:#7a6650;font-weight:600}
+.sl input{width:100%;box-sizing:border-box;min-height:56px;font-size:20px;border:2px solid #cdbfa8;border-radius:12px;padding:8px 12px;margin-bottom:10px;background:#fff;color:#111}
+.sl-go{width:100%;min-height:58px;font-size:20px;font-weight:800;border:0;border-radius:14px;background:#7A4A23;color:#fff}
+.sl-go:disabled{opacity:.6}
+.sl-err{display:none;background:#FDECEC;border:1px solid #E5A3A3;color:#A31515;font-weight:700;border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.sl-msg{background:#EEF4FF;border:1px solid #B9CDF2;color:#1d3f7a;font-weight:600;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:16px}
+.sl-help{font-size:15px;color:#4a3b2b;margin-top:10px}
+.sl-help a{color:#1F4E9A;font-weight:700}
+.sl-adm{display:block;margin:18px auto 0;background:none;border:0;color:#6b5a48;font-size:14px;text-decoration:underline;min-height:40px}
 </style>
 </head>
 <body>
 <div class="ld" id="ld"><b>🍞 생산실</b>불러오는 중입니다…</div>
 <script>
-/* 빵을그리다 생산실 앱 (2026-10-22)
+/* 빵을그리다 생산실 앱 (2026-10-22) · v024 2026-12-04 직원 로그인 추가 (아래 start 참고)
    - 통합 재고관리(index.html)를 그대로 불러와 「생산일지·CCP 현장 입력」 화면만 보이게 한다.
    - 그래서 자료·로그인·동기화는 통합 재고관리와 같고, PC에서 바로 보고 고치고 승인할 수 있다.
    - index.html이 바뀌면 이 앱도 자동으로 최신이 된다(따로 고칠 필요 없음). */
 window.FIELD_APP = true;
 (function () {
+
+/* 2026-12-04 v024 생산실 직원 로그인 (이혜영 님: 「CCP QR을 박태일 상무님 폰으로 찍으면 통합 재고관리 로그인이 나오고 등록 코드도 안 된다」)
+   - QR(field.html)로 처음 여는 휴대폰은 통합 재고관리 로그인 대신 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호, 처음 한 번 등록 코드)을 보여 준다.
+   - 같은 서버(HACCP 일지 인쇄 Apps Script)·같은 저장 이름(wonryo_hck_tok)을 써서, 한쪽에서 로그인하면 현장점검 앱도 같이 로그인된다.
+   - 로그인하면 서버가 준 공유 열쇠로 field_staff.json(잠긴 묶음)을 열어 이 기기를 생산실 앱에 「로그인 유지」 상태로 만든다 → 통합 재고관리 비밀번호는 직원에게 알려 주지 않는다.
+   - 이미 생산실 앱에 로그인된 기기(생산실 키오스크·태블릿·사무실 PC)와 예전에 통합 재고관리 아이디로 로그인했던 기기는 예전 그대로 연다.
+   - 관리자가 그 직원을 지우거나 비밀번호를 초기화하면(서버 acChk = gone) 다음에 열 때 이 기기의 생산실 열쇠도 지운다. */
+var FIELD_STAFF_VER = 'v024', FIELD_STAFF_BUILT = '2026-12-04 09:05';
+var ACCT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec';
+var MAIN_LSK = 'wonryo_lock_v1', MAIN_SSK = 'wonryo_sess_v1', MAIN_IDK = 'wonryo_login_id', MAIN_REMID = 'wonryo_login_remid', MAIN_PREF = 'wonryo_login_pref', LOGIN_ID = '빵을그리다';
+var TOKK = 'wonryo_hck_tok', NAMESK = 'wonryo_hck_names', DEVK = 'wr_devid_v278', STAFFK = 'wonryo_field_staff', ADMK = 'wonryo_field_admin';
+var BASE_NAMES = ['김영복', '황정기', '박태일', '이혜영', '서재우', '김기수', '이정현', '김명우', '오승태'];
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+function jget(s) { try { return JSON.parse(s || 'null'); } catch (e) { return null; } }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function tokGet() { var t = jget(lsGet(TOKK)); return t && t.n && t.t && t.sh ? t : null; }
+function devId() { var own = lsGet(DEVK); if (!own) { own = (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? '휴대폰' : 'PC') + '-' + Math.random().toString(36).slice(2, 6); lsSet(DEVK, own); } return own; }
+function devLabel() { var ua = navigator.userAgent; return devId() + ' · ' + (/iPhone/i.test(ua) ? '아이폰' : /iPad|Tablet|SM-T|SM-X/i.test(ua) ? '태블릿' : /Android|Mobi/i.test(ua) ? '휴대폰' : 'PC') + ' · 생산실'; }
+function acCall(payload, ms) {
+  var ac = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, ms || 20000);
+  return fetch(ACCT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ac ? ac.signal : undefined })
+    .then(function (r) { return r.json(); }).then(function (j) { clearTimeout(tm); return j || {}; }, function (e) { clearTimeout(tm); throw e; });
+}
+function b64d(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+/* 공유 열쇠(sh)로 잠긴 묶음을 열어 생산실 앱 「로그인 유지」 값으로 넣는다 */
+function unlockWith(sh) {
+  if (!window.crypto || !crypto.subtle) return Promise.reject(new Error('crypto'));
+  return fetch('field_staff.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('file'); return r.json(); }).then(function (o) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode('drawbread-field-staff-v1|' + sh)).then(function (kb) {
+      return crypto.subtle.importKey('raw', kb, { name: 'AES-GCM' }, false, ['decrypt']);
+    }).then(function (key) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(o.iv) }, key, b64d(o.ct)); });
+  }).then(function (buf) {
+    var txt = new TextDecoder().decode(buf), o = jget(txt); if (!o || !o.k || !o.s) throw new Error('bad');
+    lsSet(MAIN_LSK, txt); lsSet(MAIN_IDK, LOGIN_ID); lsSet(MAIN_REMID, LOGIN_ID); lsSet(MAIN_PREF, JSON.stringify({ noId: false, noPw: false }));
+    var tk = tokGet(); lsSet(STAFFK, JSON.stringify({ n: tk ? tk.n : '', at: new Date().toISOString() }));
+  });
+}
+function staffWipe() { lsDel(MAIN_LSK); lsDel(STAFFK); try { sessionStorage.removeItem(MAIN_SSK); } catch (e) {} }
+/* 직원 로그인으로 열린 기기: 열 때마다 서버에 아직 유효한지 확인 (인터넷이 안 되면 그대로 씀) */
+function staffRecheck() {
+  if (!lsGet(STAFFK)) return;
+  var tk = tokGet();
+  if (!tk) { staffWipe(); location.reload(); return; }   /* 현장점검 앱에서 로그아웃함 */
+  setTimeout(function () {
+    acCall({ action: 'acChk', name: tk.n, tok: tk.t }, 15000).then(function (j) {
+      if (j && j.ok) { if (j.sh && j.sh !== tk.sh) { tk.sh = j.sh; lsSet(TOKK, JSON.stringify(tk)); } return; }
+      if (j && j.gone) { lsDel(TOKK); staffWipe(); alert('이 휴대폰의 직원 로그인이 끝났습니다. 다시 로그인해 주세요.'); location.reload(); }
+    }, function () {});
+  }, 4000);
+}
+var LG = { sel: '', mode: 'pick', reg: jget(lsGet(NAMESK + '_reg')) || {}, msg: '' };
+function nameList() { var c = jget(lsGet(NAMESK)); return c && c.length ? c.slice() : BASE_NAMES.slice(); }
+function showStaffLogin(msg) {
+  if (msg) LG.msg = msg;
+  var ld = document.getElementById('ld'); ld.className = 'sl'; document.body.style.alignItems = 'flex-start';
+  var ns = nameList(), cdm = jget(lsGet(NAMESK + '_cd')) || {}, h = '';
+  h += '<div class="sl-ver">생산실 앱 ' + FIELD_STAFF_VER + ' · ' + FIELD_STAFF_BUILT.slice(5).replace('-', '/') + ' 업데이트</div>';
+  h += '<div class="sl-hd"><img src="field_apple.png" alt=""><div><b>빵을그리다 생산실</b><span>직원 로그인 · CCP 일지·생산일지</span></div></div>';
+  if (LG.msg) h += '<div class="sl-msg">' + esc(LG.msg) + '</div>';
+  h += '<div class="sl-err" id="sl-err"></div>';
+  h += '<div class="sl-card"><div class="sl-lab">아이디</div><div class="sl-id">drawbread</div></div>';
+  h += '<div class="sl-card"><div class="sl-lab">① 내 이름을 누르세요</div><div class="sl-names">';
+  ns.forEach(function (n) { h += '<button type="button" data-n="' + esc(n) + '"' + (LG.sel === n ? ' class="on"' : '') + '>' + esc(n) + (cdm[n] ? '<i>공용 기기</i>' : LG.reg[n] === false ? '<i>처음 등록</i>' : '') + '</button>'; });
+  h += '</div></div>';
+  if (LG.sel) {
+    if (LG.mode === 'reg') {
+      h += '<div class="sl-card"><div class="sl-lab">② 처음 한 번만 등록합니다 (' + esc(LG.sel) + ')</div>' +
+        '<input class="sl-code" inputmode="numeric" autocomplete="off" placeholder="등록 코드 (상무님께 받기)">' +
+        '<input class="sl-pw" type="password" autocomplete="new-password" placeholder="새 비밀번호 (4자리 이상)">' +
+        '<input class="sl-pw2" type="password" autocomplete="new-password" placeholder="새 비밀번호 한 번 더">' +
+        '<button type="button" class="sl-go" data-do="reg">등록하고 시작</button></div>';
+    } else {
+      h += '<div class="sl-card"><div class="sl-lab">② 내 비밀번호 (' + esc(LG.sel) + ')</div>' +
+        '<input class="sl-pw" type="password" autocomplete="current-password" placeholder="HACCP 현장점검과 같은 내 비밀번호">' +
+        '<button type="button" class="sl-go" data-do="login">로그인</button></div>';
+    }
+  }
+  h += '<div class="sl-help">※ 처음 한 번 로그인하면 이 휴대폰은 다음부터 바로 열립니다.<br>※ HACCP 현장점검 앱과 같은 비밀번호입니다. 비밀번호를 잊으면 이혜영 상무님께 초기화를 부탁하세요.<br>※ 명단에 이름이 없으면 <a href="haccp/">HACCP 현장점검 앱</a>의 「＋ 이름 추가」로 먼저 추가하세요.</div>';
+  h += '<button type="button" class="sl-adm" id="sl-adm">관리자 로그인 (통합 재고관리 계정)</button>';
+  ld.innerHTML = h;
+  Array.prototype.forEach.call(ld.querySelectorAll('[data-n]'), function (b) { b.onclick = function () { LG.sel = b.getAttribute('data-n'); LG.mode = LG.reg[LG.sel] === false ? 'reg' : 'login'; LG.msg = ''; showStaffLogin(); var f = ld.querySelector('.sl-code') || ld.querySelector('.sl-pw'); if (f) f.focus(); }; });
+  var go = ld.querySelector('.sl-go'); if (go) go.onclick = function () { staffSubmit(go); };
+  Array.prototype.forEach.call(ld.querySelectorAll('input'), function (el) { el.onkeydown = function (e) { if (e.key === 'Enter' && go) { e.preventDefault(); staffSubmit(go); } }; });
+  document.getElementById('sl-adm').onclick = function () { lsSet(ADMK, '1'); ld.className = 'ld'; document.body.style.alignItems = ''; ld.innerHTML = '<b>🍞 생산실</b>불러오는 중입니다…'; boot(); };
+}
+function staffSubmit(go) {
+  var ld = document.getElementById('ld'), er = document.getElementById('sl-err');
+  function fail(m, sel) { go.disabled = false; go.textContent = go.getAttribute('data-do') === 'reg' ? '등록하고 시작' : '로그인'; er.textContent = m; er.style.display = 'block'; if (sel) { var f = ld.querySelector(sel); if (f) { f.value = ''; f.focus(); } } }
+  er.style.display = 'none';
+  var isReg = go.getAttribute('data-do') === 'reg', pw = (ld.querySelector('.sl-pw') || {}).value || '', p;
+  if (isReg) {
+    var code = String((ld.querySelector('.sl-code') || {}).value || '').replace(/\s/g, ''), pw2 = (ld.querySelector('.sl-pw2') || {}).value || '';
+    if (!/^\d{4,10}$/.test(code)) { fail('등록 코드(숫자 4~10자리)를 넣어 주세요. 상무님께 받을 수 있습니다.', '.sl-code'); return; }
+    if (pw.length < 4) { fail('새 비밀번호는 4자리 이상으로 정해 주세요.', '.sl-pw'); return; }
+    if (pw !== pw2) { fail('두 번 넣은 비밀번호가 서로 다릅니다. 다시 넣어 주세요.', '.sl-pw2'); return; }
+    p = { action: 'acReg', name: LG.sel, code: code, pw: pw, dev: devLabel() };
+  } else {
+    if (!pw) { fail('비밀번호를 넣어 주세요.', '.sl-pw'); return; }
+    p = { action: 'acLogin', name: LG.sel, pw: pw, dev: devLabel() };
+  }
+  go.disabled = true; go.textContent = isReg ? '등록하는 중…' : '로그인 중…';
+  acCall(p, 25000).then(function (j) {
+    if (j.ok && j.tok && j.sh) {
+      var rec = { n: j.name || LG.sel, t: j.tok, sh: j.sh, adm: !!j.adm, cd: j.cd ? 1 : 0, at: new Date().toISOString() };
+      lsSet(TOKK, JSON.stringify(rec)); LG.reg[rec.n] = true; lsSet(NAMESK + '_reg', JSON.stringify(LG.reg));
+      if (!j.cd) lsSet('wonryo_hck_me', rec.n);
+      go.textContent = '생산실 앱 여는 중…';
+      unlockWith(j.sh).then(function () { lsDel(ADMK); location.reload(); }, function () { fail('로그인은 됐지만 생산실 앱 열쇠를 열지 못했습니다. 이혜영 상무님께 알려 주세요.'); });
+      return;
+    }
+    if (j.noreg) { LG.reg[LG.sel] = false; LG.mode = 'reg'; showStaffLogin(j.error || '처음 한 번 등록이 필요합니다.'); return; }
+    if (j.reg) { LG.reg[LG.sel] = true; LG.mode = 'login'; showStaffLogin(j.error || '이미 등록된 이름입니다. 비밀번호로 로그인해 주세요.'); return; }
+    fail(j.error || '다시 눌러 주세요.', j.field === 'code' ? '.sl-code' : (isReg ? null : '.sl-pw'));
+  }, function () { fail('인터넷 연결을 확인한 뒤 다시 눌러 주세요.'); });
+}
+function loadNames() {
+  acCall({ action: 'acNames' }, 9000).then(function (j) {
+    if (!j.ok || !j.names) return;
+    var ns = [], rg = {}, cm = {}; j.names.forEach(function (x) { ns.push(x.n); rg[x.n] = !!x.reg; if (x.cd) cm[x.n] = 1; });
+    lsSet(NAMESK, JSON.stringify(ns)); lsSet(NAMESK + '_reg', JSON.stringify(rg)); lsSet(NAMESK + '_cd', JSON.stringify(cm)); LG.reg = rg;
+    if (LG.sel && ns.indexOf(LG.sel) < 0) { LG.sel = ''; LG.mode = 'pick'; }
+    if (LG.sel && LG.mode === 'login' && rg[LG.sel] === false) LG.mode = 'reg';
+    var ld = document.getElementById('ld'); if (ld && ld.className === 'sl' && !ld.querySelector('input')) showStaffLogin();
+  }, function () {});
+}
+/* 어느 화면으로 열지 정하기 */
+function start() {
+  if (lsGet(MAIN_LSK) || ssGet(MAIN_SSK)) { staffRecheck(); boot(); return; }        /* 이미 로그인된 기기 (키오스크·태블릿·PC 그대로) */
+  if (lsGet(ADMK)) { boot(); return; }                                               /* 관리자 로그인을 고른 기기 */
+  if (lsGet(MAIN_IDK) && !lsGet(STAFFK)) { boot(); return; }                         /* 예전에 통합 재고관리 아이디로 로그인했던 기기 */
+  var tk = tokGet();
+  if (tk) { unlockWith(tk.sh).then(boot, function () { showStaffLogin(); loadNames(); }); return; }   /* 현장점검 앱에 이미 로그인된 휴대폰 */
+  showStaffLogin(); loadNames();
+}
+
   function fail() {
     document.getElementById('ld').innerHTML = '<b>🍞 생산실</b>인터넷 연결을 확인한 뒤 다시 열어 주세요.<br><button onclick="location.reload()">다시 열기</button>';
   }
@@ -32,6 +192,7 @@ window.FIELD_APP = true;
     return fetch('index.html', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
       .catch(function () { return caches.match('./index.html').then(function (r) { if (!r) throw 0; return r.text(); }); });
   }
+  function boot() {
   Promise.all([get(), fetch('field_patch.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
       .catch(function () { return caches.match('./field_patch.js').then(function (r) { if (!r) throw 0; return r.text(); }); }),
     fetch('field_request.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
@@ -63,6 +224,8 @@ window.FIELD_APP = true;
       if (a[3]) { var ci = t.lastIndexOf('</body>'), cs = '<script>' + a[3].replace(/<\/script/gi, '<\\/script') + '<' + '/script>'; t = ci < 0 ? t + cs : t.slice(0, ci) + cs + t.slice(ci); }
       document.open(); document.write(t); document.close();
     }).catch(fail);
+  }
+  start();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
 </script>
