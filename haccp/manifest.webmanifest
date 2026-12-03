@@ -2,7 +2,7 @@
   "id": "./",
   "name": "빵을그리다 HACCP 현장점검",
   "short_name": "HACCP 점검",
-  "description": "K-HACCP 점검 일지 12종을 태블릿·휴대폰으로 현장에서 체크 (통합재고관리와 같은 아이디·저장소)",
+  "description": "K-HACCP 점검 일지 12종을 태블릿·휴대폰으로 현장에서 체크 (빵을그리다 직원 전용)",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

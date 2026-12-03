@@ -18,7 +18,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v019', BUILT = '2026-12-03 08:18';
+  const VER = 'v020', BUILT = '2026-12-03 14:06';
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -1775,7 +1775,7 @@ ${SLIDER_CSS}
     const TST = PRT.mode === 'preview'; /* v018 시험: 서버가 PDF만 돌려줌(프린터·메일 안 보냄) */
     if (!TST && prAt[k] && Date.now() - prAt[k] < 30000) { say('방금 보냈습니다. 30초 뒤에 다시 누를 수 있습니다'); return; }
     const key = (window.WLOCK && WLOCK.shareKey && WLOCK.shareKey()) || '';
-    if (!key) { alert('로그인(잠금 해제)이 안 되어 있어 출력할 수 없습니다.\n통합재고관리 직원 아이디로 다시 열어 주세요.'); return; }
+    if (!key) { alert('로그인(잠금 해제)이 안 되어 있어 출력할 수 없습니다.\n직원 아이디로 다시 로그인해 주세요.'); return; }
     const rec = getRec(f, D), miss = missOf(f, rec), phl = phList(f, rec);
     let withPh = false;
     if (phl.length) { const ch = await prChoose(f, phl); if (!ch) return; withPh = ch === 'with'; } /* v018 사진이 있으면 포함/빼고 고르기 */
