@@ -99,7 +99,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 </style>
 </head>
 <body>
-<div id="app-top"><b>🧾 HACCP 현장점검</b><span id="app-ver">v022 · <i class="vy">2026-</i>12-03 14:39</span></div>
+<div id="app-top"><b>🧾 HACCP 현장점검</b><span id="app-ver">v023 · <i class="vy">2026-</i>12-03 14:47</span></div>
 <div id="app-ld"><div><b>🧾 HACCP 현장점검</b>불러오는 중입니다…</div></div>
 <style>
 /* v011 안드로이드 앱(APK) 내려받기 안내: 브라우저로 열었을 때만 보임 */
@@ -153,7 +153,8 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 })();
 </script>
 <script>
-/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v022 · 2026-12-03 14:39 ══
+/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v023 · 2026-12-03 14:47 ══
+- v023 (2026-12-03 14:47): 등록 코드 자릿수 숫자 4~6자리 → 4~10자리 (이혜영 님이 10자리 코드로 바꿈, 앞자리 0 그대로 글자로 비교). 직원 등록 칸·관리자 「등록 코드 바꾸기」 칸 모두. 서버 인쇄 서버 코드 v006도 같은 기준.
 - v022 (2026-12-03 14:39): 로그인 「내 이름」 명단 = 건강일지 앱 「설정」 탭 명단과 같은 사람·같은 순서(12/01 입사 김기수 님 추가). 서버(인쇄 서버 v005)가 건강일지 명단을 사람 번호(id)로 맞춤: 하루 한 번 자동 + ⚙ 관리자 「건강일지 명단과 맞추기」. 빠진 사람은 지우지 않고 사용 중지(비밀번호 보존), 새 사람은 등록 전. 기본 명단(서버 못 받을 때)도 9명 같은 순서. 이혜영 님 12/3 요청
 - v021 (2026-12-03 14:26): 직원 로그인 = 아이디 drawbread 하나(입력 안 함) + 내 이름 고르기 + 내 비밀번호(처음 한 번 등록, 등록 코드 필요). 서버(인쇄 서버 v004)가 확인하고 공유 저장소 열쇠 + 기기 토큰을 돌려줌 → 다음부터 자동 로그인, 점검자 자동 선택. 위 「👤 이름」 메뉴에 ⚙ 관리자(통합관리자: 비밀번호 초기화·전체 초기화·직원 추가/사용 중지·등록 코드). 예전 방식(공용 아이디·통합재고관리 저장값)으로 열린 기기는 그대로 열리고 하루 한 번 등록 안내. 예전 로그인은 화면 아래 「관리자 예전 방식 로그인」. 이혜영 님 12/3 결정
 - v020 (2026-12-03 14:08): 로그인 화면을 「빵을그리다 HACCP 현장점검 · 직원 로그인」으로(앱 아이콘, 통합재고관리 글자 없앰, 찍은 일지로 바로 간다는 안내), 「비밀번호 저장」→「이 휴대폰에서 로그인 유지」(같은 저장 방식), 앱 안내 문구도 「직원 아이디」. 이혜영 님 12/3 「다른 직원 폰에서 통합 재고 관리 아이디·비밀번호를 묻는다」
@@ -176,7 +177,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 window.HCHECK_APP = true;
 (function () {
   'use strict';
-  var APP_VER = 'v022', APP_BUILT = '2026-12-03 14:39';
+  var APP_VER = 'v023', APP_BUILT = '2026-12-03 14:47';
   var ITER = 210000, SHARE_SALT = 'wonryo-share-v1', ACCT_ITER = 600000, LOGIN_ID = '빵을그리다';
   var TE = new TextEncoder(), TD = new TextDecoder();
   /* 기기 저장 키 — 통합재고관리와 같이 쓰는 것(읽기 위주)과 이 앱 것 */
@@ -586,7 +587,7 @@ window.HCHECK_APP = true;
     var pw = (box.querySelector('.hl-pw') || {}).value || '', isReg = go.getAttribute('data-do') === 'reg', p;
     if (isReg) {
       var code = String((box.querySelector('.hl-code') || {}).value || '').replace(/\s/g, ''), pw2 = (box.querySelector('.hl-pw2') || {}).value || '';
-      if (!/^\d{4,6}$/.test(code)) { fail('등록 코드(숫자 4~6자리)를 넣어 주세요. 이사님께 받을 수 있습니다.', '.hl-code'); return; }
+      if (!/^\d{4,10}$/.test(code)) { fail('등록 코드(숫자 4~10자리)를 넣어 주세요. 이사님께 받을 수 있습니다.', '.hl-code'); return; }
       if (pw.length < 4) { fail('새 비밀번호는 4자리 이상으로 정해 주세요.', '.hl-pw'); return; }
       if (pw !== pw2) { fail('두 번 넣은 비밀번호가 서로 다릅니다. 다시 넣어 주세요.', '.hl-pw2'); return; }
       p = { action: 'acReg', name: LG.sel, code: code, pw: pw, dev: devLabel() };
@@ -654,7 +655,7 @@ window.HCHECK_APP = true;
     h += '</div>';
     h += '<h3>직원 추가 <small>(건강일지 명단에 없는 사람만)</small></h3><div class="ad-in"><input type="text" class="ad-new" placeholder="이름 (예: 홍길동)" maxlength="12"><button type="button" data-a="add" class="ad-main">추가</button></div>';
     h += '<h3>등록 코드 <small>(직원이 처음 등록할 때 넣는 숫자)</small></h3><div class="ad-code">' + (AD.code ? '지금 등록 코드: <b>' + esc(AD.code) + '</b>' : (d.hasCode ? '정해져 있음 (보기를 누르면 보입니다)' : '<span class="tg wn">아직 없음</span>')) + '</div>' +
-      '<div class="ad-in"><button type="button" data-a="code">' + (AD.code ? '숨기기' : '보기') + '</button><input type="text" class="ad-nc" inputmode="numeric" maxlength="6" placeholder="새 코드 (숫자 4~6자리)"><button type="button" data-a="setcode" class="ad-main">바꾸기</button></div>';
+      '<div class="ad-in"><button type="button" data-a="code">' + (AD.code ? '숨기기' : '보기') + '</button><input type="text" class="ad-nc" inputmode="numeric" maxlength="10" placeholder="새 코드 (숫자 4~10자리)"><button type="button" data-a="setcode" class="ad-main">바꾸기</button></div>';
     h += '<h3>전체 초기화</h3><p class="ad-sm">모든 직원(관리자 본인 제외)의 비밀번호와 자동 로그인을 지웁니다. 모두 다시 등록해야 합니다.</p><button type="button" data-a="all" class="ad-warn ad-wide">⚠ 전체 비밀번호 초기화</button>';
     h += '<h3>최근 기록</h3><div class="ad-log">' + ((d.log || []).map(function (r) { return '<div>' + esc(md(r[0])) + ' · ' + esc(r[1]) + ' · ' + esc(r[2]) + (r[4] ? ' (' + esc(r[4]) + ')' : '') + '</div>'; }).join('') || '<div>기록 없음</div>') + '</div>';
     h += '<button type="button" data-a="x" class="ad-wide">닫기</button></div>';
@@ -692,7 +693,7 @@ window.HCHECK_APP = true;
     }
     else if (a === 'setcode') {
       var c = String((m.querySelector('.ad-nc') || {}).value || '').replace(/\s/g, '');
-      if (!/^\d{4,6}$/.test(c)) { alert('등록 코드는 숫자 4~6자리로 넣어 주세요'); return; }
+      if (!/^\d{4,10}$/.test(c)) { alert('등록 코드는 숫자 4~10자리로 넣어 주세요'); return; }
       if (!confirm('등록 코드를 새 번호로 바꿀까요?\n이미 등록한 직원은 영향이 없습니다.')) return;
       p = { action: 'adCode', code: c };
     }
