@@ -1,4 +1,4 @@
-/* ══ HACCP 현장점검 v024 (2026-12-03 15:00 위 제목 「🔄 HACCP 현장점검」을 새로고침 버튼으로: 누르면 입력 칸 저장(commitNow) → index.html HCUPD.go(새 버전 받기·화면 캐시만 지우고 ?f=·#trap= 그대로 다시 열기). 좁은 화면 일지에서도 제목 버튼 보임. 이혜영 님 12/3 아이패드 v021 머묾) ══ */
+/* ══ HACCP 현장점검 v024 (2026-12-03 15:04 위 제목 「🔄 HACCP 현장점검」을 새로고침 버튼으로: 누르면 입력 칸 저장(commitNow) → index.html HCUPD.go(새 버전 받기·화면 캐시만 지우고 ?f=·#trap= 그대로 다시 열기). 좁은 화면 일지에서도 제목 버튼 보임. 이혜영 님 12/3 아이패드 v021 머묾) ══ */
 /* ══ HACCP 현장점검 v019 (12-03 W2 위생설비 1·2번 문항 「에어샤워」→「에어커튼」 이름만 변경, 이혜영 님 요청. 칸 키(i0·i1…) 그대로라 옛 기록 유지. K-HACCP [W2] 양식 4237도 같은 문구로 변경) ══ */
 /* ══ HACCP 현장점검 v018 (12-02 사진 다시 보기·사진 포함/빼고 출력: 일지 기록에 연결된 사진을 어느 기기에서든 썸네일로 보고(인쇄 서버 v003 「thumb」, 같은 열쇠 확인·이 앱 사진 폴더 안 파일만·공개 링크 없음, 받은 썸네일은 이 기기 저장소에 보관) 누르면 크게 보기. 드라이브에 없는 사진은 「사진을 찾을 수 없음」. 「🖨 저장·출력」 → 사진이 있으면 [사진 포함해서 출력]/[사진 빼고 출력] 선택(사진 포함 = 일지 1장 뒤 「사진 첨부」 쪽, 한 쪽 6장, 본문엔 「사진 n장(첨부 1쪽 참조)」), 사진 없으면 바로 일지만. 사진은 K-HACCP에 넣지 않음 ══ */
 /* ══ HACCP 현장점검 v017 (12-02 14:00 모든 숫자 칸 구역 카드(포충등·보행트랩·쥐트랩)와 「미흡」 사진 줄에 「✔ 저장 · 📷 다음 구역 QR」(강조 카드 남색, 나머지 흰 바탕), 좁으면 2줄. 일지 제목 줄에 작은 「📷 QR 찍기」 항상(목록에서 들어와도 첫 QR) ══ */
@@ -19,7 +19,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v024', BUILT = '2026-12-03 15:00';
+  const VER = 'v024', BUILT = '2026-12-03 15:04';
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -807,6 +807,8 @@ ${SLIDER_CSS}
  #hck .top .row1{gap:6px 8px}
  #hck .top .back{order:1}
  #hck .top .back+h1 .upd{font-size:17px;padding:4px 10px}
+ #hck .top .back+h1 .upd .uh{display:none}
+ #hck .top .row1:not(:has(.fsb)) .back+h1 .upd .uh{display:inline}
  #hck .top h1{order:2;flex:1 1 0}
  #hck .fsb{order:3;min-height:46px;font-size:16px;padding:0 10px}
  #hck .ver{order:4}
@@ -905,7 +907,7 @@ ${SLIDER_CSS}
 
   function topBar(inForm) {
     return '<div class="top"><div class="row1">' + (inForm ? '<button class="back" data-a="home">◀ 목록</button>' : '') +
-      '<h1><button type="button" class="upd" data-a="upd" title="누르면 새 버전으로 다시 열기">🔄 HACCP 현장점검</button></h1><span class="ver">' + VER + ' · <span class="vy">' + BUILT.slice(0, 5) + '</span>' + BUILT.slice(5) + '<span class="vx"> 업데이트</span></span><span class="sync" id="hck-sync">확인 중</span>' + fsBtn() + '</div></div>';
+      '<h1><button type="button" class="upd" data-a="upd" title="누르면 새 버전으로 다시 열기">🔄 <span class="uh">HACCP </span>현장점검</button></h1><span class="ver">' + VER + ' · <span class="vy">' + BUILT.slice(0, 5) + '</span>' + BUILT.slice(5) + '<span class="vx"> 업데이트</span></span><span class="sync" id="hck-sync">확인 중</span>' + fsBtn() + '</div></div>';
   }
   /* v002 전체 화면: 「앱 설치」가 안 되는 오래된 태블릿(갤탭 SM-T583)은 바로가기로 열어 주소창이 보임 → 버튼 한 번으로 주소창·알림줄 숨김.
      한 번 켜 두면(기억) 다음에 열었을 때 화면 아무 곳이나 처음 누를 때 다시 전체 화면이 됨(브라우저 규칙상 자동은 불가, 누름이 필요). */
