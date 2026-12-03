@@ -18,7 +18,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v021', BUILT = '2026-12-03 14:26';
+  const VER = 'v022', BUILT = '2026-12-03 14:39';
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -33,8 +33,8 @@
   const dObj = s => new Date(s + 'T00:00:00');
   const md = s => { const x = dObj(s); return (x.getMonth() + 1) + '/' + x.getDate() + '(' + WD[x.getDay()] + ')'; };
   const hmOf = iso => { try { const x = new Date(iso); return pad(x.getHours()) + ':' + pad(x.getMinutes()); } catch (e) { return ''; } };
-  /* v021: 관리자가 로그인 서버에 추가한 직원도 점검자 목록에 (haccp/index.html이 받아 둔 명단 wonryo_hck_names, 기본 8명 뒤에) */
-const NAMES = (function () { const b = ['이혜영', '박태일', '이정현', '김명우', '오승태', '서재우', '황정기', '김영복']; try { const s = JSON.parse(localStorage.getItem('wonryo_hck_names') || '[]'); if (Array.isArray(s)) s.forEach(n => { if (n && typeof n === 'string' && b.indexOf(n) < 0) b.push(n); }); } catch (e) {} return b; })();
+  /* v022: 점검자 목록 = 로그인 서버 명단(haccp/index.html이 받아 둔 wonryo_hck_names, 건강일지 명단 순서) 그대로. 없으면 기본 9명(건강일지 roster 순서) */
+const NAMES = (function () { const b = ['김영복', '황정기', '박태일', '이혜영', '서재우', '김기수', '이정현', '김명우', '오승태']; try { const s = JSON.parse(localStorage.getItem('wonryo_hck_names') || '[]'); if (Array.isArray(s)) { const c = s.filter(n => n && typeof n === 'string'); if (c.length) return c.filter((n, i) => c.indexOf(n) === i); } } catch (e) {} return b; })();
   const W1P = ['박태일', '이정현', '김명우', '오승태']; /* 9월부터 K-HACCP W1에 매주 적힌 4명 (바꿀 수 있음) */
 
   /* ── 선택지 이름 ── */

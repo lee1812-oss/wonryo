@@ -99,7 +99,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 </style>
 </head>
 <body>
-<div id="app-top"><b>🧾 HACCP 현장점검</b><span id="app-ver">v021 · <i class="vy">2026-</i>12-03 14:26</span></div>
+<div id="app-top"><b>🧾 HACCP 현장점검</b><span id="app-ver">v022 · <i class="vy">2026-</i>12-03 14:39</span></div>
 <div id="app-ld"><div><b>🧾 HACCP 현장점검</b>불러오는 중입니다…</div></div>
 <style>
 /* v011 안드로이드 앱(APK) 내려받기 안내: 브라우저로 열었을 때만 보임 */
@@ -153,7 +153,8 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 })();
 </script>
 <script>
-/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v021 · 2026-12-03 14:26 ══
+/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v022 · 2026-12-03 14:39 ══
+- v022 (2026-12-03 14:39): 로그인 「내 이름」 명단 = 건강일지 앱 「설정」 탭 명단과 같은 사람·같은 순서(12/01 입사 김기수 님 추가). 서버(인쇄 서버 v005)가 건강일지 명단을 사람 번호(id)로 맞춤: 하루 한 번 자동 + ⚙ 관리자 「건강일지 명단과 맞추기」. 빠진 사람은 지우지 않고 사용 중지(비밀번호 보존), 새 사람은 등록 전. 기본 명단(서버 못 받을 때)도 9명 같은 순서. 이혜영 님 12/3 요청
 - v021 (2026-12-03 14:26): 직원 로그인 = 아이디 drawbread 하나(입력 안 함) + 내 이름 고르기 + 내 비밀번호(처음 한 번 등록, 등록 코드 필요). 서버(인쇄 서버 v004)가 확인하고 공유 저장소 열쇠 + 기기 토큰을 돌려줌 → 다음부터 자동 로그인, 점검자 자동 선택. 위 「👤 이름」 메뉴에 ⚙ 관리자(통합관리자: 비밀번호 초기화·전체 초기화·직원 추가/사용 중지·등록 코드). 예전 방식(공용 아이디·통합재고관리 저장값)으로 열린 기기는 그대로 열리고 하루 한 번 등록 안내. 예전 로그인은 화면 아래 「관리자 예전 방식 로그인」. 이혜영 님 12/3 결정
 - v020 (2026-12-03 14:08): 로그인 화면을 「빵을그리다 HACCP 현장점검 · 직원 로그인」으로(앱 아이콘, 통합재고관리 글자 없앰, 찍은 일지로 바로 간다는 안내), 「비밀번호 저장」→「이 휴대폰에서 로그인 유지」(같은 저장 방식), 앱 안내 문구도 「직원 아이디」. 이혜영 님 12/3 「다른 직원 폰에서 통합 재고 관리 아이디·비밀번호를 묻는다」
 - v019 (2026-12-03 08:18): W2 위생설비 1·2번 문항 「에어샤워」→「에어커튼」(이름만, 칸 키 그대로)
@@ -175,7 +176,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 window.HCHECK_APP = true;
 (function () {
   'use strict';
-  var APP_VER = 'v021', APP_BUILT = '2026-12-03 14:26';
+  var APP_VER = 'v022', APP_BUILT = '2026-12-03 14:39';
   var ITER = 210000, SHARE_SALT = 'wonryo-share-v1', ACCT_ITER = 600000, LOGIN_ID = '빵을그리다';
   var TE = new TextEncoder(), TD = new TextDecoder();
   /* 기기 저장 키 — 통합재고관리와 같이 쓰는 것(읽기 위주)과 이 앱 것 */
@@ -188,7 +189,7 @@ window.HCHECK_APP = true;
   var RELAY_DEFAULT = 'https://script.google.com/macros/s/AKfycbwc4iYf-iUXLIkw_9mENM2nRyX5BNdz4TveLP5cKE-5CXd2hiTQ34kDxSanQFJk9O8S3g/exec';
   var ACCT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec'; /* v021 직원 로그인 서버 = 인쇄 서버 v004 */
   var TOKK = 'wonryo_hck_tok', NAMESK = 'wonryo_hck_names', ASKK = 'wonryo_hck_regask', OUTF = 'wonryo_hck_out';
-  var BASE_NAMES = ['이혜영', '박태일', '이정현', '김명우', '오승태', '서재우', '황정기', '김영복'];
+  var BASE_NAMES = ['김영복', '황정기', '박태일', '이혜영', '서재우', '김기수', '이정현', '김명우', '오승태']; /* v022: 건강일지 명단(roster) 순서 9명, 서버 명단을 못 받을 때만 씀 */
   var IS_READ = /[?&]read=/.test(location.search);
   var ST = { share: '', who: '', tok: null, old: false };
 
@@ -634,18 +635,24 @@ window.HCHECK_APP = true;
     h += '<div class="ad-card"><div class="ad-top"><h2>⚙ 관리자 · 직원 로그인 관리</h2><button type="button" data-a="x" class="ad-x">닫기 ✕</button></div>';
     h += '<p class="ad-sm">아이디는 모든 직원 <b>drawbread</b>. 「비밀번호 초기화」를 누르면 그 사람 휴대폰은 다음에 열 때 다시 비밀번호를 등록합니다(등록 코드 필요).</p>';
     if (!d.ready) h += '<div class="hl-err" style="display:block">서버가 아직 공유 저장소 열쇠를 모릅니다. 예전 방식 로그인으로 한 번 열어 주세요.</div>';
+    var hl = d.hl || {}, hs = hl.last || null;
+    h += '<h3>건강일지 명단과 맞추기</h3><p class="ad-sm">직원 추가·순서 변경은 <b>건강일지 앱 「설정」 탭 명단</b>에서 합니다. 이 명단은 하루 한 번 자동으로 같아지고, 바로 맞추려면 아래 단추를 누르세요. 건강일지 명단에서 빠진 사람은 지우지 않고 「사용 중지」(비밀번호 보존), 새 사람은 「등록 전」으로 들어옵니다.</p>' +
+      (hl.on ? '' : '<div class="hl-err" style="display:block">건강일지 주소가 아직 서버에 설정되지 않았습니다(조조에게 알려 주세요).</div>') +
+      (hl.err ? '<div class="hl-err" style="display:block">마지막 자동 맞춤 실패: ' + esc(hl.err) + '</div>' : '') +
+      '<div class="ad-code">' + (hs ? '마지막 맞춤: ' + esc(md(hs.at) || hs.at) + ' · ' + esc(hs.by) + ' · ' + esc(hs.sum) : '아직 맞춘 적 없음') + '</div>' +
+      '<button type="button" data-a="hl" class="ad-main ad-wide">🔄 건강일지 명단과 맞추기</button>';
     h += '<h3>직원 ' + d.list.length + '명</h3><div class="ad-list">';
     d.list.forEach(function (u) {
       var st = u.off ? '<span class="tg gy">사용 중지</span>' : u.reg ? '<span class="tg ok">✔ 등록됨</span>' : '<span class="tg wn">등록 전</span>';
       h += '<div class="ad-row"><div class="ad-nm"><b>' + esc(u.n) + '</b>' + (u.adm ? '<span class="tg ad">관리자</span>' : '') + st +
-        '<div class="ad-mt">' + (u.reg ? '기기 ' + u.devs + '대 · 마지막 로그인 ' + esc(md(u.last) || '-') : '아직 비밀번호 없음') + '</div></div><div class="ad-bt">' +
+        '<div class="ad-mt">' + (u.reg ? '기기 ' + u.devs + '대 · 마지막 로그인 ' + esc(md(u.last) || '-') : '아직 비밀번호 없음') + (u.hloff ? ' · 건강일지 명단에 없음(자동 사용 중지)' : u.hid ? ' · 건강일지 연결' : ' · 건강일지 명단 밖(손으로 추가)') + '</div></div><div class="ad-bt">' +
         (u.reg ? '<button type="button" data-a="reset" data-n="' + esc(u.n) + '" class="ad-warn">비밀번호 초기화</button>' : '') +
         (u.n === d.me ? '' : '<button type="button" data-a="' + (u.off ? 'on' : 'off') + '" data-n="' + esc(u.n) + '">' + (u.off ? '다시 사용' : '사용 중지') + '</button>') +
         (u.add && !u.adm && u.n !== d.me ? '<button type="button" data-a="del" data-n="' + esc(u.n) + '">명단에서 빼기</button>' : '') +
         '</div></div>';
     });
     h += '</div>';
-    h += '<h3>직원 추가</h3><div class="ad-in"><input type="text" class="ad-new" placeholder="이름 (예: 홍길동)" maxlength="12"><button type="button" data-a="add" class="ad-main">추가</button></div>';
+    h += '<h3>직원 추가 <small>(건강일지 명단에 없는 사람만)</small></h3><div class="ad-in"><input type="text" class="ad-new" placeholder="이름 (예: 홍길동)" maxlength="12"><button type="button" data-a="add" class="ad-main">추가</button></div>';
     h += '<h3>등록 코드 <small>(직원이 처음 등록할 때 넣는 숫자)</small></h3><div class="ad-code">' + (AD.code ? '지금 등록 코드: <b>' + esc(AD.code) + '</b>' : (d.hasCode ? '정해져 있음 (보기를 누르면 보입니다)' : '<span class="tg wn">아직 없음</span>')) + '</div>' +
       '<div class="ad-in"><button type="button" data-a="code">' + (AD.code ? '숨기기' : '보기') + '</button><input type="text" class="ad-nc" inputmode="numeric" maxlength="6" placeholder="새 코드 (숫자 4~6자리)"><button type="button" data-a="setcode" class="ad-main">바꾸기</button></div>';
     h += '<h3>전체 초기화</h3><p class="ad-sm">모든 직원(관리자 본인 제외)의 비밀번호와 자동 로그인을 지웁니다. 모두 다시 등록해야 합니다.</p><button type="button" data-a="all" class="ad-warn ad-wide">⚠ 전체 비밀번호 초기화</button>';
@@ -672,6 +679,7 @@ window.HCHECK_APP = true;
     else if (a === 'off') { if (!confirm(n + ' 님을 사용 중지할까요?\n로그인할 수 없게 되고, 그 사람 휴대폰 자동 로그인도 끝납니다.')) return; p = { action: 'adOff', name: n, off: 1 }; }
     else if (a === 'on') p = { action: 'adOff', name: n, off: 0 };
     else if (a === 'del') { if (!confirm(n + ' 님을 명단에서 뺄까요?')) return; p = { action: 'adDel', name: n }; }
+    else if (a === 'hl') p = { action: 'adHl' };
     else if (a === 'add') { var nn = String((m.querySelector('.ad-new') || {}).value || '').replace(/\s/g, ''); if (!nn) { alert('추가할 이름을 넣어 주세요'); return; } p = { action: 'adAdd', name: nn }; }
     else if (a === 'all') {
       if (!confirm('정말 모든 직원의 비밀번호를 초기화할까요?\n(관리자 본인은 빼고)')) return;
@@ -693,6 +701,7 @@ window.HCHECK_APP = true;
       if (!j.ok) { alert(j.error || '처리하지 못했습니다'); return; }
       if (a === 'setcode') AD.code = '';
       if (a === 'all') alert(j.count + '명 초기화했습니다');
+      if (a === 'hl' && j.res) { var R = j.res, L = function (t, v) { return v && v.length ? '\n' + t + ': ' + v.join(', ') : ''; }; alert('건강일지 명단과 맞췄습니다.' + (R.changed ? '' : ' (바뀐 것 없음)') + L('추가(등록 전)', R.add) + L('사용 중지', R.off) + L('다시 사용', R.on) + L('이름 바뀜', R.ren) + L('확인 필요', R.skip) + '\n\n로그인 순서: ' + (R.order || []).join(', ')); if (R.order && R.order.length) lsSet(NAMESK, JSON.stringify(R.order)); }
       if (ST.tok && p.name === ST.tok.n && (a === 'reset')) { alert('본인 비밀번호를 초기화했습니다. 다시 등록해 주세요.'); lsDel(TOKK); location.reload(); return; }
       admLoad();
     }, function (e) { if (e && e.message !== 'adm') alert('인터넷 연결을 확인해 주세요'); });
