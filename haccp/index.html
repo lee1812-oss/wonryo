@@ -44,6 +44,20 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 .hl-dest{margin:4px 0 2px;padding:10px 12px;border-radius:10px;background:#EAF4EE;border:1px solid #B9D7C4;color:#14432A;font-size:17px;font-weight:800;line-height:1.5;word-break:keep-all}
 /* v021 직원 로그인(이름 고르기·등록)·메뉴·관리자 */
 #app-top #app-ver{margin-left:auto}
+/* v024 제목 = 새로고침 버튼(누르면 입력 저장 → 새 버전 받기 → 캐시 지우고 다시 열기, 저장 대기 기록·사진은 그대로) */
+.hc-upd{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.85);background:rgba(255,255,255,.14);color:#fff;font-size:19px;font-weight:900;font-family:inherit;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 3px 0 rgba(0,0,0,.28);vertical-align:middle;touch-action:manipulation}
+.hc-upd:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.28);background:rgba(255,255,255,.32)}
+.hl-head .hc-upd{margin:4px 0 2px;border-color:#14432A;background:#EAF4EE;color:#14432A;font-size:21px;box-shadow:0 3px 0 #9FC4AE}
+.hl-head .hc-upd:active{background:#CFE6D8;box-shadow:0 1px 0 #9FC4AE}
+.hl-head h1 .hl-bb{display:block;font-size:17px;font-weight:800;color:#2B3A31}
+#hc-ub{position:fixed;left:0;right:0;top:0;z-index:2147483400;display:flex;align-items:stretch;background:#B45309;color:#fff;padding-top:env(safe-area-inset-top);box-shadow:0 3px 10px rgba(0,0,0,.3)}
+#hc-ub button{border:0;background:transparent;color:#fff;font-family:inherit;cursor:pointer;min-height:56px}
+#hc-ub .ub-go{flex:1 1 auto;font-size:18px;font-weight:900;padding:8px 14px;text-align:center;word-break:keep-all;line-height:1.4}
+#hc-ub .ub-x{flex:none;width:56px;font-size:22px;font-weight:900;border-left:1px solid rgba(255,255,255,.45)}
+#hc-um{position:fixed;inset:0;z-index:2147483500;background:rgba(13,28,66,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+#hc-um div{background:#fff;color:#14432A;border-radius:16px;padding:22px 26px;font-size:20px;font-weight:900;text-align:center;line-height:1.6;box-shadow:0 8px 30px rgba(0,0,0,.3);word-break:keep-all}
+#hc-um small{display:block;font-size:16px;font-weight:700;color:#2B3A31}
+@media (max-width:480px){.hc-upd{font-size:17px;padding:4px 10px}}
 #app-me{flex:none;min-height:40px;padding:4px 10px;border-radius:10px;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:800;font-family:inherit;white-space:nowrap;cursor:pointer;max-width:130px;overflow:hidden;text-overflow:ellipsis}
 .hl-idfix,.hl-sel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border-radius:12px;background:#F4F6F5;border:1px solid #D5DED8;font-size:17px}
 .hl-idfix span,.hl-sel span{font-weight:800;color:#2B3A31}
@@ -99,7 +113,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 </style>
 </head>
 <body>
-<div id="app-top"><b>🧾 HACCP 현장점검</b><span id="app-ver">v023 · <i class="vy">2026-</i>12-03 14:47</span></div>
+<div id="app-top"><button type="button" class="hc-upd" id="app-upd" title="누르면 새 버전으로 다시 열기">🔄 HACCP 현장점검</button><span id="app-ver">v024 · <i class="vy">2026-</i>12-03 15:00</span></div>
 <div id="app-ld"><div><b>🧾 HACCP 현장점검</b>불러오는 중입니다…</div></div>
 <style>
 /* v011 안드로이드 앱(APK) 내려받기 안내: 브라우저로 열었을 때만 보임 */
@@ -153,7 +167,8 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 })();
 </script>
 <script>
-/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v023 · 2026-12-03 14:47 ══
+/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v024 · 2026-12-03 15:00 ══
+- v024 (2026-12-03 15:00): 위 제목 「🔄 HACCP 현장점검」= 새로고침 버튼(입력 칸 저장·대기열 보내기 → 새 sw 받기·바로 적용 → hck-app-* 캐시만 지움 → ?f=·#trap= 그대로 ?r=시각 붙여 다시 열기, 저장 대기 기록·사진은 안 지움). 앱 열 때·화면이 다시 보일 때 version.json(캐시 없이)으로 새 버전 확인 → 위 주황 띠 「새 버전 vNNN이 있습니다 · 누르면 업데이트」. 이혜영 님 12/3 「아이패드가 v021에 머물러 등록 코드가 6자리로 잘림」
 - v023 (2026-12-03 14:47): 등록 코드 자릿수 숫자 4~6자리 → 4~10자리 (이혜영 님이 10자리 코드로 바꿈, 앞자리 0 그대로 글자로 비교). 직원 등록 칸·관리자 「등록 코드 바꾸기」 칸 모두. 서버 인쇄 서버 코드 v006도 같은 기준.
 - v022 (2026-12-03 14:39): 로그인 「내 이름」 명단 = 건강일지 앱 「설정」 탭 명단과 같은 사람·같은 순서(12/01 입사 김기수 님 추가). 서버(인쇄 서버 v005)가 건강일지 명단을 사람 번호(id)로 맞춤: 하루 한 번 자동 + ⚙ 관리자 「건강일지 명단과 맞추기」. 빠진 사람은 지우지 않고 사용 중지(비밀번호 보존), 새 사람은 등록 전. 기본 명단(서버 못 받을 때)도 9명 같은 순서. 이혜영 님 12/3 요청
 - v021 (2026-12-03 14:26): 직원 로그인 = 아이디 drawbread 하나(입력 안 함) + 내 이름 고르기 + 내 비밀번호(처음 한 번 등록, 등록 코드 필요). 서버(인쇄 서버 v004)가 확인하고 공유 저장소 열쇠 + 기기 토큰을 돌려줌 → 다음부터 자동 로그인, 점검자 자동 선택. 위 「👤 이름」 메뉴에 ⚙ 관리자(통합관리자: 비밀번호 초기화·전체 초기화·직원 추가/사용 중지·등록 코드). 예전 방식(공용 아이디·통합재고관리 저장값)으로 열린 기기는 그대로 열리고 하루 한 번 등록 안내. 예전 로그인은 화면 아래 「관리자 예전 방식 로그인」. 이혜영 님 12/3 결정
@@ -177,7 +192,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 window.HCHECK_APP = true;
 (function () {
   'use strict';
-  var APP_VER = 'v023', APP_BUILT = '2026-12-03 14:47';
+  var APP_VER = 'v024', APP_BUILT = '2026-12-03 15:00';
   var ITER = 210000, SHARE_SALT = 'wonryo-share-v1', ACCT_ITER = 600000, LOGIN_ID = '빵을그리다';
   var TE = new TextEncoder(), TD = new TextDecoder();
   /* 기기 저장 키 — 통합재고관리와 같이 쓰는 것(읽기 위주)과 이 앱 것 */
@@ -360,7 +375,7 @@ window.HCHECK_APP = true;
     box.style.display = ''; box.onclick = null;
     var dest = ''; /* v020 찍은 QR 목적지 안내(로그인해도 주소는 그대로라 그 일지·칸이 바로 열림) */
     try { var tm = ((location.hash || '') + '&' + (location.search || '')).match(/trap=([LWR]-?\d+)/i); if (tm) dest = '포집기 ' + tm[1].toUpperCase() + ' 칸으로'; else if (new URLSearchParams(location.search).get('f')) dest = '찍은 일지로'; } catch (e) {}
-    box.innerHTML = '<div class="hl-card"><div class="hl-head"><img src="icon_192.png" alt=""><h1>빵을그리다 HACCP 현장점검<small>🔒 직원 로그인</small></h1></div>' +
+    box.innerHTML = '<div class="hl-card"><div class="hl-head"><img src="icon_192.png" alt=""><h1><span class="hl-bb">빵을그리다</span><button type="button" class="hc-upd" title="누르면 새 버전으로 다시 열기">🔄 HACCP 현장점검</button><small>🔒 직원 로그인</small></h1></div>' +
       '<p><b>관리자 예전 방식 로그인</b>입니다. 공용 아이디·비밀번호(예전 통합재고관리 방식)로 들어갑니다.</p>' +
       (dest ? '<div class="hl-dest">✔ 로그인하면 ' + esc(dest) + ' 바로 이동합니다.</div>' : '') +
       '<label>아이디<input type="text" class="hl-id" autocomplete="username" autocapitalize="off" value="' + esc(savedId) + '" placeholder="아이디"></label>' +
@@ -536,7 +551,7 @@ window.HCHECK_APP = true;
     var dest = '';
     try { var tm = ((location.hash || '') + '&' + (location.search || '')).match(/trap=([LWR]-?\d+)/i); if (tm) dest = '포집기 ' + tm[1].toUpperCase() + ' 칸으로'; else if (new URLSearchParams(location.search).get('f')) dest = '찍은 일지로'; } catch (e) {}
     var names = nameList(), h = '';
-    h += '<div class="hl-card"><div class="hl-head"><img src="icon_192.png" alt=""><h1>빵을그리다 HACCP 현장점검<small>🔒 직원 로그인</small></h1></div>';
+    h += '<div class="hl-card"><div class="hl-head"><img src="icon_192.png" alt=""><h1><span class="hl-bb">빵을그리다</span><button type="button" class="hc-upd" title="누르면 새 버전으로 다시 열기">🔄 HACCP 현장점검</button><small>🔒 직원 로그인</small></h1></div>';
     if (dest) h += '<div class="hl-dest">✔ 로그인하면 ' + esc(dest) + ' 바로 이동합니다.</div>';
     h += '<div class="hl-idfix"><span>아이디</span><b>drawbread</b><small>모든 직원 같음 · 입력 안 함</small></div>';
     if (LG.mode === 'pick' || !LG.sel) {
@@ -709,6 +724,77 @@ window.HCHECK_APP = true;
   }
   window.HACCT = { url: ACCT_URL, tok: function () { var t = tokGet(); return t ? { n: t.n, adm: t.adm } : null; }, admin: openAdmin, login: showLogin, logout: logout, menu: openMenu };
 
+  /* ── v024 새 버전 받기(제목 버튼·주황 띠) ── 저장 대기 기록(localStorage 대기열)·사진(IndexedDB)은 건드리지 않고 화면 캐시(hck-app-*)만 지움 */
+  var UPD = { busy: false, cur: APP_VER, last: 0, shown: '' };
+  function vnum(v) { var m = String(v || '').match(/(\d+)/); return m ? parseInt(m[1], 10) : 0; }
+  function freshUrl() {
+    var q = (location.search || '').replace(/^\?/, '').split('&').filter(function (x) { return x && !/^r=/.test(x); });
+    q.push('r=' + Date.now());
+    return location.pathname + '?' + q.join('&') + (location.hash || '');
+  }
+  function updMsg(t, s) {
+    var m = document.getElementById('hc-um');
+    if (!m) { m = document.createElement('div'); m.id = 'hc-um'; document.body.appendChild(m); }
+    m.innerHTML = '<div>' + esc(t) + (s ? '<small>' + esc(s) + '</small>' : '') + '</div>';
+  }
+  function swStep() {
+    if (!('serviceWorker' in navigator) || !navigator.serviceWorker.getRegistration) return Promise.resolve();
+    return navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (!reg) return;
+      return Promise.resolve(reg.update ? reg.update() : null).catch(function () {}).then(function () {
+        return new Promise(function (ok) {
+          var w = reg.installing || reg.waiting, t = setTimeout(ok, 4000);
+          if (!w) { clearTimeout(t); ok(); return; }
+          var go = function () { try { if (w.state === 'installed') w.postMessage({ t: 'skip' }); } catch (e) {} if (w.state === 'activated' || w.state === 'redundant') { clearTimeout(t); ok(); } };
+          w.addEventListener('statechange', go); go();
+        });
+      });
+    }).catch(function () {});
+  }
+  function updGo() {
+    if (UPD.busy) return; UPD.busy = true;
+    var ub = document.getElementById('hc-ub'); if (ub) ub.style.display = 'none';
+    updMsg('🔄 새 버전을 받는 중…', '입력한 내용은 저장하고 다시 엽니다');
+    try { if (window.HCK && typeof window.HCK.commit === 'function') window.HCK.commit(); } catch (e) {}
+    try { push(); } catch (e) {}
+    var done = false;
+    var fin = function () { if (done) return; done = true; location.replace(freshUrl()); };
+    setTimeout(fin, 9000);
+    setTimeout(function () {
+      swStep().then(function () {
+        if (!window.caches || !caches.keys) return;
+        return caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return /^hck-app-/.test(k); }).map(function (k) { return caches.delete(k); })); });
+      }).catch(function () {}).then(function () { setTimeout(fin, 300); });
+    }, 700);
+  }
+  function updBand(v) {
+    if (UPD.busy || IS_READ) return;
+    var b = document.getElementById('hc-ub');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'hc-ub';
+      b.innerHTML = '<button type="button" class="ub-go"></button><button type="button" class="ub-x" aria-label="닫기">✕</button>';
+      b.querySelector('.ub-go').onclick = updGo;
+      b.querySelector('.ub-x').onclick = function () { b.style.display = 'none'; UPD.shown = 'x' + v; };
+      document.body.appendChild(b);
+    }
+    if (UPD.shown === 'x' + v) return;
+    b.querySelector('.ub-go').textContent = '🔄 새 버전 ' + v + '이 있습니다 · 누르면 업데이트';
+    b.style.display = ''; UPD.shown = v;
+  }
+  function updCheck(force) {
+    if (!force && Date.now() - UPD.last < 20000) return; UPD.last = Date.now();
+    if (!window.fetch) return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (j && j.ver && vnum(j.ver) > vnum(UPD.cur)) updBand(j.ver);
+    }).catch(function () {});
+  }
+  window.HCUPD = { go: updGo, check: updCheck, state: UPD };
+  document.addEventListener('click', function (ev) { var t = ev.target; var b = t && t.closest ? t.closest('.hc-upd') : null; if (b) { ev.preventDefault(); updGo(); } }, true);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) updCheck(); });
+  window.addEventListener('pageshow', function (ev) { if (ev.persisted) updCheck(true); });
+  setTimeout(function () { updCheck(true); }, 2500);
+  try { if (/[?&]r=\d+/.test(location.search) && history.replaceState) { var q0 = location.search.replace(/^\?/, '').split('&').filter(function (x) { return x && !/^r=/.test(x); }).join('&'); history.replaceState(null, '', location.pathname + (q0 ? '?' + q0 : '') + (location.hash || '')); } } catch (e) {}
+
   /* ── 시작 (v021): 이 창 → 이 기기 토큰(자동 로그인) → 예전 저장값(이 앱·통합재고관리, 읽기만) 순서로 열쇠를 찾고, 없으면 로그인 화면 ── */
   function start() {
     var tk = tokGet();
@@ -728,7 +814,7 @@ window.HCHECK_APP = true;
     showLogin('');
   }
   start();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(function () { try { if (navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ t: 'fill' }); } catch (e) {} }).catch(function () {});
 })();
 </script>
 </body>
