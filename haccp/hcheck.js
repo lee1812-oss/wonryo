@@ -1,3 +1,4 @@
+/* ══ HACCP 현장점검 v026 (2026-12-04 08:25 점검자 목록 맨 끝 「＋ 이름 추가…」 → index.html HACCT.add(이름만 명단에 추가, 등록 코드 필요)) ══ */
 /* ══ HACCP 현장점검 v025 (2026-12-04 08:11 공용 기기(법인폰 등, 로그인 서버 cd 표시)는 「점검자」 목록에서 빼고 점검자로 쓰지 않음 → 법인폰으로 로그인하면 일지마다 실제 점검자를 고름. 이혜영 상무님 12/04 요청) ══ */
 /* ══ HACCP 현장점검 v024 (2026-12-03 15:09 위 제목 「🔄 HACCP 현장점검」을 새로고침 버튼으로: 누르면 입력 칸 저장(commitNow) → index.html HCUPD.go(새 버전 받기·화면 캐시만 지우고 ?f=·#trap= 그대로 다시 열기). 좁은 화면 일지에서도 제목 버튼 보임. 이혜영 님 12/3 아이패드 v021 머묾) ══ */
 /* ══ HACCP 현장점검 v019 (12-03 W2 위생설비 1·2번 문항 「에어샤워」→「에어커튼」 이름만 변경, 이혜영 님 요청. 칸 키(i0·i1…) 그대로라 옛 기록 유지. K-HACCP [W2] 양식 4237도 같은 문구로 변경) ══ */
@@ -20,7 +21,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v025', BUILT = '2026-12-04 08:11';
+  const VER = 'v026', BUILT = '2026-12-04 08:25';
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -952,7 +953,7 @@ ${SLIDER_CSS}
     let h = topBar(false) + '<div class="wrap">';
     h += '<div class="datebar"><button data-a="day" data-n="-1">◀ 전날</button><span class="d">' + (x.getMonth() + 1) + '월 ' + x.getDate() + '일 (' + WD[x.getDay()] + ')' + (D === today ? ' · 오늘' : D < today ? ' · <span style="color:#C62828">지난 날짜</span>' : ' · <span style="color:#1E5BB8">앞 날짜</span>') + '</span>' +
       (D !== today ? '<button data-a="today">오늘로</button>' : '') + '<button data-a="day" data-n="1">다음날 ▶</button>' +
-      '<select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>';
+      '<select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + (window.HACCT && HACCT.add ? '<option value="__add">＋ 이름 추가…</option>' : '') + '</select></div>';
     h += '<div class="nums"><div class="num"><b>' + due.length + '</b><span>오늘 할 일지</span></div><div class="num ok"><b>' + doneN + '</b><span>완료</span></div><div class="num ' + (badN ? 'bad' : '') + '"><b>' + badN + '</b><span>미흡·기준 밖</span></div></div>';
     /* v021 직원 로그인 상태 · 관리자·로그아웃 메뉴 (haccp/index.html HACCT) */
     if (window.HACCT) { const tk = window.HACCT.tok(); h += tk ? '<button class="acb" data-a="acct">👤 ' + E(tk.n) + ' 님 로그인됨 <span>' + (tk.adm ? '⚙ 관리자 · ' : '') + '다른 사람으로 로그인</span></button>' : '<button class="acb need" data-a="acct">🔑 내 이름·비밀번호 등록 <span>이제 사람마다 비밀번호로 들어갑니다</span></button>'; }
@@ -1184,7 +1185,7 @@ ${SLIDER_CSS}
     const f = cur, rec = getRec(f, D), c = counts(f, rec);
     let h = topBar(true) + '<div class="wrap">';
     h += '<div class="fhead"><div class="fttl"><div class="ft">' + E(f.t) + (c.done ? ' <span class="bd ok">✔ 완료</span>' : '') + '</div><button class="qrs" data-a="qr">📷 QR 찍기</button></div><div class="fs">' + E(f.full) + ' · ' + E(f.cycT) + ' · 승인 ' + E(f.ap) + '</div>' + (f.top ? '<div class="topinfo">' + E(f.top) + '</div>' : '') + '<div class="phst" id="hck-phst" style="display:none"></div>' +
-      '<div class="meta"><span class="prog">' + md(D) + ' · 입력 ' + c.got + '/' + c.need + (c.bad ? ' · <span style="color:#C62828">미흡·기준 밖 ' + c.bad + '</span>' : '') + '</span><select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div></div>';
+      '<div class="meta"><span class="prog">' + md(D) + ' · 입력 ' + c.got + '/' + c.need + (c.bad ? ' · <span style="color:#C62828">미흡·기준 밖 ' + c.bad + '</span>' : '') + '</span><select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + (window.HACCT && HACCT.add ? '<option value="__add">＋ 이름 추가…</option>' : '') + '</select></div></div>';
     if (!dueOn(f, D) && f.cyc !== 'any' && f.cyc !== 'month') h += '<div class="warnbox">※ 오늘(' + WD[dObj(D).getDay()] + '요일)은 이 일지를 쓰는 날(' + E(f.cycT) + ')이 아닙니다. 그래도 쓰면 이 날짜로 저장됩니다.</div>';
     f.secs.forEach((s, si) => {
       const hasOk = s.rows.some(r => r.ty === 'ok');
@@ -1457,6 +1458,7 @@ ${SLIDER_CSS}
   }
   function onInput(ev) {
     const t = ev.target; if (!box.contains(t)) return;
+    if (t.dataset.a === 'me' && t.value === '__add') { t.value = me(); if (window.HACCT && HACCT.add) HACCT.add(); return; }
     if (t.dataset.a === 'me') { setMe(t.value); t.style.outline = ''; say(t.value ? '점검자: ' + t.value : '점검자를 골라 주세요'); return; }
     const kind = t.dataset.in; if (!kind) return;
     if (kind === 'temp') { const p = pend[t.dataset.k] || (pend[t.dataset.k] = {}); let s = String(t.value || '').replace(/[^\d.\-]/g, ''); if (/^-/.test(s)) { p.neg = true; const sg = t.parentNode && t.parentNode.querySelector('.sg'); if (sg) sg.classList.add('on'); } s = s.replace(/-/g, ''); const dp = s.indexOf('.'); if (dp >= 0) s = s.slice(0, dp + 1) + s.slice(dp + 1).replace(/\./g, ''); s = s.replace(/^0+(?=\d)/, ''); if (s !== t.value) t.value = s; p.raw = s; return; }

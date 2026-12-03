@@ -121,7 +121,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 </style>
 </head>
 <body>
-<div id="app-top"><button type="button" class="hc-upd" id="app-upd" title="누르면 새 버전으로 다시 열기">🔄 HACCP 현장점검</button><span id="app-ver">v025 · <i class="vy">2026-</i>12-04 08:16</span></div>
+<div id="app-top"><button type="button" class="hc-upd" id="app-upd" title="누르면 새 버전으로 다시 열기">🔄 HACCP 현장점검</button><span id="app-ver">v026 · <i class="vy">2026-</i>12-04 08:25</span></div>
 <div id="app-ld"><div><b>🧾 HACCP 현장점검</b>불러오는 중입니다…</div></div>
 <style>
 /* v011 안드로이드 앱(APK) 내려받기 안내: 브라우저로 열었을 때만 보임 */
@@ -175,7 +175,9 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 })();
 </script>
 <script>
-/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v025 · 2026-12-04 08:11 ══
+/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v026 · 2026-12-04 08:25 ══
+- v026 (2026-12-04 08:25): 로그인한 기기에서도 「＋ 직원·법인폰 추가」(👤 계정 메뉴 · 점검자 목록 맨 끝 「＋ 이름 추가…」). 이름 + 공용 기기 체크 + 등록 코드 → 이름만 명단에 추가(등록 전), 지금 로그인은 그대로. 이혜영 상무님 12/04 「추가되는 게 없다」(로그인된 폰에는 로그인 화면이 안 떠서 ＋가 안 보였음)
+/* ══ (이전) v025 · 2026-12-04 08:11 ══
 - v025 (2026-12-04 08:11): 로그인 「내 이름」 칸 맨 끝 「＋ 이름 추가」(등록 코드 + 새 비밀번호로 이름 추가와 등록을 한 번에, 서버 acAdd) · 「빵을그리다 법인폰」 명단 추가(서버 1회) · 공용 기기(cd) = 여러 사람이 같이 쓰는 휴대폰: 점검자 목록에서 빠지고, 로그인해도 점검자를 자동으로 넣지 않으며 날이 바뀌면 점검자를 다시 고르게 함 · 관리자 「직원 추가」에 공용 기기 체크·띄어쓰기 허용, 직원 줄에 「공용 기기로 표시/해제」. 이혜영 상무님 12/04 요청 「법인폰 넣고 ＋로 계속 넣을 수 있게」
 - v024 (2026-12-03 15:09): 위 제목 「🔄 HACCP 현장점검」= 새로고침 버튼(입력 칸 저장·대기열 보내기 → 새 sw 받기·바로 적용 → hck-app-* 캐시만 지움 → ?f=·#trap= 그대로 ?r=시각 붙여 다시 열기, 저장 대기 기록·사진은 안 지움). 앱 열 때·화면이 다시 보일 때 version.json(캐시 없이)으로 새 버전 확인 → 위 주황 띠 「새 버전 vNNN이 있습니다 · 누르면 업데이트」. 이혜영 님 12/3 「아이패드가 v021에 머물러 등록 코드가 6자리로 잘림」. 같은 v024에서 화면 안내 「이사님」→「상무님」 6곳(이혜영 님 직함 = 상무, 기록 데이터는 그대로)
 - v023 (2026-12-03 14:47): 등록 코드 자릿수 숫자 4~6자리 → 4~10자리 (이혜영 님이 10자리 코드로 바꿈, 앞자리 0 그대로 글자로 비교). 직원 등록 칸·관리자 「등록 코드 바꾸기」 칸 모두. 서버 인쇄 서버 코드 v006도 같은 기준.
@@ -201,7 +203,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 window.HCHECK_APP = true;
 (function () {
   'use strict';
-  var APP_VER = 'v025', APP_BUILT = '2026-12-04 08:16';
+  var APP_VER = 'v026', APP_BUILT = '2026-12-04 08:25';
   var ITER = 210000, SHARE_SALT = 'wonryo-share-v1', ACCT_ITER = 600000, LOGIN_ID = '빵을그리다';
   var TE = new TextEncoder(), TD = new TextDecoder();
   /* 기기 저장 키 — 통합재고관리와 같이 쓰는 것(읽기 위주)과 이 앱 것 */
@@ -508,6 +510,7 @@ window.HCHECK_APP = true;
           : '<div class="mn-who">예전 방식(공용 아이디)으로 열려 있습니다.<br><small>내 이름·비밀번호를 한 번 등록해 주세요.</small></div>') +
       (tk && tk.adm ? '<button type="button" data-m="adm" class="mn-main">⚙ 관리자 (직원 비밀번호 초기화)</button>' : '') +
       (!tk ? '<button type="button" data-m="reg" class="mn-main">🔑 내 이름·비밀번호 등록</button>' : '') +
+      '<button type="button" data-m="add" class="mn-main">＋ 직원·법인폰 추가</button>' +
       '<button type="button" data-m="out">다른 사람으로 로그인 (로그아웃)</button>' +
       '<button type="button" data-m="x">닫기</button></div>';
     m.addEventListener('click', function (ev) {
@@ -517,11 +520,52 @@ window.HCHECK_APP = true;
       closeMenu();
       if (t.dataset.m === 'adm') openAdmin();
       else if (t.dataset.m === 'reg') showLogin('');
+      else if (t.dataset.m === 'add') openAdd();
       else if (t.dataset.m === 'out') { if (confirm('로그아웃할까요?\n다음에 열 때 이름을 고르고 비밀번호를 넣어야 합니다.')) logout(); }
     });
     document.body.appendChild(m);
   }
   function closeMenu() { var m = document.getElementById('app-menu'); if (m) m.remove(); }
+  /* v026 로그인한 기기에서 이름만 추가(등록 전). 등록 코드 필요. 지금 로그인은 그대로 */
+  function openAdd() {
+    closeMenu();
+    var m = document.createElement('div'); m.id = 'app-menu';
+    m.innerHTML = '<div class="mn-card hl-card"><h2 style="margin:0 0 6px;font-size:22px">＋ 직원·법인폰 추가</h2>' +
+      '<div class="hl-regt" style="margin-top:4px">명단에 이름만 넣습니다(등록 전).<br><small>그 사람 휴대폰(또는 법인폰)에서 이름을 누르고 비밀번호를 한 번 등록하면 됩니다.</small></div>' +
+      '<label class="hl-lb">추가할 이름 <small>(12자 이내)</small><input type="text" class="hl-nn" maxlength="12" autocomplete="off" placeholder="예: 홍길동, 빵을그리다 법인폰"></label>' +
+      '<label class="hl-cdk"><input type="checkbox" class="hl-cd"><span>여러 사람이 같이 쓰는 기기<small>법인폰·공용 태블릿이면 체크<br>점검자 목록에는 나오지 않습니다</small></span></label>' +
+      '<label class="hl-lb">등록 코드 <small>(상무님께 받은 번호)</small><input type="password" class="hl-code" inputmode="numeric" autocomplete="one-time-code" placeholder="등록 코드"></label>' +
+      '<div class="hl-err"></div>' +
+      '<button type="button" class="hl-go" data-m="go">명단에 추가</button><button type="button" class="hl-sub" data-m="x">닫기</button></div>';
+    var nnF = m.querySelector('.hl-nn'), cdF = m.querySelector('.hl-cd'), er = m.querySelector('.hl-err'), go = m.querySelector('[data-m="go"]');
+    nnF.addEventListener('input', function () { if (!cdF.getAttribute('data-touch')) cdF.checked = /법인|공용|폰|태블릿|패드|탭/.test(nnF.value); });
+    cdF.addEventListener('change', function () { cdF.setAttribute('data-touch', '1'); });
+    function bad(t, f) { er.textContent = t; er.style.display = 'block'; go.disabled = false; go.textContent = '명단에 추가'; if (f) try { f.focus(); } catch (e) {} }
+    function doAdd() {
+      var nn = String(nnF.value || '').replace(/\s+/g, ' ').trim(), code = String(m.querySelector('.hl-code').value || '').replace(/\s/g, '');
+      if (!nn || nn.length > 12 || !/^[가-힣A-Za-z0-9]+( [가-힣A-Za-z0-9]+)*$/.test(nn)) return bad('이름은 한글·영문·숫자 12자 이내로 넣어 주세요 (띄어쓰기 한 칸 가능).', nnF);
+      if (nameList().indexOf(nn) >= 0) return bad('이미 명단에 있는 이름입니다.', nnF);
+      if (!/^\d{4,10}$/.test(code)) return bad('등록 코드(숫자 4~10자리)를 넣어 주세요. 상무님께 받을 수 있습니다.', m.querySelector('.hl-code'));
+      er.style.display = 'none'; go.disabled = true; go.textContent = '추가하는 중…';
+      acCall({ action: 'acAdd', only: 1, name: nn, cd: cdF.checked ? 1 : 0, code: code, by: ST.tok ? ST.tok.n : '', dev: devLabel() }, 25000).then(function (j) {
+        if (!j.ok) { if (j.field === 'code') m.querySelector('.hl-code').value = ''; return bad(j.error || '다시 눌러 주세요.'); }
+        var nl = nameList(); if (nl.indexOf(j.added) < 0) nl.push(j.added); lsSet(NAMESK, JSON.stringify(nl));
+        var rg = jget(lsGet(NAMESK + '_reg')) || {}; rg[j.added] = false; lsSet(NAMESK + '_reg', JSON.stringify(rg)); cdSet(j.added, !!j.cd);
+        alert('「' + j.added + '」을(를) 명단에 추가했습니다.' + (j.cd ? '\n(공용 기기 · 점검자 목록에는 안 나옴)' : '') + '\n\n그 휴대폰에서 앱을 열고 「' + j.added + '」을 눌러 등록 코드와 새 비밀번호로 한 번 등록하면 됩니다.');
+        m.remove();
+        try { if (window.HCK && HCK.commit) HCK.commit(); } catch (e) {}
+        setTimeout(function () { location.reload(); }, 300); /* 점검자 목록 새로 읽기 (입력 칸은 위에서 저장) */
+      }, function () { bad('인터넷 연결을 확인한 뒤 다시 눌러 주세요.'); });
+    }
+    m.addEventListener('click', function (ev) {
+      var t = ev.target.closest('[data-m]');
+      if (ev.target === m || (t && t.dataset.m === 'x')) { m.remove(); return; }
+      if (t && t.dataset.m === 'go') doAdd();
+    });
+    m.querySelectorAll('input').forEach(function (el) { el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doAdd(); } }); });
+    document.body.appendChild(m);
+    setTimeout(function () { try { nnF.focus(); } catch (e) {} }, 60);
+  }
 
   /* 예전 방식(공용 아이디·통합재고관리 저장값)으로 열린 기기: 하루 한 번 등록 안내 (건너뛰기 가능) */
   function regAsk() {
@@ -769,7 +813,7 @@ window.HCHECK_APP = true;
       admLoad();
     }, function (e) { if (e && e.message !== 'adm') alert('인터넷 연결을 확인해 주세요'); });
   }
-  window.HACCT = { url: ACCT_URL, tok: function () { var t = tokGet(); return t ? { n: t.n, adm: t.adm } : null; }, admin: openAdmin, login: showLogin, logout: logout, menu: openMenu };
+  window.HACCT = { url: ACCT_URL, tok: function () { var t = tokGet(); return t ? { n: t.n, adm: t.adm } : null; }, admin: openAdmin, login: showLogin, logout: logout, menu: openMenu, add: openAdd };
 
   /* ── v024 새 버전 받기(제목 버튼·주황 띠) ── 저장 대기 기록(localStorage 대기열)·사진(IndexedDB)은 건드리지 않고 화면 캐시(hck-app-*)만 지움 */
   var UPD = { busy: false, cur: APP_VER, last: 0, shown: '' };
