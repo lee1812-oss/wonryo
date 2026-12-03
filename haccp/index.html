@@ -121,7 +121,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 </style>
 </head>
 <body>
-<div id="app-top"><button type="button" class="hc-upd" id="app-upd" title="누르면 새 버전으로 다시 열기">🔄 HACCP 현장점검</button><span id="app-ver">v026 · <i class="vy">2026-</i>12-04 08:25</span></div>
+<div id="app-top"><button type="button" class="hc-upd" id="app-upd" title="누르면 새 버전으로 다시 열기">🔄 HACCP 현장점검</button><span id="app-ver">v026 · <i class="vy">2026-</i>12-04 08:32</span></div>
 <div id="app-ld"><div><b>🧾 HACCP 현장점검</b>불러오는 중입니다…</div></div>
 <style>
 /* v011 안드로이드 앱(APK) 내려받기 안내: 브라우저로 열었을 때만 보임 */
@@ -203,7 +203,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 window.HCHECK_APP = true;
 (function () {
   'use strict';
-  var APP_VER = 'v026', APP_BUILT = '2026-12-04 08:25';
+  var APP_VER = 'v026', APP_BUILT = '2026-12-04 08:32';
   var ITER = 210000, SHARE_SALT = 'wonryo-share-v1', ACCT_ITER = 600000, LOGIN_ID = '빵을그리다';
   var TE = new TextEncoder(), TD = new TextDecoder();
   /* 기기 저장 키 — 통합재고관리와 같이 쓰는 것(읽기 위주)과 이 앱 것 */
@@ -536,7 +536,7 @@ window.HCHECK_APP = true;
       '<label class="hl-cdk"><input type="checkbox" class="hl-cd"><span>여러 사람이 같이 쓰는 기기<small>법인폰·공용 태블릿이면 체크<br>점검자 목록에는 나오지 않습니다</small></span></label>' +
       '<label class="hl-lb">등록 코드 <small>(상무님께 받은 번호)</small><input type="password" class="hl-code" inputmode="numeric" autocomplete="one-time-code" placeholder="등록 코드"></label>' +
       '<div class="hl-err"></div>' +
-      '<button type="button" class="hl-go" data-m="go">명단에 추가</button><button type="button" class="hl-sub" data-m="x">닫기</button></div>';
+      '<button type="button" class="hl-go mn-main" data-m="go">명단에 추가</button><button type="button" class="hl-sub" data-m="x">닫기</button></div>';
     var nnF = m.querySelector('.hl-nn'), cdF = m.querySelector('.hl-cd'), er = m.querySelector('.hl-err'), go = m.querySelector('[data-m="go"]');
     nnF.addEventListener('input', function () { if (!cdF.getAttribute('data-touch')) cdF.checked = /법인|공용|폰|태블릿|패드|탭/.test(nnF.value); });
     cdF.addEventListener('change', function () { cdF.setAttribute('data-touch', '1'); });
