@@ -154,7 +154,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
       '<ol><li>위 초록 버튼을 눌러 앱 파일(drawbread-haccp.apk)을 내려받습니다.</li>' +
       '<li>내려받은 파일을 누르고, 「출처를 알 수 없는 앱」 창이 뜨면 「설정」에서 「이 출처 허용」을 켭니다.</li>' +
       '<li>「설치」를 누르고, 설치된 「HACCP 점검」 앱을 열어 직원 아이디로 로그인합니다.</li></ol>' +
-      '<div class="am-note">※ 안드로이드(갤럭시 휴대폰·갤럭시 탭) 전용입니다. 아이폰은 사파리에서 공유 버튼 → 「홈 화면에 추가」로 씁니다.<br>※ 아이디·비밀번호는 이사님께 받으세요.</div>' +
+      '<div class="am-note">※ 안드로이드(갤럭시 휴대폰·갤럭시 탭) 전용입니다. 아이폰은 사파리에서 공유 버튼 → 「홈 화면에 추가」로 씁니다.<br>※ 아이디·비밀번호는 상무님께 받으세요.</div>' +
       '<div class="am-row"><button type="button" class="am-copy">주소 복사</button><button type="button" class="am-x">닫기</button></div></div>';
     m.addEventListener('click', function (ev) {
       if (ev.target === m || ev.target.closest('.am-x')) { close(); return; }
@@ -167,8 +167,8 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 })();
 </script>
 <script>
-/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v024 · 2026-12-03 15:07 ══
-- v024 (2026-12-03 15:07): 위 제목 「🔄 HACCP 현장점검」= 새로고침 버튼(입력 칸 저장·대기열 보내기 → 새 sw 받기·바로 적용 → hck-app-* 캐시만 지움 → ?f=·#trap= 그대로 ?r=시각 붙여 다시 열기, 저장 대기 기록·사진은 안 지움). 앱 열 때·화면이 다시 보일 때 version.json(캐시 없이)으로 새 버전 확인 → 위 주황 띠 「새 버전 vNNN이 있습니다 · 누르면 업데이트」. 이혜영 님 12/3 「아이패드가 v021에 머물러 등록 코드가 6자리로 잘림」
+/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v024 · 2026-12-03 15:09 ══
+- v024 (2026-12-03 15:09): 위 제목 「🔄 HACCP 현장점검」= 새로고침 버튼(입력 칸 저장·대기열 보내기 → 새 sw 받기·바로 적용 → hck-app-* 캐시만 지움 → ?f=·#trap= 그대로 ?r=시각 붙여 다시 열기, 저장 대기 기록·사진은 안 지움). 앱 열 때·화면이 다시 보일 때 version.json(캐시 없이)으로 새 버전 확인 → 위 주황 띠 「새 버전 vNNN이 있습니다 · 누르면 업데이트」. 이혜영 님 12/3 「아이패드가 v021에 머물러 등록 코드가 6자리로 잘림」. 같은 v024에서 화면 안내 「이사님」→「상무님」 6곳(이혜영 님 직함 = 상무, 기록 데이터는 그대로)
 - v023 (2026-12-03 14:47): 등록 코드 자릿수 숫자 4~6자리 → 4~10자리 (이혜영 님이 10자리 코드로 바꿈, 앞자리 0 그대로 글자로 비교). 직원 등록 칸·관리자 「등록 코드 바꾸기」 칸 모두. 서버 인쇄 서버 코드 v006도 같은 기준.
 - v022 (2026-12-03 14:39): 로그인 「내 이름」 명단 = 건강일지 앱 「설정」 탭 명단과 같은 사람·같은 순서(12/01 입사 김기수 님 추가). 서버(인쇄 서버 v005)가 건강일지 명단을 사람 번호(id)로 맞춤: 하루 한 번 자동 + ⚙ 관리자 「건강일지 명단과 맞추기」. 빠진 사람은 지우지 않고 사용 중지(비밀번호 보존), 새 사람은 등록 전. 기본 명단(서버 못 받을 때)도 9명 같은 순서. 이혜영 님 12/3 요청
 - v021 (2026-12-03 14:26): 직원 로그인 = 아이디 drawbread 하나(입력 안 함) + 내 이름 고르기 + 내 비밀번호(처음 한 번 등록, 등록 코드 필요). 서버(인쇄 서버 v004)가 확인하고 공유 저장소 열쇠 + 기기 토큰을 돌려줌 → 다음부터 자동 로그인, 점검자 자동 선택. 위 「👤 이름」 메뉴에 ⚙ 관리자(통합관리자: 비밀번호 초기화·전체 초기화·직원 추가/사용 중지·등록 코드). 예전 방식(공용 아이디·통합재고관리 저장값)으로 열린 기기는 그대로 열리고 하루 한 번 등록 안내. 예전 로그인은 화면 아래 「관리자 예전 방식 로그인」. 이혜영 님 12/3 결정
@@ -192,7 +192,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 window.HCHECK_APP = true;
 (function () {
   'use strict';
-  var APP_VER = 'v024', APP_BUILT = '2026-12-03 15:07';
+  var APP_VER = 'v024', APP_BUILT = '2026-12-03 15:09';
   var ITER = 210000, SHARE_SALT = 'wonryo-share-v1', ACCT_ITER = 600000, LOGIN_ID = '빵을그리다';
   var TE = new TextEncoder(), TD = new TextDecoder();
   /* 기기 저장 키 — 통합재고관리와 같이 쓰는 것(읽기 위주)과 이 앱 것 */
@@ -511,7 +511,7 @@ window.HCHECK_APP = true;
       var m = document.createElement('div'); m.id = 'app-regask';
       m.innerHTML = '<div class="mn-card"><h2>🔑 이제 사람마다 비밀번호로 들어갑니다</h2>' +
         '<p>아이디는 모든 직원이 <b>drawbread</b> 하나입니다(입력 안 함).<br>내 이름을 고르고 <b>내 비밀번호를 한 번만</b> 정하면, 이 휴대폰은 다음부터 묻지 않고 바로 열립니다.</p>' +
-        '<p class="mn-sm">처음 등록할 때 <b>등록 코드</b>(숫자)가 필요합니다. 이사님께 받으세요.</p>' +
+        '<p class="mn-sm">처음 등록할 때 <b>등록 코드</b>(숫자)가 필요합니다. 상무님께 받으세요.</p>' +
         '<button type="button" data-r="go" class="mn-main">지금 등록하기</button><button type="button" data-r="x">나중에 (오늘은 그만 보기)</button></div>';
       m.addEventListener('click', function (ev) {
         var t = ev.target.closest('[data-r]'); if (!t) return;
@@ -558,7 +558,7 @@ window.HCHECK_APP = true;
       h += '<label class="hl-lb">내 이름을 눌러 주세요</label><div class="hl-names">' + names.map(function (n) {
         return '<button type="button" data-nm="' + esc(n) + '"' + (n === LG.sel ? ' class="on"' : '') + '>' + esc(n) + (LG.reg[n] === false ? '<small>등록 전</small>' : '') + '</button>';
       }).join('') + '</div>';
-      h += '<div class="hl-note">명단에 내 이름이 없으면 이사님께 말씀해 주세요.</div>';
+      h += '<div class="hl-note">명단에 내 이름이 없으면 상무님께 말씀해 주세요.</div>';
     } else {
       h += '<div class="hl-sel"><span>내 이름</span><b>' + esc(LG.sel) + '</b><button type="button" class="hl-chg">이름 바꾸기</button></div>';
       if (LG.mode === 'login') {
@@ -567,7 +567,7 @@ window.HCHECK_APP = true;
           '<button type="button" class="hl-sub" data-to="reg">처음이세요? 비밀번호 등록하기</button>';
       } else {
         h += '<div class="hl-regt">🔑 처음 한 번만 <b>내 비밀번호</b>를 정합니다</div>' +
-          '<label class="hl-lb">등록 코드 <small>(이사님께 받은 번호)</small><input type="password" class="hl-code" inputmode="numeric" autocomplete="one-time-code" placeholder="등록 코드"></label>' +
+          '<label class="hl-lb">등록 코드 <small>(상무님께 받은 번호)</small><input type="password" class="hl-code" inputmode="numeric" autocomplete="one-time-code" placeholder="등록 코드"></label>' +
           '<label class="hl-lb">새 비밀번호 <small>(4자리 이상)</small><input type="password" class="hl-pw" autocomplete="new-password" placeholder="새 비밀번호"></label>' +
           '<label class="hl-lb">새 비밀번호 한 번 더<input type="password" class="hl-pw2" autocomplete="new-password" placeholder="한 번 더"></label>' +
           '<button class="hl-go" data-do="reg">등록하고 시작</button>' +
@@ -575,7 +575,7 @@ window.HCHECK_APP = true;
       }
     }
     h += '<div class="hl-err"' + (LG.msg ? ' style="display:block"' : '') + '>' + esc(LG.msg) + '</div>';
-    h += '<div class="hl-note">한 번 로그인한 휴대폰은 다음부터 QR을 찍으면 바로 열립니다. 비밀번호를 잊으면 이사님(통합관리자)께 「초기화」를 부탁하고 다시 등록하면 됩니다.</div>';
+    h += '<div class="hl-note">한 번 로그인한 휴대폰은 다음부터 QR을 찍으면 바로 열립니다. 비밀번호를 잊으면 상무님(통합관리자)께 「초기화」를 부탁하고 다시 등록하면 됩니다.</div>';
     if (window.HAPK && !window.HAPK.isApp()) h += '<button type="button" class="hl-apk">📲 앱 다운로드(안드로이드)</button>';
     if (ST.share) h += '<button type="button" class="hl-sub hl-close">닫기 (지금 화면으로 돌아가기)</button>';
     h += '<button type="button" class="hl-old">관리자 예전 방식 로그인</button></div>';
@@ -602,7 +602,7 @@ window.HCHECK_APP = true;
     var pw = (box.querySelector('.hl-pw') || {}).value || '', isReg = go.getAttribute('data-do') === 'reg', p;
     if (isReg) {
       var code = String((box.querySelector('.hl-code') || {}).value || '').replace(/\s/g, ''), pw2 = (box.querySelector('.hl-pw2') || {}).value || '';
-      if (!/^\d{4,10}$/.test(code)) { fail('등록 코드(숫자 4~10자리)를 넣어 주세요. 이사님께 받을 수 있습니다.', '.hl-code'); return; }
+      if (!/^\d{4,10}$/.test(code)) { fail('등록 코드(숫자 4~10자리)를 넣어 주세요. 상무님께 받을 수 있습니다.', '.hl-code'); return; }
       if (pw.length < 4) { fail('새 비밀번호는 4자리 이상으로 정해 주세요.', '.hl-pw'); return; }
       if (pw !== pw2) { fail('두 번 넣은 비밀번호가 서로 다릅니다. 다시 넣어 주세요.', '.hl-pw2'); return; }
       p = { action: 'acReg', name: LG.sel, code: code, pw: pw, dev: devLabel() };
