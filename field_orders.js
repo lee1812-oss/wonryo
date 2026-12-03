@@ -1,6 +1,6 @@
 /* ══ 생산 주문 현황 v002 (2026-11-20 지난 주문·거래처별 발주 예상 탭 추가, 상무님 「과거 거래를 보면서 거래처별 발주 예상」) · v001 · 2026-11-20 18:01 (2026-11-20 Aside 사무실 PC, 사용자 요청
    「키오스크 생산일지 화면에서 『주문현황 알려줘』라고 말하면 상무님 생산 주문 현황이 나오게, 우측 상단 버튼으로도 조회」) ══
-   - 상단 오른쪽(작업자 이름 왼쪽)에 「📋 주문현황」 버튼. 누르면 박태일 상무님 생산 주문표와 같은 자료를 큰 글씨로 보여 줌.
+   - 상단 오른쪽(작업자 이름 왼쪽)에 「📋 주문현황」 버튼. 누르면 박태일 기술상무님 생산 주문표와 같은 자료를 큰 글씨로 보여 줌.
    - 자료 = 업무 대시보드 직원용 자료(drawbread/factory.enc.json 의 factory.orders9, 이카운트 판매 전표 · 출고일 기준, 단가·금액·연락처 없음).
      열쇠는 이 파일에 넣지 않고, 같은 주소(lee1812-oss.github.io)의 대시보드 직원 열쇠(localStorage dash_fkey_v1) 또는 dash.html 의 직원 기본 열쇠를 읽어 씀.
    - 말로 열기: 터치 화면 기기(키오스크·태블릿)이고 마이크가 이미 허용돼 있으면 「주문현황 알려줘」를 듣고 창을 엶. 「닫아」라고 하면 닫힘.
@@ -10,7 +10,7 @@
 (function () {
   if (!window.FIELD_APP || window.__fieldOrders) return;
   window.__fieldOrders = true;
-  const VER = 'v002', BUILT = '2026-11-20 18:01';
+  const VER = 'v003', BUILT = '2026-12-03 15:15';
   const ORIGIN = 'https://lee1812-oss.github.io';
   const DATA_URL = ORIGIN + '/drawbread/factory.enc.json', DASH_URL = ORIGIN + '/drawbread/dash.html';
   const LS_VOICE = 'fld_ord_voice_v1';
@@ -282,7 +282,7 @@
     return '생산 주문 현황입니다. ' + part('오늘', dT) + ' ' + part('내일', dM) + ' 7일 합계는 ' + all7 + '박스' + (topK && tot[topK] ? '이고, ' + nm(o, topK) + josa(nm(o, topK)) + ' ' + tot[topK] + '박스로 가장 많습니다.' : '입니다.');
   }
   function frame(inner) {
-    return '<div class="fo-wrap"><div class="fo-head"><h1>📋 생산 주문 현황<small>박태일 상무님 생산 주문표 · ' + E(md(ymd(new Date()))) + ' 기준</small></h1><button type="button" class="fo-x" data-fo="close">✕ 닫기</button></div><div class="fo-tabs">' + [['fut', '앞으로 주문'], ['past', '지난 주문'], ['fc', '거래처별 발주 예상']].map(t => '<button type="button" data-fo="tab" data-t="' + t[0] + '"' + (tab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>').join('') + '</div>' + inner +
+    return '<div class="fo-wrap"><div class="fo-head"><h1>📋 생산 주문 현황<small>박태일 기술상무님 생산 주문표 · ' + E(md(ymd(new Date()))) + ' 기준</small></h1><button type="button" class="fo-x" data-fo="close">✕ 닫기</button></div><div class="fo-tabs">' + [['fut', '앞으로 주문'], ['past', '지난 주문'], ['fc', '거래처별 발주 예상']].map(t => '<button type="button" data-fo="tab" data-t="' + t[0] + '"' + (tab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>').join('') + '</div>' + inner +
       '<div class="fo-foot"><button type="button" data-fo="reload">🔄 새 자료 다시 받기</button><button type="button" data-fo="voice">' + (V.on ? '🎤 말로 열기 켜짐 · 끄기' : '🎤 말로 열기 꺼짐 · 켜기') + '</button><span>' + (V.on ? '「주문현황 알려줘」라고 말하면 열리고, 「닫아」라고 하면 닫힙니다. 녹음·저장은 하지 않습니다.' : '켜면 「주문현황 알려줘」라는 말로 이 창을 열 수 있습니다.') + '</span><span class="ver">주문현황 ' + VER + ' · ' + BUILT + '</span></div></div>';
   }
   function bump() { clearTimeout(idleT); idleT = setTimeout(close, 3 * 60e3); /* 3분 동안 안 만지면 일지로 돌아감 */ }

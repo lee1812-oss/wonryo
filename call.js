@@ -19,7 +19,7 @@
 (function () {
   'use strict';
   if (window.__dbCall) return; window.__dbCall = true;
-  var VER = 'v011', BUILT = '2026-11-29 09:15';
+  var VER = 'v012', BUILT = '2026-12-03 15:15';
   var STANDALONE = !!window.DBCALL_STANDALONE;
   var EMBED = STANDALONE && !!window.DBCALL_EMBED;   /* 조조 상황실 안: 카메라를 못 쓰는 틀 → 받기·걸기는 통화 창을 따로 열어서 */
   var BASE = window.DBCALL_BASE || '';                 /* 영상통화 파일(peerjs·call.html) 위치. wonryo 안에서는 빈 값 */
@@ -186,7 +186,7 @@
   /* ───────── 패널 (기기 목록·설정) ───────── */
   function openPanel() { S.panel = true; S.view = ''; lsSet(K_SEEN, String(Date.now())); queueIcon(); renderPanel(); start(); }
   function closePanel() { S.panel = false; layer('panel').innerHTML = ''; }
-  var PICKS = ['생산실 키오스크', '생산실 태블릿', '사무실 PC', '이사님 PC', '대표님', '포장실', '창고'];
+  var PICKS = ['생산실 키오스크', '생산실 태블릿', '사무실 PC', '상무님 PC', '대표님', '포장실', '창고'];
   /* v011: 코드 화면 위 상자 — 지금 코드 + 연결 상태(같은 코드 기기 몇 대) */
   function connLine() {
     if (!myName()) return '<span class="dbc-lab lab-gry">연결 전</span>이 기기 이름을 정하면 연결돼요';
@@ -206,7 +206,7 @@
       (EMBED ? '<div class="dbc-pop">상황실 화면 안에서는 구글 정책으로 카메라를 쓸 수 없어요. 「영상통화」나 「받기」를 누르면 <b>통화 창이 따로 열려</b> 그 창에서 얼굴을 보며 통화해요.</div>' : '');
     if (!code || S.view === 'code') {
       h = '<h3 style="font-size:22px;margin:6px 0">' + (code ? '🔑 회사 통화 코드 확인·바꾸기' : '① 회사 통화 코드 넣기 (이 기기에서 한 번만)') + '</h3>' +
-        '<p class="dbc-note">우리 회사 기기끼리만 서로 보이게 하는 코드예요. 이혜영 이사님께 받아서 넣어 주세요. 영어·숫자 8자리입니다.</p>' +
+        '<p class="dbc-note">우리 회사 기기끼리만 서로 보이게 하는 코드예요. 이혜영 상무님께 받아서 넣어 주세요. 영어·숫자 8자리입니다.</p>' +
         (code ? '<div class="dbc-pop" data-code-st style="background:#e8f5e9;border-color:#13834A;color:#1b5e20">' + codeBox() + '</div>' +
           '<p class="dbc-note" style="margin:4px 0">아래 칸에 지금 코드가 들어 있어요. 바꿀 때만 고치고 「저장」을 누르세요.</p>' : '') +
         '<input data-in="code" data-enter="savecode" autocomplete="off" autocapitalize="characters" style="font-size:26px;font-weight:800;letter-spacing:2px" value="' + E(code) + '">' +

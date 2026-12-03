@@ -1450,8 +1450,8 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
    ═════════════════════════════════════════════════════════════ */
 const APP_NAME = '원료수불부';
 const FILE_NAME = '통합재고관리';   /* v052: 내보내는 파일 이름은 플랫폼 이름으로 */
-const APP_VER  = '297';
-const APP_BUILT = '2026-11-09 07:49';   /* v154: 머리글에 버전·업데이트 시각 표시 — 배포할 때마다 함께 바꿈 */
+const APP_VER  = '298';
+const APP_BUILT = '2026-12-03 15:15';   /* v154: 머리글에 버전·업데이트 시각 표시 — 배포할 때마다 함께 바꿈 */
 try { const hv = document.getElementById('hVer'); if (hv) { hv.textContent = `v${APP_VER} · ${APP_BUILT} 업데이트`; hv.title = '현재 열려 있는 통합 재고관리 버전과 마지막 업데이트 시각'; } } catch (e) {}
 const STORE_KEY = 'wonryo_subulbu_v1';
 
@@ -7364,7 +7364,7 @@ function renderNight(box) {
   ${NIGHT_LOG.hours ? `<div class="muted" style="font-size:12.5px;margin-top:8px">작업 시간: ${esc(NIGHT_LOG.start)} ~ ${esc(NIGHT_LOG.end)} (총 ${esc(NIGHT_LOG.hours)})</div>` : ''}</div>
   ${[1, 2, 3].map(s => `<h3 class="fx-st">${stN[s]}</h3>${NIGHT.filter(x => x.st === s).map(card).join('')}`).join('')}
   <h3 class="fx-st">이 앱 밖에서 바뀐 것 (업무 대시보드 · Aside 루틴)</h3>${NIGHT_EXT.map(x => `<div class="fx-nc"><div class="fx-nt"><b>${esc(x.nm)}</b></div><div class="fx-nd"><div><i>어디</i>${esc(x.where)}</div><div><i>끄기</i>${esc(x.off)}</div></div></div>`).join('')}
-  <div class="card fx-intro"><b>확인이 필요한 것</b><ul class="fx-ul"><li>발주서 담당 「서재우 차장」 연락처(휴대폰·메일)를 넣을지</li><li>마늘바게트 소비기한이 180일인지 360일인지 (K-HACCP에 둘 다 있음)</li><li>생산입고 창고가 10/12부터 「빵을그리다→빵을그리다」로 바뀐 것이 의도인지</li><li>이카운트 「DB.마늘바게트 1EA」 코드가 SD50_1·SD50_2 두 개 — 하나로 합칠지</li><li>10/11 재고조정 1,393줄에 사유(적요) 넣을지</li></ul></div>`;
+  <div class="card fx-intro"><b>확인이 필요한 것</b><ul class="fx-ul"><li>발주서 담당 「서재우 부장」 연락처(휴대폰·메일)를 넣을지</li><li>마늘바게트 소비기한이 180일인지 360일인지 (K-HACCP에 둘 다 있음)</li><li>생산입고 창고가 10/12부터 「빵을그리다→빵을그리다」로 바뀐 것이 의도인지</li><li>이카운트 「DB.마늘바게트 1EA」 코드가 SD50_1·SD50_2 두 개 — 하나로 합칠지</li><li>10/11 재고조정 1,393줄에 사유(적요) 넣을지</li></ul></div>`;
   fxBindNav();
   $$('#homeBox [data-nf]').forEach(b => b.onclick = () => { nfSet(b.dataset.nf, b.dataset.v); renderAll(); });
   $$('#homeBox [data-nm]').forEach(b => b.onclick = () => { const m = b.dataset.nm; if (m === 'none' && !confirm('새 기능을 모두 끌까요? (언제든 다시 켤 수 있어요)')) return; nfMode(m); toast(m === 'all' ? '모두 승인했어요' : m === 'step' ? '단계별 승인으로 바꿨어요 — 2·3단계는 승인할 때 켜져요' : '모두 껐어요'); renderAll(); });
@@ -7413,22 +7413,22 @@ function prodExpNote(code, date) {
   rbMsg = function (sup, lines, due, note) {
     let t = _msg0.apply(this, arguments); if (!featureOn('po')) return t;
     t = t.replace('확인 후 회신 부탁드립니다. 감사합니다.', '확인 후 회신 부탁드립니다.\n번거로우시겠지만 거래명세표는 drawbread@naver.com으로 회신해 주시면 감사하겠습니다. 협조에 늘 감사드립니다.');
-    t = t.replace(/빵을그리다\(주\) ☎ 031-762-1533[^\n]*$/, '빵을그리다(주) 담당 서재우 차장 ☎ 031-762-1533');
+    t = t.replace(/빵을그리다\(주\) ☎ 031-762-1533[^\n]*$/, '빵을그리다(주) 담당 서재우 부장 ☎ 031-762-1533');
     return t;
   };
   const _pr1 = rbPrintHtml;
   rbPrintHtml = function (sup, lines, due, note) {
     let h = _pr1.apply(this, arguments); if (!featureOn('po')) return h;
     h = h.replace('<h1>발 주 서</h1>', '<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px"><img src="https://lee1812-oss.github.io/wonryo/brand_logo.png" alt="빵을그리다" style="height:54px"><div style="font-size:18px;font-weight:800;color:#8A5A1C">빵을그리다(주)</div></div><h1>발 주 서</h1>');
-    h = h.replace('발신: 빵을그리다(주) ☎ 031-762-1533', '발신: 빵을그리다(주) 담당 서재우 차장 ☎ 031-762-1533');
-    h = h.replace(/(<div class="sig">)[\s\S]*?(<\/div>)/, '<p style="margin-top:18px">번거로우시겠지만 <b>거래명세표는 drawbread@naver.com</b>으로 회신해 주시면 감사하겠습니다. 협조에 늘 감사드립니다.</p>$1빵을그리다(주) 담당 서재우 차장$2');
+    h = h.replace('발신: 빵을그리다(주) ☎ 031-762-1533', '발신: 빵을그리다(주) 담당 서재우 부장 ☎ 031-762-1533');
+    h = h.replace(/(<div class="sig">)[\s\S]*?(<\/div>)/, '<p style="margin-top:18px">번거로우시겠지만 <b>거래명세표는 drawbread@naver.com</b>으로 회신해 주시면 감사하겠습니다. 협조에 늘 감사드립니다.</p>$1빵을그리다(주) 담당 서재우 부장$2');
     return h;
   };
   const _kk0 = rbKakaoText;
   rbKakaoText = function (text, sup, lines, due) {
     if (!featureOn('po')) return _kk0.apply(this, arguments);
     if (text && text.length <= 200) return text;
-    const head = `[빵을그리다 발주] ${rbMd(today())}\n입고 희망 ${rbMd(due) || '협의'}\n`, tail = '\n거래명세표는 drawbread@naver.com으로 회신 부탁드립니다. 감사합니다.\n빵을그리다 서재우 차장 031-762-1533';
+    const head = `[빵을그리다 발주] ${rbMd(today())}\n입고 희망 ${rbMd(due) || '협의'}\n`, tail = '\n거래명세표는 drawbread@naver.com으로 회신 부탁드립니다. 감사합니다.\n빵을그리다 서재우 부장 031-762-1533';
     let body = '', i = 0;
     for (; i < lines.length; i++) { const l = `· ${lines[i].bname || lines[i].name} ${lines[i].n}${lines[i].u}\n`; if ((head + body + l + tail).length > 185) break; body += l; }
     if (i < lines.length) body += `외 ${lines.length - i}품목\n`;
@@ -8180,7 +8180,7 @@ async function poDraw(st) {
   try { await document.fonts.ready; } catch (e) {}
   const logo = await poLogo(), on = (() => { try { return featureOn('po'); } catch (e) { return true; } })();
   const nw = new Date();
-  const d = { sup: st.sup, lines: st.lines.filter(l => Number(l.n) > 0), due: st.due, note: st.note, no: st.no, date: st.sentPo ? (poLD(st.sentPo.at) || today()) : today(), who: on ? '서재우 차장' : ((S.settings && S.settings.reporter) || ''), tel: on ? '010-9054-1061' : '', mail: 'drawbread@naver.com', at: today().replace(/-/g, '.') + ' ' + String(nw.getHours()).padStart(2, '0') + ':' + String(nw.getMinutes()).padStart(2, '0') };
+  const d = { sup: st.sup, lines: st.lines.filter(l => Number(l.n) > 0), due: st.due, note: st.note, no: st.no, date: st.sentPo ? (poLD(st.sentPo.at) || today()) : today(), who: on ? '서재우 부장' : ((S.settings && S.settings.reporter) || ''), tel: on ? '010-9054-1061' : '', mail: 'drawbread@naver.com', at: today().replace(/-/g, '.') + ' ' + String(nw.getHours()).padStart(2, '0') + ':' + String(nw.getMinutes()).padStart(2, '0') };
   const m = document.createElement('canvas'); m.width = 10; m.height = 10; const H = Math.ceil(poPaint(m.getContext('2d'), d, logo));
   const SC = 2, cv = document.createElement('canvas'); cv.width = 900 * SC; cv.height = H * SC;
   const ctx = cv.getContext('2d'); ctx.scale(SC, SC); poPaint(ctx, d, logo); return cv;
@@ -8261,11 +8261,11 @@ document.addEventListener('click', e => {
   const c = e.target.closest('[data-poopen]'); if (c) { e.preventDefault(); poAlertOpen(); }
 });
 var _poCM = closeModal; closeModal = function () { _poCM.apply(this, arguments); try { $('#modalBody').classList.remove('po-bigm'); } catch (e) {} };
-/* 2026-10-22 사용자 요청: 글·인쇄·카톡 글에도 「입고 전 거래명세표 메일」 문구와 서재우 차장 휴대폰 */
+/* 2026-10-22 사용자 요청: 글·인쇄·카톡 글에도 「입고 전 거래명세표 메일」 문구와 서재우 부장 휴대폰 */
 const PO_MAILTXT = '입고 전에 거래명세표를 drawbread@naver.com 으로 미리 보내 주시면 입고할 때 바로 대조할 수 있어 큰 도움이 됩니다. 늘 협조해 주셔서 감사합니다.';
-rbMsg = (o => function () { let t = o.apply(this, arguments); try { if (!featureOn('po')) return t; t = t.replace(/번거로우시겠지만 거래명세표는 drawbread@naver\.com으로 회신해 주시면 감사하겠습니다\. 협조에 늘 감사드립니다\./, PO_MAILTXT).replace('빵을그리다(주) 담당 서재우 차장 ☎ 031-762-1533', '빵을그리다(주) 담당 서재우 차장 ☎ 010-9054-1061 (대표 031-762-1533)'); } catch (e) {} return t; })(rbMsg);
-rbPrintHtml = (o => function () { let h = o.apply(this, arguments); try { if (!featureOn('po')) return h; h = h.replace(/번거로우시겠지만 <b>거래명세표는 drawbread@naver\.com<\/b>으로 회신해 주시면 감사하겠습니다\. 협조에 늘 감사드립니다\./, '<b>입고 전에 거래명세표를 drawbread@naver.com 으로 미리 보내 주세요.</b> 입고할 때 바로 대조할 수 있어 큰 도움이 됩니다. 늘 협조해 주셔서 감사합니다.').split('담당 서재우 차장 ☎ 031-762-1533').join('담당 서재우 차장 ☎ 010-9054-1061 (대표 031-762-1533)'); } catch (e) {} return h; })(rbPrintHtml);
-rbKakaoText = (o => function () { let t = o.apply(this, arguments); try { if (!featureOn('po')) return t; t = t.replace('거래명세표는 drawbread@naver.com으로 회신 부탁드립니다. 감사합니다.', '입고 전 거래명세표는 drawbread@naver.com으로 미리 부탁드립니다.').replace('빵을그리다 서재우 차장 031-762-1533', '빵을그리다 서재우 차장 010-9054-1061'); if (t.length > 200) t = t.slice(0, 200); } catch (e) {} return t; })(rbKakaoText);
+rbMsg = (o => function () { let t = o.apply(this, arguments); try { if (!featureOn('po')) return t; t = t.replace(/번거로우시겠지만 거래명세표는 drawbread@naver\.com으로 회신해 주시면 감사하겠습니다\. 협조에 늘 감사드립니다\./, PO_MAILTXT).replace('빵을그리다(주) 담당 서재우 부장 ☎ 031-762-1533', '빵을그리다(주) 담당 서재우 부장 ☎ 010-9054-1061 (대표 031-762-1533)'); } catch (e) {} return t; })(rbMsg);
+rbPrintHtml = (o => function () { let h = o.apply(this, arguments); try { if (!featureOn('po')) return h; h = h.replace(/번거로우시겠지만 <b>거래명세표는 drawbread@naver\.com<\/b>으로 회신해 주시면 감사하겠습니다\. 협조에 늘 감사드립니다\./, '<b>입고 전에 거래명세표를 drawbread@naver.com 으로 미리 보내 주세요.</b> 입고할 때 바로 대조할 수 있어 큰 도움이 됩니다. 늘 협조해 주셔서 감사합니다.').split('담당 서재우 부장 ☎ 031-762-1533').join('담당 서재우 부장 ☎ 010-9054-1061 (대표 031-762-1533)'); } catch (e) {} return h; })(rbPrintHtml);
+rbKakaoText = (o => function () { let t = o.apply(this, arguments); try { if (!featureOn('po')) return t; t = t.replace('거래명세표는 drawbread@naver.com으로 회신 부탁드립니다. 감사합니다.', '입고 전 거래명세표는 drawbread@naver.com으로 미리 부탁드립니다.').replace('빵을그리다 서재우 부장 031-762-1533', '빵을그리다 서재우 부장 010-9054-1061'); if (t.length > 200) t = t.slice(0, 200); } catch (e) {} return t; })(rbKakaoText);
 /* ③ 발주 보내기 → 발주서 화면 */
 var _poOpenSend0 = rbOpenSend;
 rbOpenSend = function (sup) {
@@ -11397,7 +11397,7 @@ try { (function () {
       ${r.note && r.st === 'draft' ? `<div class="warn">${r.ocr ? '📝 ' : 'AI 메모: '}${esc(r.note)}</div>` : ''}
       <div class="card"><div class="row2"><label class="fl"><span>거래처 ${r.store && r.src !== 'manual' ? '· ' + DOC + ': ' + esc(r.store) : ''}</span><select data-mrf="cust"${ro ? ' disabled' : ''}><option value="">— 고르기 —</option>${cOpts}${unknownCust ? `<option value="${esc(r.cust)}" selected>🆕 ${esc(r.custName || r.store)} (${esc(r.cust)})</option>` : ''}<option value="__new">＋ 다른 거래처 (사업자번호로 새로 등록)</option></select></label>
         <label class="fl"><span>${SM ? '입고(거래) 날짜' : '산 날짜'} (이카운트 일자)</span><input type="date" data-mrf="date" value="${esc(r.date)}"${ro ? ' disabled' : ''}></label></div>
-        ${SM && !r.cust ? '<div class="warn">명세표의 공급자를 목록에서 찾지 못했어요. 위에서 거래처를 골라 주세요. 목록에 없으면 「＋ 다른 거래처」인데, <b>이카운트에 이미 있는 매입처면 새로 만들지 말고</b> 서재우 차장님께 거래처 코드를 물어봐 주세요.</div>' : ''}
+        ${SM && !r.cust ? '<div class="warn">명세표의 공급자를 목록에서 찾지 못했어요. 위에서 거래처를 골라 주세요. 목록에 없으면 「＋ 다른 거래처」인데, <b>이카운트에 이미 있는 매입처면 새로 만들지 말고</b> 서재우 부장님께 거래처 코드를 물어봐 주세요.</div>' : ''}
         ${r.newCust ? `<div class="warn">🆕 이카운트에 없는 거래처예요. 넣을 때 사업자번호 <b>${esc(r.cust)}</b>, 이름 「${esc(r.custName || r.store)}」로 함께 등록해요.</div>` : ''}
         ${r.src === 'manual' ? `<label class="fl" style="margin-top:8px"><span>영수증이 없는 이유 (필수)</span><input data-mrf="why" value="${esc(r.why || '')}" placeholder="예: 영수증 분실, 현금 구매로 영수증 못 받음"${ro ? ' disabled' : ''}></label>` : ''}</div>
       ${r.lines.map((l, i) => lineHtml(l, i, r, ro)).join('')}
