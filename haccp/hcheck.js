@@ -1,3 +1,4 @@
+/* ══ HACCP 현장점검 v025 (2026-12-04 08:11 공용 기기(법인폰 등, 로그인 서버 cd 표시)는 「점검자」 목록에서 빼고 점검자로 쓰지 않음 → 법인폰으로 로그인하면 일지마다 실제 점검자를 고름. 이혜영 상무님 12/04 요청) ══ */
 /* ══ HACCP 현장점검 v024 (2026-12-03 15:09 위 제목 「🔄 HACCP 현장점검」을 새로고침 버튼으로: 누르면 입력 칸 저장(commitNow) → index.html HCUPD.go(새 버전 받기·화면 캐시만 지우고 ?f=·#trap= 그대로 다시 열기). 좁은 화면 일지에서도 제목 버튼 보임. 이혜영 님 12/3 아이패드 v021 머묾) ══ */
 /* ══ HACCP 현장점검 v019 (12-03 W2 위생설비 1·2번 문항 「에어샤워」→「에어커튼」 이름만 변경, 이혜영 님 요청. 칸 키(i0·i1…) 그대로라 옛 기록 유지. K-HACCP [W2] 양식 4237도 같은 문구로 변경) ══ */
 /* ══ HACCP 현장점검 v018 (12-02 사진 다시 보기·사진 포함/빼고 출력: 일지 기록에 연결된 사진을 어느 기기에서든 썸네일로 보고(인쇄 서버 v003 「thumb」, 같은 열쇠 확인·이 앱 사진 폴더 안 파일만·공개 링크 없음, 받은 썸네일은 이 기기 저장소에 보관) 누르면 크게 보기. 드라이브에 없는 사진은 「사진을 찾을 수 없음」. 「🖨 저장·출력」 → 사진이 있으면 [사진 포함해서 출력]/[사진 빼고 출력] 선택(사진 포함 = 일지 1장 뒤 「사진 첨부」 쪽, 한 쪽 6장, 본문엔 「사진 n장(첨부 1쪽 참조)」), 사진 없으면 바로 일지만. 사진은 K-HACCP에 넣지 않음 ══ */
@@ -19,7 +20,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v024', BUILT = '2026-12-03 15:09';
+  const VER = 'v025', BUILT = '2026-12-04 08:11';
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -35,7 +36,7 @@
   const md = s => { const x = dObj(s); return (x.getMonth() + 1) + '/' + x.getDate() + '(' + WD[x.getDay()] + ')'; };
   const hmOf = iso => { try { const x = new Date(iso); return pad(x.getHours()) + ':' + pad(x.getMinutes()); } catch (e) { return ''; } };
   /* v022: 점검자 목록 = 로그인 서버 명단(haccp/index.html이 받아 둔 wonryo_hck_names, 건강일지 명단 순서) 그대로. 없으면 기본 9명(건강일지 roster 순서) */
-const NAMES = (function () { const b = ['김영복', '황정기', '박태일', '이혜영', '서재우', '김기수', '이정현', '김명우', '오승태']; try { const s = JSON.parse(localStorage.getItem('wonryo_hck_names') || '[]'); if (Array.isArray(s)) { const c = s.filter(n => n && typeof n === 'string'); if (c.length) return c.filter((n, i) => c.indexOf(n) === i); } } catch (e) {} return b; })();
+const NAMES = (function () { const b = ['김영복', '황정기', '박태일', '이혜영', '서재우', '김기수', '이정현', '김명우', '오승태']; try { const s = JSON.parse(localStorage.getItem('wonryo_hck_names') || '[]'); if (Array.isArray(s)) { const c = s.filter(n => n && typeof n === 'string'); let cd = {}; try { cd = JSON.parse(localStorage.getItem('wonryo_hck_names_cd') || '{}') || {}; } catch (e) {} const c2 = c.filter(n => !cd[n]); /* v025 공용 기기(법인폰 등)는 점검자 아님 */ if (c2.length) return c2.filter((n, i) => c2.indexOf(n) === i); } } catch (e) {} return b; })();
   const W1P = ['박태일', '이정현', '김명우', '오승태']; /* 9월부터 K-HACCP W1에 매주 적힌 4명 (바꿀 수 있음) */
 
   /* ── 선택지 이름 ── */
@@ -312,7 +313,7 @@ const NAMES = (function () { const b = ['김영복', '황정기', '박태일', '
   function outboxN() { try { return ((window.HCORE && HCORE.outbox()) || []).filter(mine).length; } catch (e) { return 0; } }
 
   /* ── 점검자 (이 기기에 기억) ── */
-  const me = () => { try { return localStorage.getItem(LS_ME) || ''; } catch (e) { return ''; } };
+  const me = () => { try { const v = localStorage.getItem(LS_ME) || ''; let cd = {}; try { cd = JSON.parse(localStorage.getItem('wonryo_hck_names_cd') || '{}') || {}; } catch (e) {} return cd[v] ? '' : v; } catch (e) { return ''; } }; /* v025 공용 기기 이름은 점검자로 쓰지 않음 */
   const setMe = n => { try { localStorage.setItem(LS_ME, n); } catch (e) {} };
 
   /* ── 상태 계산 ── */
