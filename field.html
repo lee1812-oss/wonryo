@@ -54,7 +54,7 @@ window.FIELD_APP = true;
    - 로그인하면 서버가 준 공유 열쇠로 field_staff.json(잠긴 묶음)을 열어 이 기기를 생산실 앱에 「로그인 유지」 상태로 만든다 → 통합 재고관리 비밀번호는 직원에게 알려 주지 않는다.
    - 이미 생산실 앱에 로그인된 기기(생산실 키오스크·태블릿·사무실 PC)와 예전에 통합 재고관리 아이디로 로그인했던 기기는 예전 그대로 연다.
    - 관리자가 그 직원을 지우거나 비밀번호를 초기화하면(서버 acChk = gone) 다음에 열 때 이 기기의 생산실 열쇠도 지운다. */
-var FIELD_STAFF_VER = 'v027', FIELD_STAFF_BUILT = '2026-12-04 10:42';
+var FIELD_STAFF_VER = 'v028', FIELD_STAFF_BUILT = '2026-12-04 13:17';   /* v028: 직원 로그인 기기 = 직원 모드(생산실·CCP 화면만, field_patch.js 맨 아래·index.html 머리 블록) */
 var ACCT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec';
 var MAIN_LSK = 'wonryo_lock_v1', MAIN_SSK = 'wonryo_sess_v1', MAIN_IDK = 'wonryo_login_id', MAIN_REMID = 'wonryo_login_remid', MAIN_PREF = 'wonryo_login_pref', LOGIN_ID = '빵을그리다';
 var TOKK = 'wonryo_hck_tok', NAMESK = 'wonryo_hck_names', DEVK = 'wr_devid_v278', STAFFK = 'wonryo_field_staff', ADMK = 'wonryo_field_admin';
@@ -133,7 +133,7 @@ function showStaffLogin(msg) {
   Array.prototype.forEach.call(ld.querySelectorAll('[data-n]'), function (b) { b.onclick = function () { LG.sel = b.getAttribute('data-n'); LG.mode = LG.reg[LG.sel] === false ? 'reg' : 'login'; LG.msg = ''; showStaffLogin(); var f = ld.querySelector('.sl-code') || ld.querySelector('.sl-pw'); if (f) f.focus(); }; });
   var go = ld.querySelector('.sl-go'); if (go) go.onclick = function () { staffSubmit(go); };
   Array.prototype.forEach.call(ld.querySelectorAll('input'), function (el) { el.onkeydown = function (e) { if (e.key === 'Enter' && go) { e.preventDefault(); staffSubmit(go); } }; });
-  document.getElementById('sl-adm').onclick = function () { lsSet(ADMK, '1'); ld.className = 'ld'; document.body.style.alignItems = ''; ld.innerHTML = '<b>🍞 생산실</b>불러오는 중입니다…'; boot(); };
+  document.getElementById('sl-adm').onclick = function () { lsSet(ADMK, '1'); lsDel(STAFFK); ld.className = 'ld'; document.body.style.alignItems = ''; ld.innerHTML = '<b>🍞 생산실</b>불러오는 중입니다…'; boot(); };
 }
 function staffSubmit(go) {
   var ld = document.getElementById('ld'), er = document.getElementById('sl-err');
@@ -175,6 +175,11 @@ function loadNames() {
     var ld = document.getElementById('ld'); if (ld && ld.className === 'sl' && !ld.querySelector('input')) showStaffLogin();
   }, function () {});
 }
+/* v028 직원 모드: 통합 재고관리 코드보다 먼저 실행 — 주소 뒤 #해시(#wver·#po-alert·#silsa·#mart 등)로 다른 화면이 열리지 않게 해시 감시를 감싼다 */
+var STAFF_HEAD = '<script>window.FIELD_STAFF=1;(function(){function bad(){var h=location.hash||"";return h.length>1&&h!=="#field";}'
+  + 'function cut(){try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}}'
+  + 'var ae=window.addEventListener;window.addEventListener=function(t,f,o){if((t==="hashchange"||t==="popstate")&&typeof f==="function"){var g=f;f=function(){if(bad()){cut();try{window.toast("직원은 생산실 화면만 쓸 수 있습니다.");}catch(x){}return;}return g.apply(this,arguments);};}return ae.call(this,t,f,o);};'
+  + 'if(bad())cut();})();<\/script>';
 /* 어느 화면으로 열지 정하기 */
 function start() {
   if (lsGet(MAIN_LSK) || ssGet(MAIN_SSK)) { staffRecheck(); boot(); return; }        /* 이미 로그인된 기기 (키오스크·태블릿·PC 그대로) */
@@ -220,7 +225,7 @@ function start() {
       t = t.replace('href="manifest.webmanifest"', 'href="field.webmanifest"')
            .replace(/<title>[^<]*<\/title>/, '<title>빵을그리다 생산실</title>')
            .replace(/(apple-mobile-web-app-title" content=")[^"]*/, '$1생산실')
-           .replace(/<head>/i, '<head><script>window.FIELD_APP=true<\/script><link rel="apple-touch-icon" href="field_apple.png">');
+           .replace(/<head>/i, '<head><script>window.FIELD_APP=true<\/script>' + (lsGet(STAFFK) ? STAFF_HEAD : '') + '<link rel="apple-touch-icon" href="field_apple.png">');
       if (a[3]) { var ci = t.lastIndexOf('</body>'), cs = '<script>' + a[3].replace(/<\/script/gi, '<\\/script') + '<' + '/script>'; t = ci < 0 ? t + cs : t.slice(0, ci) + cs + t.slice(ci); }
       document.open(); document.write(t); document.close();
     }).catch(fail);

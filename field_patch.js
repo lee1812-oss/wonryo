@@ -2852,7 +2852,7 @@
    - 윗줄: 화면 폭이 좁으면 단계적으로 줄인다(1 여백 → 2 글자 숨김(아이콘만) → 3 글자 작게 → 4 더 작게 → 5 전체 축소). 줄바꿈이 없어질 때까지.
    - 기록·버튼 동작은 건드리지 않는다. 이 블록을 지우면 예전 모양으로 돌아간다. */
 (function () { if (!window.FIELD_APP) return;
-  const FHX_VER = 'v027', FHX_BUILT = '2026-12-04 10:42';   /* v027 (2026-12-04): 터치 최우선 블록 기본 꺼짐 — 키오스크 터치 전혀 안 됨 신고, 원인 분리용 */    /* v026 (2026-12-04): 새 판 자동 받기 — 서버 파일이 바뀌면 5분 넘게 안 만지고 첫 화면·단계 화면일 때만 조용히 새로 고침(입력 중엔 안 함). 키오스크가 옛 판으로 남아 12/01 오븐 기준이 안 보이던 문제 */    /* v025 (2026-12-04): 터치 최우선 — 손가락이 닿아 있는 동안 자동 새로 그리기 미루기·놓친 터치 대신 누르기·길게 누르기 메뉴 막기 (맨 끝 블록) + 오븐 가열 한계기준 12/01부터 몽블랑·빅몽블랑 160±3℃ (index.html 기준표·수기 일지 B) */   /* v024 (2026-12-04): CCP QR(field.html)로 처음 여는 휴대폰은 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호) → 통합 재고관리 비밀번호 없이 생산실 앱 열림 (field.html·field_staff.json) */   /* v023 (2026-12-02): 빅크로와상 낱개(DBA4 DB.빅크로와상 1EA) 품목 추가 — 작업 시작·오븐 가열·생산량 입력 */   /* v022 (2026-12-01): 오븐·급냉·금속 일지 위 품목 버튼 어느 것을 눌러도 「✕ 빼기」가 나오게 (예전엔 작업 시작 기록이 있는 품목만, 품목 고른 뒤 빼기 v002) */   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
+  const FHX_VER = 'v028', FHX_BUILT = '2026-12-04 13:17';   /* v028 (2026-12-04): 직원 모드 — 직원 로그인 휴대폰은 생산실·CCP 화면만 (맨 아래 블록) */   /* v027 (2026-12-04): 터치 최우선 블록 기본 꺼짐 — 키오스크 터치 전혀 안 됨 신고, 원인 분리용 */    /* v026 (2026-12-04): 새 판 자동 받기 — 서버 파일이 바뀌면 5분 넘게 안 만지고 첫 화면·단계 화면일 때만 조용히 새로 고침(입력 중엔 안 함). 키오스크가 옛 판으로 남아 12/01 오븐 기준이 안 보이던 문제 */    /* v025 (2026-12-04): 터치 최우선 — 손가락이 닿아 있는 동안 자동 새로 그리기 미루기·놓친 터치 대신 누르기·길게 누르기 메뉴 막기 (맨 끝 블록) + 오븐 가열 한계기준 12/01부터 몽블랑·빅몽블랑 160±3℃ (index.html 기준표·수기 일지 B) */   /* v024 (2026-12-04): CCP QR(field.html)로 처음 여는 휴대폰은 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호) → 통합 재고관리 비밀번호 없이 생산실 앱 열림 (field.html·field_staff.json) */   /* v023 (2026-12-02): 빅크로와상 낱개(DBA4 DB.빅크로와상 1EA) 품목 추가 — 작업 시작·오븐 가열·생산량 입력 */   /* v022 (2026-12-01): 오븐·급냉·금속 일지 위 품목 버튼 어느 것을 눌러도 「✕ 빼기」가 나오게 (예전엔 작업 시작 기록이 있는 품목만, 품목 고른 뒤 빼기 v002) */   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
   const st = document.createElement('style');
   st.textContent = [
     '#fld .fld-top{flex-wrap:wrap;row-gap:4px}',
@@ -3585,4 +3585,60 @@
   setInterval(() => { if (want && safe()) go(); }, 30000);
   const verPaint = () => { try { const sm = document.querySelector('#fld .rqbar small'); if (sm && !sm.querySelector('.fau-ver')) sm.insertAdjacentHTML('beforeend', '<span class="fau-ver"> · 새 판 자동 받기 v001 · 2026-12-04 10:05</span>'); } catch (e) {} };
   setInterval(verPaint, 5000); verPaint();
+})();
+
+/* ══ 직원 모드 v001 (2026-12-04 v028, 이혜영 상무님 결정: 「직원 로그인 휴대폰은 생산실·CCP 화면만」) ══
+   - field.html의 직원 로그인(drawbread + 이름 + 개인 비밀번호)으로 열린 기기에는 localStorage 'wonryo_field_staff' 표시가 남는다.
+   - 그 기기에서는: isAdmin() = 거짓(설정·품목 연결·승인 취소·날짜 넘기기 숨김), 관리자 화면 열기 막기,
+     통합 재고관리 머리·메뉴·본문은 숨기고 「줄 고친 기록(관리자)」도 숨김, 주소 뒤 #해시(#po-alert·#wver·#silsa·#evi·#mart·#rbuy 등)로 다른 화면을 열면 「직원은 생산실 화면만 쓸 수 있습니다」로 막는다.
+   - index.html·silsa.html을 직접 열면 index.html 머리의 짝 블록이 field.html로 돌려보낸다.
+   - 키오스크·태블릿·관리자 로그인 기기(표시 없음)는 아무 것도 바뀌지 않는다. 이 블록을 지우면 예전처럼 된다. */
+(function () {
+  if (!window.FIELD_APP) return;
+  var st0 = null; try { st0 = JSON.parse(localStorage.getItem('wonryo_field_staff') || 'null'); } catch (e) {}
+  if (!st0) return;
+  window.FIELD_STAFF_MODE = true;
+  var MSG = '직원은 생산실 화면만 쓸 수 있습니다.';
+  function say() { try { toast(MSG); } catch (e) { try { alert(MSG); } catch (e2) {} } }
+  function block() { say(); return false; }
+  try { isAdmin = function () { return false; }; } catch (e) {}
+  try { adminEnter = function () { say(); }; } catch (e) {}
+  try { sessionStorage.removeItem('fld_from_pc'); } catch (e) {}
+  ['wvOpen', 'eviOpen', 'silsaOpen', 'poAlertOpen', 'rlGo', 'poAuto'].forEach(function (n) { try { if (typeof window[n] === 'function') window[n] = block; } catch (e) {} });
+  function badHash() { var h = location.hash || ''; return h.length > 1 && h !== '#field'; }
+  function clean() { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+  if (badHash()) { clean(); setTimeout(say, 1200); }
+  window.addEventListener('hashchange', function (e) { if (!badHash()) return; try { e.stopImmediatePropagation(); } catch (x) {} clean(); say(); }, true);
+  /* 통합 재고관리 쪽으로 가는 버튼은 눌러도 막기 (혹시 화면에 보이더라도) */
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-fpcb], [data-lock], [data-menu="sys"], #topMenu [data-menu], #sideNav [data-menu], #sideNav [data-tab], #btnLogout, [data-fx="histall"]') : null;
+    if (!b) return; if (b.closest && b.closest('#fld') && !b.hasAttribute('data-fpcb') && b.getAttribute('data-fx') !== 'histall') return;
+    e.preventDefault(); e.stopImmediatePropagation(); say();
+  }, true);
+  var css = document.createElement('style');
+  css.textContent = '#fld .fld-top .fb.fpcb{display:none!important}body.fx-staff>header.top,body.fx-staff>#sideNav,body.fx-staff>main,body.fx-staff>#tabsBottom,body.fx-staff #topMenu{display:none!important}body.fx-staff #fld .fxr-adm{display:none!important}'
+    + '.fx-staffbar{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#FFF7E0;border:2px solid #C9A227;color:#3d2a17;font-size:17px;font-weight:700;line-height:1.5;word-break:keep-all}'
+    + '.fx-staffbar small{display:block;font-size:15px;font-weight:600;color:#5b4a38}'
+    + '.fx-staffbar button{margin-top:8px;min-height:46px;padding:4px 14px;font-size:15px;font-weight:700;border-radius:10px;border:1px solid #cfc6b6;background:#fff;color:#3d342a}';
+  document.head.appendChild(css);
+  try { document.body.classList.add('fx-staff'); } catch (e) {}
+  var nm = String(st0.n || '');
+  var _home2 = fldHomeHtml;
+  fldHomeHtml = function () {
+    var bar = '<div class="fx-staffbar">👤 직원 모드' + (nm ? ' · ' + esc(nm) : '') + '<small>이 휴대폰은 생산일지·CCP 일지 입력만 쓸 수 있습니다. 재고·발주·설정은 사무실 PC에서 봅니다.</small>'
+      + '<button type="button" data-fxadm="1">관리자 로그인으로 바꾸기 (통합 재고관리 계정)</button></div>';
+    return bar + _home2.apply(this, arguments);
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-fxadm]') : null; if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!confirm('관리자 로그인으로 바꿀까요?\n통합 재고관리 아이디·비밀번호가 있어야 다시 들어올 수 있습니다.')) return;
+    ['wonryo_lock_v1', 'wonryo_field_staff', 'wonryo_login_id', 'wonryo_login_remid', 'wonryo_login_pref'].forEach(function (k) { try { localStorage.removeItem(k); } catch (x) {} });
+    try { sessionStorage.removeItem('wonryo_sess_v1'); } catch (x) {}
+    try { localStorage.setItem('wonryo_field_admin', '1'); } catch (x) {}
+    location.replace('field.html');
+  }, true);
+  /* 혹시 통합 재고관리 쪽 덮개(무게 검증·실사 wvOv, tcOv)가 열리면 바로 닫기 */
+  try { new MutationObserver(function () { ['wvOv', 'tcOv'].forEach(function (id) { var o = document.getElementById(id); if (o) { o.remove(); document.body.style.overflow = ''; say(); } }); }).observe(document.body, { childList: true }); } catch (e) {}
+  try { if (FLD.open) fieldRender(); } catch (e) {}
 })();
