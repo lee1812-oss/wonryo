@@ -1,3 +1,4 @@
+/* ══ HACCP 현장점검 v028 (2026-12-04 이름 「자체 현장 점검」→「빵을그리다 자체 직원 현장 점검」(짧은 곳은 「직원 현장 점검」), 이 점검 화면들은 노란 화면(#hck.ylw: 바탕 #FFF9C4·점수판·칸 머리 #FFF59D, 위 줄 남색), 고르기 단추·전환 단추 #FFEB3B. 저장 키 hself~·기록 형식 그대로. 이혜영 상무님 12/04) ══ */
 /* ══ HACCP 현장점검 v027 (2026-12-04 자체 현장 점검: QR로 들어오면 [📋 HACCP 일지 작성]/[🔍 자체 현장 점검] 고르기 · 목록 위 전환 단추. 자체 점검 = 일지 점검 항목마다 1~5점(5 매우 좋음~1 매우 미흡) + 실시간 점수판 + 보완 메모(📷 사진·✏ 글·🎤 말로 입력). 일지 기록과 완전히 따로 저장(이 기기 wonryo_hself_v1, 공유 저장소 code 'hself~날짜~일지~회차'), 일지 화면·인쇄·K-HACCP 도구에는 안 들어감. 사진은 드라이브 「HACCP 자체점검 사진\날짜\」(인쇄 서버 v009 self:1). 「자체 점검 기록」 최근순·상세, 수정은 같은 날 본인 것만. 이혜영 상무님 12/04 요청) ══ */
 /* ══ HACCP 현장점검 v026 (2026-12-04 08:25 점검자 목록 맨 끝 「＋ 이름 추가…」 → index.html HACCT.add(이름만 명단에 추가, 등록 코드 필요)) ══ */
 /* ══ HACCP 현장점검 v025 (2026-12-04 08:11 공용 기기(법인폰 등, 로그인 서버 cd 표시)는 「점검자」 목록에서 빼고 점검자로 쓰지 않음 → 법인폰으로 로그인하면 일지마다 실제 점검자를 고름. 이혜영 상무님 12/04 요청) ══ */
@@ -22,7 +23,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v027', BUILT = '2026-12-04 14:45';
+  const VER = 'v028', BUILT = '2026-12-04 14:58';
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -910,7 +911,6 @@ ${SLIDER_CSS}
 #hck .msw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:2px 0 14px}
 #hck .msw button{min-height:60px;border-radius:14px;border:2px solid #9AA4AE;background:#fff;color:#1F2937;font-size:19px;font-weight:900;font-family:inherit;padding:4px 8px;line-height:1.25;word-break:keep-all;cursor:pointer}
 #hck .msw button.on{background:#14432A;border-color:#14432A;color:#fff}
-#hck .msw button[data-a="mself"].on{background:#0D1C42;border-color:#0D1C42}
 #hck .pk{max-width:620px;margin:6px auto 0}
 #hck .pkh{background:#fff;border:2px solid #D5DAE0;border-radius:16px;padding:16px 18px;margin-bottom:12px}
 #hck .pkh small{display:block;font-size:17px;font-weight:800;color:#3D4650}
@@ -920,8 +920,6 @@ ${SLIDER_CSS}
 #hck .pkb{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;min-height:96px;margin:0 0 14px;padding:12px 18px;border-radius:16px;border:3px solid #14432A;background:#14432A;color:#fff;text-align:left;font-family:inherit;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15)}
 #hck .pkb b{font-size:25px;font-weight:900;line-height:1.25}
 #hck .pkb span{font-size:17px;font-weight:700;margin-top:4px;line-height:1.4;word-break:keep-all;color:#E9F3EC}
-#hck .pkb.self{background:#fff;color:#0D1C42;border-color:#0D1C42}
-#hck .pkb.self span{color:#1F2937}
 #hck .pkb:active{transform:translateY(2px)}
 #hck .pkl{width:100%;min-height:56px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;color:#1F2937;font-size:19px;font-weight:800;font-family:inherit;cursor:pointer}
 #hck .sfintro{background:#fff;border:2px solid #0D1C42;border-radius:16px;padding:12px 16px;margin-bottom:10px}
@@ -982,6 +980,32 @@ ${SLIDER_CSS}
 #hck .sfr .ing{color:#B45309}
 @media (max-width:700px){#hck .top .back+h1{flex:1 1 auto}}
 @media (max-width:440px){#hck .sc{gap:4px}#hck .sc button b{font-size:22px}#hck .sfbd{font-size:17px;gap:0 8px}#hck .sfbd b{font-size:22px}#hck .msw button{font-size:18px;padding:4px}#hck .pkb b{font-size:23px}}
+/* v028 빵을그리다 자체 직원 현장 점검 = 노랑 (일지 작성 = 초록과 구분) */
+#hck.ylw{background:#FFF9C4}
+#hck.ylw .top{background:#0D1C42}
+#hck.ylw .sfbd{background:#FFF59D;border:2px solid #8D6E00;color:#1A1400}
+#hck.ylw .sfbd .sep{color:#5C4A00}
+#hck.ylw .sfbd small{color:#3A2E00}
+#hck.ylw .sech{background:#FFF59D;border-bottom:1px solid #E0C200}
+#hck.ylw .sech b{color:#1A1400}
+#hck.ylw .sec{border-color:#D4B800}
+#hck.ylw .fhead{background:#fff;border:2px solid #D4B800}
+#hck.ylw .fin{background:linear-gradient(rgba(255,249,196,0),#FFF9C4 30%)}
+#hck.ylw h2{color:#1A1400}
+#hck.ylw .fin .big{background:#0D1C42}
+#hck.ylw .fin .big.sub{background:#fff;color:#0D1C42;border-color:#0D1C42}
+#hck.ylw .sfintro{border-color:#8D6E00;background:#FFF59D}
+#hck.ylw .sfintro b{color:#1A1400}
+#hck.ylw .card{border-color:#D4B800}
+#hck.ylw .sflb{border-color:#8D6E00;color:#1A1400;background:#FFF59D}
+#hck.ylw .sfr{border-color:#D4B800}
+#hck .sfttl{font-size:23px;font-weight:900;color:#1A1400;line-height:1.3;margin-bottom:4px;word-break:keep-all}
+#hck .sfhead .fttl .ft{font-size:20px}
+#hck .msw button[data-a="mself"]{background:#FFF9C4;border-color:#C9A400;color:#1A1400}
+#hck .msw button[data-a="mself"].on{background:#FFEB3B;border-color:#5C4A00;border-width:3px;color:#111}
+#hck .pkb.self{background:#FFEB3B;color:#111;border-color:#5C4A00}
+#hck .pkb.self span{color:#222}
+#hck .pkb b span{display:inline;font-size:inherit;font-weight:inherit;margin:0;line-height:inherit;color:inherit}
 @supports (height:100dvh){#hck,#hck-wh{height:100dvh}}`;
   let sr = null;
 
@@ -1024,6 +1048,7 @@ ${SLIDER_CSS}
   function home() {
     cur = null; view = 'home';
     if (mode === 'self') return selfHome(); /* v027 */
+    ylw(false);
     const due = FORMS.filter(f => dueOn(f, D)), mon = FORMS.filter(f => f.cyc === 'month'), anyF = FORMS.filter(f => f.cyc === 'any'), rest = FORMS.filter(f => !dueOn(f, D) && f.cyc !== 'month' && f.cyc !== 'any');
     let doneN = 0, badN = 0; due.forEach(f => { const c = counts(f, getRec(f, D)); if (c.done) doneN++; badN += c.bad; });
     FORMS.filter(f => !dueOn(f, D)).forEach(f => { const r = getRec(f, D); if (anyVal(r)) badN += counts(f, r).bad; });
@@ -1260,7 +1285,7 @@ ${SLIDER_CSS}
   }
 
   function formView() {
-    const f = cur, rec = getRec(f, D), c = counts(f, rec); view = 'form';
+    const f = cur, rec = getRec(f, D), c = counts(f, rec); view = 'form'; ylw(false);
     let h = topBar(true) + '<div class="wrap">';
     h += '<div class="fhead"><div class="fttl"><div class="ft">' + E(f.t) + (c.done ? ' <span class="bd ok">✔ 완료</span>' : '') + '</div><button class="qrs" data-a="qr">📷 QR 찍기</button></div><div class="fs">' + E(f.full) + ' · ' + E(f.cycT) + ' · 승인 ' + E(f.ap) + '</div>' + (f.top ? '<div class="topinfo">' + E(f.top) + '</div>' : '') + '<div class="phst" id="hck-phst" style="display:none"></div>' +
       '<div class="meta"><span class="prog">' + md(D) + ' · 입력 ' + c.got + '/' + c.need + (c.bad ? ' · <span style="color:#C62828">미흡·기준 밖 ' + c.bad + '</span>' : '') + '</span><select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + (window.HACCT && HACCT.add ? '<option value="__add">＋ 이름 추가…</option>' : '') + '</select></div></div>';
@@ -1317,7 +1342,8 @@ ${SLIDER_CSS}
   const SC_TX = { 1: '매우 미흡', 2: '미흡', 3: '보통', 4: '좋음', 5: '매우 좋음' };
   const sfToday = () => SF.T.day || ymd(new Date());
   function setM(m) { mode = m === 'self' ? 'self' : 'log'; try { const u = new URLSearchParams(location.search); u.set('m', mode); history.replaceState(null, '', location.pathname + '?' + u.toString() + (location.hash || '')); } catch (e) {} }
-  function modeSw() { return '<div class="msw"><button class="' + (mode === 'log' ? 'on' : '') + '" data-a="mlog"><span class="nw">📋 HACCP</span> <span class="nw">일지 작성</span></button><button class="' + (mode === 'self' ? 'on' : '') + '" data-a="mself"><span class="nw">🔍 자체</span> <span class="nw">현장 점검</span></button></div>'; }
+  function ylw(on) { if (box) box.classList.toggle('ylw', !!on); } /* v028 직원 현장 점검 = 노란 화면 */
+  function modeSw() { return '<div class="msw"><button class="' + (mode === 'log' ? 'on' : '') + '" data-a="mlog"><span class="nw">📋 HACCP</span> <span class="nw">일지 작성</span></button><button class="' + (mode === 'self' ? 'on' : '') + '" data-a="mself"><span class="nw">🔍 빵을그리다</span> <span class="nw">자체 직원</span> <span class="nw">현장 점검</span></button></div>'; }
   function meSel() { return '<select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + (window.HACCT && HACCT.add ? '<option value="__add">＋ 이름 추가…</option>' : '') + '</select>'; }
   /* 점검 항목: 일지 화면 항목 그대로 */
   const sfItC = {};
@@ -1403,31 +1429,31 @@ ${SLIDER_CSS}
   }
   /* 화면: QR로 들어왔을 때 고르기 */
   function pickView(f) {
-    cur = null; view = 'pick';
+    cur = null; view = 'pick'; ylw(false);
     let h = topBar(false) + '<div class="wrap"><div class="pk">';
     h += '<div class="pkh"><small>📷 QR로 연 일지 · ' + md(ymd(new Date())) + '</small><b>' + E(f.t) + '</b><span>' + E(f.full) + '</span></div>';
     h += '<p class="pkq">무엇을 할까요?</p>';
     h += '<button class="pkb log" data-a="pick" data-m="log" data-f="' + f.id + '"><b>📋 HACCP 일지 작성</b><span>지금처럼 이 일지에 체크·저장합니다 <span class="nw">(K-HACCP 반영)</span></span></button>';
-    h += '<button class="pkb self" data-a="pick" data-m="self" data-f="' + f.id + '"><b>🔍 자체 현장 점검</b><span>항목마다 1~5점과 보완 메모를 남깁니다 (일지와 별개)</span></button>';
+    h += '<button class="pkb self" data-a="pick" data-m="self" data-f="' + f.id + '"><b>🔍 <span class="nw">빵을그리다</span> <span class="nw">자체 직원 현장 점검</span></b><span>항목마다 1~5점과 보완 메모를 남깁니다 (일지와 별개)</span></button>';
     h += '<button class="pkl" data-a="home">목록으로</button></div></div>';
     box.innerHTML = h; box.scrollTop = 0; paintSync();
   }
   /* 화면: 자체 점검 첫 화면 */
   function selfHome() {
-    cur = null; view = 'shome'; SF.cur = null;
+    cur = null; view = 'shome'; SF.cur = null; ylw(true);
     const all = sfAll(), today = sfToday();
     let h = topBar(false) + '<div class="wrap">' + modeSw();
-    h += '<div class="sfintro"><b>🔍 자체 현장 점검</b><p>일지 항목마다 1~5점으로 점수를 매기고, 보완할 점은 사진·글·말로 남깁니다. HACCP 일지·K-HACCP와는 따로 저장됩니다.</p></div>';
+    h += '<div class="sfintro"><b>🔍 <span class="nw">빵을그리다</span> <span class="nw">자체 직원 현장 점검</span></b><p>일지 항목마다 1~5점으로 점수를 매기고, 보완할 점은 사진·글·말로 남깁니다. <span class="nw">HACCP 일지·K-HACCP</span>와는 따로 저장됩니다.</p></div>';
     h += '<div class="meta sfme"><span class="prog">' + md(today) + ' · 점검자</span>' + meSel() + '</div>';
-    h += '<button class="qrb" data-a="qr">📷 QR 찍어 자체 점검 <span>일지 옆 QR을 찍으면 그 일지 항목으로</span></button>';
-    h += '<button class="sflb" data-a="slist">📒 자체 점검 기록 <span>' + all.length + '건 · 최근순 보기</span></button>';
+    h += '<button class="qrb" data-a="qr">📷 QR 찍어 직원 현장 점검 <span>일지 옆 QR을 찍으면 그 일지 항목으로</span></button>';
+    h += '<button class="sflb" data-a="slist">📒 직원 현장 점검 기록 <span>' + all.length + '건 · 최근순 보기</span></button>';
     h += '<h2>점검할 일지(구역)를 고르세요</h2><div class="cards">' + FORMS.map(f => { const n = all.filter(r => r.f === f.id && r.d === today).length; return '<button class="card" data-a="snew" data-f="' + f.id + '"><span class="ct">' + E(f.t) + '</span><span class="cs">' + E(f.full) + '</span><span class="cm"><span class="ap">점검 항목 ' + sfItems(f).length + '개</span><span class="bd ' + (n ? 'ok' : 'todo') + '">' + (n ? '오늘 ' + n + '회 점검' : '오늘 점검 전') + '</span></span></button>'; }).join('') + '</div>';
     h += '</div>';
     box.innerHTML = h; paintSync();
   }
   function sfBoard(f, rec) {
     const s = sfScore(f, rec);
-    return '<div class="sfbd" id="sf-bd"><span class="nw">합계 <b>' + s.sum + '</b> / ' + s.max + '점</span><span class="sep">·</span><span class="nw">100점 환산 <b>' + (s.pct == null ? '-' : s.pct) + '</b>점</span><span class="sep">·</span><span class="nw">매긴 항목 <b>' + s.n + '</b>/' + s.all + (s.n && s.n < s.all ? ' <small>(안 매긴 ' + (s.all - s.n) + '개는 합계에서 뺌)</small>' : '') + '</span></div>';
+    return '<div class="sfbd" id="sf-bd"><span class="nw">합계 <b>' + s.sum + '</b> / ' + s.max + '점</span><span class="sep">·</span><span class="nw">100점 환산 <b>' + (s.pct == null ? '-' : s.pct) + '</b>점</span><span class="sep">·</span><span class="nw">매긴 항목 <b>' + s.n + '</b>/' + s.all + '</span>' + (s.n && s.n < s.all ? '<small>(안 매긴 ' + (s.all - s.n) + '개는 합계에서 뺌)</small>' : '') + '</div>';
   }
   function sfThumbs(rec, k, ed) {
     const ks = phKeys(rec, k); if (!ks.length) return '';
@@ -1453,10 +1479,10 @@ ${SLIDER_CSS}
   function selfView() {
     const rec = sfRec(); if (!rec) return selfHome();
     const f = formOf(rec.f); if (!f) return selfHome();
-    view = 'self'; cur = null; mode = 'self';
+    view = 'self'; cur = null; mode = 'self'; ylw(true);
     const ed = sfCanEdit(rec), saved = sfSaved(rec), its = sfItems(f);
     let h = topBar(true).replace('data-a="home"', 'data-a="sback"').replace(/<\/div><\/div>$/, '</div>' + sfBoard(f, rec) + '</div>');
-    h += '<div class="wrap"><div class="fhead"><div class="fttl"><div class="ft">🔍 자체 점검 · ' + E(f.t) + (rec.fin && rec.fin.v ? ' <span class="bd ok">✔ 저장됨</span>' : '') + '</div>' + (ed ? '<button class="qrs" data-a="qr">📷 QR 찍기</button>' : '') + '</div>';
+    h += '<div class="wrap"><div class="fhead sfhead"><div class="sfttl">🔍 <span class="nw">빵을그리다</span> <span class="nw">자체 직원 현장 점검</span></div><div class="fttl"><div class="ft">' + E(f.t) + (rec.fin && rec.fin.v ? ' <span class="bd ok">✔ 저장됨</span>' : '') + '</div>' + (ed ? '<button class="qrs" data-a="qr">📷 QR 찍기</button>' : '') + '</div>';
     h += '<div class="fs">' + E(f.full) + '</div>';
     h += '<div class="meta"><span class="prog">' + md(rec.d) + ' ' + E(hmOf(rec.at)) + ' 시작' + (saved ? '' : ' · 새 점검') + '</span>' + (ed && !saved ? meSel() : '<span class="prog">점검자 <b>' + E(rec.by || me() || '-') + '</b></span>') + '</div></div>';
     h += '<div class="sfinfo">HACCP 일지와 따로 저장되고 <span class="nw">K-HACCP</span>에는 들어가지 않습니다.<br><span class="nw">5 매우 좋음</span> · <span class="nw">4 좋음</span> · <span class="nw">3 보통</span> · <span class="nw">2 미흡</span> · <span class="nw">1 매우 미흡</span></div>';
@@ -1473,7 +1499,7 @@ ${SLIDER_CSS}
     });
     if (sec !== null) h += '</div>';
     h += '<div class="sec"><div class="sech"><b>전체 의견</b></div><div class="si">' + sfMemoBox(rec, '_all', ed) + '</div></div>';
-    h += '<div class="fin">' + (ed ? '<button class="big" data-a="sdone">✔ 자체 점검 저장 · 끝내기</button>' : '<button class="big sub" data-a="sback">◀ 돌아가기</button>') + '</div></div>';
+    h += '<div class="fin">' + (ed ? '<button class="big" data-a="sdone">✔ 직원 현장 점검 저장 · 끝내기</button>' : '<button class="big sub" data-a="sback">◀ 돌아가기</button>') + '</div></div>';
     const st = box.scrollTop; box.innerHTML = h; box.scrollTop = st; paintSync(); phPaint();
   }
   function sfPhPick(rec, k, rep, gal) {
@@ -1503,17 +1529,17 @@ ${SLIDER_CSS}
       if (s.n < s.all && !confirm('점수를 안 매긴 항목이 ' + (s.all - s.n) + '개 있습니다 (합계에서 뺍니다).\n이대로 저장할까요?')) return;
       if (!sfSaved(r2)) r2.by = me();
       r2.fin = stamp({ v: 1 }); sfPut(r2); commitNow();
-      say('✔ 자체 점검 저장 · 100점 환산 ' + (s.pct == null ? '-' : s.pct) + '점');
+      say('✔ 직원 현장 점검 저장 · 100점 환산 ' + (s.pct == null ? '-' : s.pct) + '점');
       SF.back = 'shome'; sfListView(); box.scrollTop = 0; return;
     }
   }
   /* 화면: 자체 점검 기록 (최근순) */
   function sfListView() {
-    cur = null; view = 'slist'; mode = 'self';
+    cur = null; view = 'slist'; mode = 'self'; ylw(true);
     const all = sfAll();
-    let h = topBar(true).replace('data-a="home"', 'data-a="sback"') + '<div class="wrap"><h2 style="margin-top:4px">📒 자체 점검 기록 <small style="font-size:17px;color:#3D4650">최근순 · ' + all.length + '건</small></h2>';
+    let h = topBar(true).replace('data-a="home"', 'data-a="sback"') + '<div class="wrap"><h2 style="margin-top:4px">📒 직원 현장 점검 기록 <small style="font-size:17px;color:#3D4650">최근순 · ' + all.length + '건</small></h2>';
     h += '<div class="sfinfo">누르면 항목별 점수·메모·사진을 봅니다. 수정은 같은 날 점검한 본인만 할 수 있습니다.</div>';
-    if (!all.length) h += '<div class="sfro">아직 자체 점검 기록이 없습니다</div>';
+    if (!all.length) h += '<div class="sfro">아직 직원 현장 점검 기록이 없습니다</div>';
     h += '<div class="sfl">' + all.slice(0, 200).map(r => {
       const f = formOf(r.f), s = sfScore(f, r), m = sfMemoN(f, r);
       return '<button class="sfr" data-a="sopen" data-k="' + E(sfKey(r)) + '"><span class="l1">' + md(r.d) + ' ' + E(hmOf(r.at)) + ' · ' + E(f.t) + '</span><span class="sfp">' + (s.pct == null ? '-' : s.pct) + '<small>점</small></span>' +
@@ -1650,7 +1676,7 @@ ${SLIDER_CSS}
     try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + (g.trap ? '#trap=' + g.trap : '')); } catch (e) {}
     if (g.trap) { if (goTrap()) { bandShow('저장됨 · ' + g.trap + ' 칸으로 이동'); return; } trapK = ''; home(); return; }
     trapK = '';
-    if (g.f && mode === 'self') { const sf0 = formOf(g.f); sfNew(sf0); pull(); bandShow('저장됨 · 자체 점검 ' + sf0.t); say(sf0.t + ' 자체 점검을 시작합니다'); return; } /* v027 자체 점검 화면에서 찍으면 자체 점검 그대로 */
+    if (g.f && mode === 'self') { const sf0 = formOf(g.f); sfNew(sf0); pull(); bandShow('저장됨 · 직원 현장 점검 ' + sf0.t); say(sf0.t + ' 직원 현장 점검을 시작합니다'); return; } /* v027 자체 점검 화면에서 찍으면 자체 점검 그대로 */
     if (g.f) {
       cur = formOf(g.f); formView(); box.scrollTop = 0; pull(); bandShow('저장됨 · ' + cur.t + ' 열림');
       if (!me()) setTimeout(() => { const s = box.querySelector('select[data-a="me"]'); if (s) { s.style.outline = '4px solid #C62828'; s.style.outlineOffset = '2px'; } say('먼저 「점검자」에서 이름을 골라 주세요'); }, 300);

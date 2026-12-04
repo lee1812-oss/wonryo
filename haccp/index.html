@@ -121,7 +121,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 </style>
 </head>
 <body>
-<div id="app-top"><button type="button" class="hc-upd" id="app-upd" title="누르면 새 버전으로 다시 열기">🔄 HACCP 현장점검</button><span id="app-ver">v027 · <i class="vy">2026-</i>12-04 14:45</span></div>
+<div id="app-top"><button type="button" class="hc-upd" id="app-upd" title="누르면 새 버전으로 다시 열기">🔄 HACCP 현장점검</button><span id="app-ver">v028 · <i class="vy">2026-</i>12-04 14:58</span></div>
 <div id="app-ld"><div><b>🧾 HACCP 현장점검</b>불러오는 중입니다…</div></div>
 <style>
 /* v011 안드로이드 앱(APK) 내려받기 안내: 브라우저로 열었을 때만 보임 */
@@ -175,7 +175,8 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 })();
 </script>
 <script>
-/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v027 · 2026-12-04 14:45 ══
+/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v028 · 2026-12-04 14:58 ══
+- v028 (2026-12-04 14:58): 「자체 현장 점검」 이름을 「빵을그리다 자체 직원 현장 점검」으로, 이 점검 화면들은 노란 화면(hcheck.js). 저장 키·기록 형식 그대로. 이 파일은 버전 표시만 바뀜. 이혜영 상무님 12/04
 - v027 (2026-12-04 14:45): 자체 현장 점검 추가(hcheck.js). QR로 들어오면 [📋 HACCP 일지 작성]/[🔍 자체 현장 점검]을 먼저 고름(고른 모드는 주소 m=log|self로 남아 새로고침해도 이어짐). 자체 점검 기록은 일지와 따로(이 기기 wonryo_hself_v1, 공유 저장소 hself~), 사진은 「HACCP 자체점검 사진」 폴더(인쇄 서버 v009). 이 파일은 버전 표시만 바뀜. 이혜영 상무님 12/04 요청
 /* ══ (이전) v026 · 2026-12-04 08:25 ══
 - v026 (2026-12-04 08:25): 로그인한 기기에서도 「＋ 직원·법인폰 추가」(👤 계정 메뉴 · 점검자 목록 맨 끝 「＋ 이름 추가…」). 이름 + 공용 기기 체크 + 등록 코드 → 이름만 명단에 추가(등록 전), 지금 로그인은 그대로. 이혜영 상무님 12/04 「추가되는 게 없다」(로그인된 폰에는 로그인 화면이 안 떠서 ＋가 안 보였음)
@@ -205,7 +206,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 window.HCHECK_APP = true;
 (function () {
   'use strict';
-  var APP_VER = 'v027', APP_BUILT = '2026-12-04 14:45';
+  var APP_VER = 'v028', APP_BUILT = '2026-12-04 14:58';
   var ITER = 210000, SHARE_SALT = 'wonryo-share-v1', ACCT_ITER = 600000, LOGIN_ID = '빵을그리다';
   var TE = new TextEncoder(), TD = new TextDecoder();
   /* 기기 저장 키 — 통합재고관리와 같이 쓰는 것(읽기 위주)과 이 앱 것 */
