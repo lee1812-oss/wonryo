@@ -1,3 +1,4 @@
+/* ══ HACCP 현장점검 v030 (2026-12-04 직원 현장 점검 맨 아래 단추 순서: 「🖨 출력 후 저장」 위·가장 크게(남색 68px), 「저장만 · 끝내기 (출력 안 함)」 아래 작게(흰 바탕 54px). 황정기 전무님 16:40 점검이 저장만 된 일 후. 직원 현장 점검 화면을 열 때 version.json 확인 → 입력 전이면 바로 새 버전, 입력 중이면 주황 띠. 이혜영 상무님 12/04 텔레그램) ══ */
 /* ══ HACCP 현장점검 v029 (2026-12-04 직원 현장 점검 맨 아래 「🖨 출력 후 저장」: 확인 창(사진 포함/빼고) → 저장 → 인쇄 서버 v010 self:1(일지 「저장·출력」과 같은 서버·같은 프린터) → 결과지 A4(노란 머리·점수판·항목별 표·전체 의견, 1·2점 줄 주황+「미흡」). 실패해도 저장은 남음. 이혜영 상무님 12/04 음성) ══ */
 /* ══ HACCP 현장점검 v028 (2026-12-04 이름 「자체 현장 점검」→「빵을그리다 자체 직원 현장 점검」(짧은 곳은 「직원 현장 점검」), 이 점검 화면들은 노란 화면(#hck.ylw: 바탕 #FFF9C4·점수판·칸 머리 #FFF59D, 위 줄 남색), 고르기 단추·전환 단추 #FFEB3B. 저장 키 hself~·기록 형식 그대로. 이혜영 상무님 12/04) ══ */
 /* ══ HACCP 현장점검 v027 (2026-12-04 자체 현장 점검: QR로 들어오면 [📋 HACCP 일지 작성]/[🔍 자체 현장 점검] 고르기 · 목록 위 전환 단추. 자체 점검 = 일지 점검 항목마다 1~5점(5 매우 좋음~1 매우 미흡) + 실시간 점수판 + 보완 메모(📷 사진·✏ 글·🎤 말로 입력). 일지 기록과 완전히 따로 저장(이 기기 wonryo_hself_v1, 공유 저장소 code 'hself~날짜~일지~회차'), 일지 화면·인쇄·K-HACCP 도구에는 안 들어감. 사진은 드라이브 「HACCP 자체점검 사진\날짜\」(인쇄 서버 v009 self:1). 「자체 점검 기록」 최근순·상세, 수정은 같은 날 본인 것만. 이혜영 상무님 12/04 요청) ══ */
@@ -24,7 +25,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v029', BUILT = '2026-12-04 15:09';
+  const VER = 'v030', BUILT = '2026-12-04 16:46';
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -994,12 +995,14 @@ ${SLIDER_CSS}
 #hck.ylw .fin{background:linear-gradient(rgba(255,249,196,0),#FFF9C4 30%)}
 #hck.ylw h2{color:#1A1400}
 #hck.ylw .fin .big{background:#0D1C42}
-#hck .sffin{flex-wrap:wrap}
-#hck .sffin .big{flex:1 1 260px;min-height:60px}
-#hck .sffin .big.prs{background:#FFEB3B;color:#111;border:3px solid #5C4A00}
+#hck .sffin{flex-direction:column;align-items:stretch;gap:8px}
+#hck .sffin .big{flex:0 0 auto}
+#hck.ylw .sffin .big.prs{min-height:68px;font-size:24px;background:#0D1C42;color:#fff;border:3px solid #0D1C42;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+#hck.ylw .sffin .big.svo{min-height:54px;font-size:18px;font-weight:800;background:#fff;color:#1F2937;border:2px solid #64748B;box-shadow:none}
+#hck .sffin .big.svo small{font-size:16px;font-weight:700;color:#374151}
 #hck .sffin .big[disabled]{opacity:.6}
 #hck .sfprst{font-size:17px;font-weight:800;color:#1A1400;text-align:center;margin:-4px 0 8px}
-@media (max-width:700px){#hck .sffin{flex-direction:column;gap:8px}#hck .sffin .big{flex:0 0 auto;min-height:58px;font-size:20px}}
+@media (max-width:700px){#hck.ylw .sffin .big.prs{font-size:22px}}
 #hck.ylw .fin .big.sub{background:#fff;color:#0D1C42;border-color:#0D1C42}
 #hck.ylw .sfintro{border-color:#8D6E00;background:#FFF59D}
 #hck.ylw .sfintro b{color:#1A1400}
@@ -1431,7 +1434,7 @@ ${SLIDER_CSS}
     if (!f) return;
     SF.back = view === 'slist' ? 'slist' : 'shome';
     SF.cur = { d: sfToday(), f: f.id, rid: 'r' + Date.now().toString(36), by: me(), at: nowIso(), it: {}, ts: '' }; SF.open = {};
-    mode = 'self'; selfView(); box.scrollTop = 0;
+    mode = 'self'; selfView(); box.scrollTop = 0; setTimeout(sfVerCheck, 300);
     if (!me()) setTimeout(() => { const s = box.querySelector('select[data-a="me"]'); if (s) { s.style.outline = '4px solid #C62828'; s.style.outlineOffset = '2px'; } say('먼저 「점검자」에서 이름을 골라 주세요'); }, 300);
   }
   /* 화면: QR로 들어왔을 때 고르기 */
@@ -1447,7 +1450,7 @@ ${SLIDER_CSS}
   }
   /* 화면: 자체 점검 첫 화면 */
   function selfHome() {
-    cur = null; view = 'shome'; SF.cur = null; ylw(true);
+    cur = null; view = 'shome'; SF.cur = null; ylw(true); setTimeout(sfVerCheck, 300);
     const all = sfAll(), today = sfToday();
     let h = topBar(false) + '<div class="wrap">' + modeSw();
     h += '<div class="sfintro"><b>🔍 <span class="nw">빵을그리다</span> <span class="nw">자체 직원 현장 점검</span></b><p>일지 항목마다 1~5점으로 점수를 매기고, 보완할 점은 사진·글·말로 남깁니다. <span class="nw">HACCP 일지·K-HACCP</span>와는 따로 저장됩니다.</p></div>';
@@ -1507,7 +1510,7 @@ ${SLIDER_CSS}
     if (sec !== null) h += '</div>';
     h += '<div class="sec"><div class="sech"><b>전체 의견</b></div><div class="si">' + sfMemoBox(rec, '_all', ed) + '</div></div>';
     const lpS = sfLastPrint(rec);
-    h += '<div class="fin sffin">' + (ed ? '<button class="big" data-a="sdone">✔ 직원 현장 점검 저장 · 끝내기</button><button class="big prs" data-a="sprint"' + (SF.prBusy ? ' disabled' : '') + '>' + (SF.prBusy ? '🖨 보내는 중…' : '🖨 출력 후 저장') + '</button>' : '<button class="big sub" data-a="sback">◀ 돌아가기</button>') + '</div>' + (lpS ? '<div class="sfprst">마지막 출력 ' + E(lpS) + '</div>' : '') + '</div>';
+    h += '<div class="fin sffin">' + (ed ? '<button class="big prs" data-a="sprint"' + (SF.prBusy ? ' disabled' : '') + '>' + (SF.prBusy ? '🖨 보내는 중…' : '🖨 출력 후 저장') + '</button><button class="big svo" data-a="sdone">저장만 · 끝내기 <small>(출력 안 함)</small></button>' : '<button class="big sub" data-a="sback">◀ 돌아가기</button>') + '</div>' + (lpS ? '<div class="sfprst">마지막 출력 ' + E(lpS) + '</div>' : '') + '</div>';
     const st = box.scrollTop; box.innerHTML = h; box.scrollTop = st; paintSync(); phPaint();
   }
   function sfPhPick(rec, k, rep, gal) {
@@ -1678,6 +1681,18 @@ ${SLIDER_CSS}
     prAt[pk] = 0; err = err || (j && j.error) || '알 수 없는 오류';
     if (view === 'self') selfView();
     alert('✔ 저장은 됐습니다.\n✖ 출력은 실패했습니다: ' + err + '\n\n「🖨 출력 후 저장」을 다시 누르면 다시 보냅니다.');
+  }
+  /* v030 직원 현장 점검 화면을 열 때 새 버전 확인: 입력 전이면 바로 새 버전으로 다시 열기(HCUPD.go = 입력 저장·주소 그대로), 입력 중이면 위 주황 띠로만 알림 */
+  let sfVerAt = 0;
+  function sfDirty() { if (SF.prBusy) return true; if (view !== 'self') return false; const r = sfRec(); if (!r) return false; if (Object.keys(r.it || {}).length) return true; try { const a = sr.activeElement; if (a && /TEXTAREA|INPUT/.test(a.tagName)) return true; } catch (e) {} return false; }
+  function sfVerCheck() {
+    if (Date.now() - sfVerAt < 60000 || !window.fetch) return; sfVerAt = Date.now();
+    const vn = v => { const m = String(v || '').match(/(\d+)/); return m ? +m[1] : 0; };
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+      if (!j || vn(j.ver) <= vn(VER)) return;
+      if (!sfDirty() && window.HCUPD && typeof HCUPD.go === 'function') { say('🔄 새 버전 ' + j.ver + '으로 바꾸는 중…'); setTimeout(() => { if (!sfDirty()) HCUPD.go(); }, 800); }
+      else if (window.HCUPD && typeof HCUPD.check === 'function') HCUPD.check(true); /* 입력 중: 주황 띠 「새 버전 … 누르면 업데이트」 */
+    }).catch(() => {});
   }
   function sfQrTest(t) { return qrGot(t); } /* 조조 시험용: QR 글자를 찍은 것처럼 */
   /* ══════════ 자체 현장 점검 끝 ══════════ */
@@ -1898,7 +1913,7 @@ ${SLIDER_CSS}
     if (a === 'pick') { const pf = formOf(b.dataset.f); if (!pf) return; setM(b.dataset.m === 'self' ? 'self' : 'log'); if (mode === 'self') { sfNew(pf); return; } cur = pf; formView(); box.scrollTop = 0; pull(); if (!me()) setTimeout(() => { const s = box.querySelector('select[data-a="me"]'); if (s) { s.style.outline = '4px solid #C62828'; s.style.outlineOffset = '2px'; } say('먼저 「점검자」에서 이름을 골라 주세요'); }, 300); return; }
     if (a === 'snew') { const sf1 = formOf(b.dataset.f); if (sf1) sfNew(sf1); return; }
     if (a === 'slist') { sfGrab(); sfListView(); box.scrollTop = 0; return; }
-    if (a === 'sopen') { const r0 = sfGet(b.dataset.k); if (!r0) return; SF.cur = r0; SF.open = {}; SF.back = 'slist'; selfView(); box.scrollTop = 0; return; }
+    if (a === 'sopen') { const r0 = sfGet(b.dataset.k); if (!r0) return; SF.cur = r0; SF.open = {}; SF.back = 'slist'; selfView(); box.scrollTop = 0; setTimeout(sfVerCheck, 300); return; }
     if (a === 'sback') { sfGrab(); if (view === 'self' && SF.back === 'slist') sfListView(); else home(); box.scrollTop = 0; return; }
     if (view === 'self' && /^(sc|sfo|sph|sphg|sphre|sphdel|sphview|sdone|sprint)$/.test(a)) { sfClick(a, b); return; }
     if (!cur) return;
@@ -2367,6 +2382,6 @@ ${SLIDER_CSS}
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
     window.addEventListener('hashchange', () => { goTrap(); });
   }
-  window.HCK = { commit: () => commitNow(), prt: PRT, phList: (id, d) => phList(formOf(id), getRec(formOf(id), d)), ph: { send: () => phSend(), count: () => phCount(), all: () => phAll('q'), keys: (id, d, rk) => phKeys(getRec(formOf(id), d), rk), add: (file, id, d, rk) => { PHS.pick = { f: id, d: d, rk: rk, rep: '' }; return phAdd(file); }, stat: () => ({ n: PHS.n, err: PHS.err, busy: PHS.busy }) }, qrParse: t => qrParse(t), printTest: (id, d, rec, o) => printHtml(formOf(id), rec || getRec(formOf(id), d), Object.assign({ L, W1P, ver: VER, date: d, test: true }, o || {})), setDate: d => { D = d; cur ? formView() : home(); }, self: { T: SF.T, all: () => sfAll(), items: id => sfItems(formOf(id)), get: k => sfGet(k), score: k => { const r = sfGet(k); return r ? sfScore(formOf(r.f), r) : null; }, take: rows => takeRows(rows), qr: t => sfQrTest(t), printHtml: k => { const r = sfGet(k); return r ? sfPrintHtml(formOf(r.f), r, { ver: VER, at: ymd(new Date()) + ' ' + hmNow(), test: true }) : ''; }, view: () => view, mode: () => mode, del: k => { const o = sfDb(); if (!o.recs[k]) return false; delete o.recs[k]; sfSave(o); return true; } }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
+  window.HCK = { commit: () => commitNow(), prt: PRT, phList: (id, d) => phList(formOf(id), getRec(formOf(id), d)), ph: { send: () => phSend(), count: () => phCount(), all: () => phAll('q'), keys: (id, d, rk) => phKeys(getRec(formOf(id), d), rk), add: (file, id, d, rk) => { PHS.pick = { f: id, d: d, rk: rk, rep: '' }; return phAdd(file); }, stat: () => ({ n: PHS.n, err: PHS.err, busy: PHS.busy }) }, qrParse: t => qrParse(t), printTest: (id, d, rec, o) => printHtml(formOf(id), rec || getRec(formOf(id), d), Object.assign({ L, W1P, ver: VER, date: d, test: true }, o || {})), setDate: d => { D = d; cur ? formView() : home(); }, self: { T: SF.T, all: () => sfAll(), items: id => sfItems(formOf(id)), get: k => sfGet(k), score: k => { const r = sfGet(k); return r ? sfScore(formOf(r.f), r) : null; }, take: rows => takeRows(rows), qr: t => sfQrTest(t), verCheck: () => { sfVerAt = 0; sfVerCheck(); }, dirty: () => sfDirty(), printHtml: k => { const r = sfGet(k); return r ? sfPrintHtml(formOf(r.f), r, { ver: VER, at: ymd(new Date()) + ' ' + hmNow(), test: true }) : ''; }, view: () => view, mode: () => mode, del: k => { const o = sfDb(); if (!o.recs[k]) return false; delete o.recs[k]; sfSave(o); return true; } }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open); else setTimeout(open, 50);
 })();
