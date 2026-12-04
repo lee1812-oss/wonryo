@@ -10,7 +10,7 @@
 (function () {
   if (!window.FIELD_APP || window.__khForm) return;
   window.__khForm = true;
-  const VER = 'v001', BUILT = '2026-11-12 01:12';
+  const VER = 'v002', BUILT = '2026-12-04 09:56';
   const KEY = 'wonryo_field_form';
   const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const isB = () => { try { return localStorage.getItem(KEY) === 'B'; } catch (e) { return false; } };
@@ -285,7 +285,8 @@
     if (type !== 'freeze') h += '<tr><td class="hd" colspan="2">작성일자</td><td colspan="4">' + E(D) + '</td><td class="hd" colspan="2">점검자</td><td colspan="4">' + E(signer || '') + '</td></tr>';
     if (type === 'oven') {
       h += '<tr><td class="hd" colspan="2" rowspan="' + (t.lim.length + 1) + '">한계기준</td><td colspan="3">제품</td><td colspan="3">가열온도</td><td colspan="2">가열시간</td><td colspan="2">품온</td></tr>';
-      t.lim.forEach(l => { h += '<tr><td colspan="3">' + E(l[0]) + '</td><td colspan="3">' + E(l[1]) + '</td><td colspan="2">' + E(l[2]) + '</td><td colspan="2">' + E(l[3]) + '</td></tr>'; });
+      t.lim.forEach(l => { let tp = l[1], tm = l[2]; try { const OL = ccpOvenLimit(l[0], D); if (OL && !OL.none) { tp = OL.t + '±' + OL.tt + '℃'; tm = OL.m + '분±' + OL.mt + '분'; } } catch (e) {}   /* 2026-12-04 v002: 한계기준은 날짜별 기준표(ccpOvenLimit)에서 — 12/01부터 몽블랑·빅몽블랑 160±3℃ */
+        h += '<tr><td colspan="3">' + E(l[0]) + '</td><td colspan="3">' + E(tp) + '</td><td colspan="2">' + E(tm) + '</td><td colspan="2">' + E(l[3]) + '</td></tr>'; });
       h += '<tr><td class="hd" colspan="2">주 기</td><td colspan="10">' + t.cyc + '</td></tr><tr><td class="hd" colspan="2">방 법</td><td colspan="10" class="tl">' + t.how + '</td></tr>';
     } else if (type === 'metal') {
       h += '<tr><td class="hd" colspan="2">한계기준</td><td colspan="10" class="tl">○ Fe 2.5mmΦ. STS 3.5mmΦ 이상 금속이물 불검출 [생지 및 완제품 : 감도 150 / 물성 200]</td></tr>';
