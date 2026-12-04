@@ -2852,7 +2852,7 @@
    - 윗줄: 화면 폭이 좁으면 단계적으로 줄인다(1 여백 → 2 글자 숨김(아이콘만) → 3 글자 작게 → 4 더 작게 → 5 전체 축소). 줄바꿈이 없어질 때까지.
    - 기록·버튼 동작은 건드리지 않는다. 이 블록을 지우면 예전 모양으로 돌아간다. */
 (function () { if (!window.FIELD_APP) return;
-  const FHX_VER = 'v025', FHX_BUILT = '2026-12-04 09:56';   /* v025 (2026-12-04): 터치 최우선 — 손가락이 닿아 있는 동안 자동 새로 그리기 미루기·놓친 터치 대신 누르기·길게 누르기 메뉴 막기 (맨 끝 블록) + 오븐 가열 한계기준 12/01부터 몽블랑·빅몽블랑 160±3℃ (index.html 기준표·수기 일지 B) */   /* v024 (2026-12-04): CCP QR(field.html)로 처음 여는 휴대폰은 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호) → 통합 재고관리 비밀번호 없이 생산실 앱 열림 (field.html·field_staff.json) */   /* v023 (2026-12-02): 빅크로와상 낱개(DBA4 DB.빅크로와상 1EA) 품목 추가 — 작업 시작·오븐 가열·생산량 입력 */   /* v022 (2026-12-01): 오븐·급냉·금속 일지 위 품목 버튼 어느 것을 눌러도 「✕ 빼기」가 나오게 (예전엔 작업 시작 기록이 있는 품목만, 품목 고른 뒤 빼기 v002) */   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
+  const FHX_VER = 'v026', FHX_BUILT = '2026-12-04 10:05';   /* v026 (2026-12-04): 새 판 자동 받기 — 서버 파일이 바뀌면 5분 넘게 안 만지고 첫 화면·단계 화면일 때만 조용히 새로 고침(입력 중엔 안 함). 키오스크가 옛 판으로 남아 12/01 오븐 기준이 안 보이던 문제 */    /* v025 (2026-12-04): 터치 최우선 — 손가락이 닿아 있는 동안 자동 새로 그리기 미루기·놓친 터치 대신 누르기·길게 누르기 메뉴 막기 (맨 끝 블록) + 오븐 가열 한계기준 12/01부터 몽블랑·빅몽블랑 160±3℃ (index.html 기준표·수기 일지 B) */   /* v024 (2026-12-04): CCP QR(field.html)로 처음 여는 휴대폰은 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호) → 통합 재고관리 비밀번호 없이 생산실 앱 열림 (field.html·field_staff.json) */   /* v023 (2026-12-02): 빅크로와상 낱개(DBA4 DB.빅크로와상 1EA) 품목 추가 — 작업 시작·오븐 가열·생산량 입력 */   /* v022 (2026-12-01): 오븐·급냉·금속 일지 위 품목 버튼 어느 것을 눌러도 「✕ 빼기」가 나오게 (예전엔 작업 시작 기록이 있는 품목만, 품목 고른 뒤 빼기 v002) */   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
   const st = document.createElement('style');
   st.textContent = [
     '#fld .fld-top{flex-wrap:wrap;row-gap:4px}',
@@ -3551,5 +3551,38 @@
 
   /* 버전 표시 (다른 블록과 같은 방식) */
   const verPaint = () => { try { const sm = document.querySelector('#fld .rqbar small'); if (sm && !sm.querySelector('.ftf-ver')) sm.insertAdjacentHTML('beforeend', '<span class="ftf-ver"> · ' + TAG + '</span>'); } catch (e) {} };
+  setInterval(verPaint, 5000); verPaint();
+})();
+
+
+/* ══ 새 판 자동 받기 v001 · 2026-12-04 10:05 (2026-12-04 Aside, 이혜영 상무님 「오븐 한계기준 12/1 변경이 키오스크에 반영이 안 됐다」 → 키오스크가 옛 판(v023)으로 계속 떠 있었음) ══
+   - 10분마다 서버의 앱 파일(index.html·field_patch.js 등)이 바뀌었는지 가볍게(HEAD) 확인한다.
+   - 바뀌었으면, 아무도 5분 넘게 화면을 안 만졌고 + 첫 화면·단계 화면(home·type·mode)이고 + 숫자판·경고창·위생점검표·영상통화 같은 창이 없을 때만 조용히 새로 고친다.
+   - 입력 중인 값이 있으면 절대 새로 고치지 않는다. 한 시간에 최대 3번. 끄는 법: localStorage 'fld_auto_update' = 'off'. */
+(function () {
+  if (!window.FIELD_APP || window.__fAutoUp) return; window.__fAutoUp = { VER: 'v001', BUILT: '2026-12-04 10:05' };
+  let off = false; try { off = localStorage.getItem('fld_auto_update') === 'off'; } catch (e) {}
+  if (off) return;
+  const FILES = ['index.html', 'field_patch.js', 'field_khform.js', 'field_hygiene.js', 'field_print.js', 'field_orders.js', 'field_request.js', 'field.html'];
+  const IDLE = 5 * 60 * 1000, base = {}; let lastAct = Date.now(), want = false, ready = false;
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => addEventListener(t, () => { lastAct = Date.now(); }, true));
+  const tag = f => fetch(f + '?h=' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then(r => r.ok ? (r.headers.get('etag') || r.headers.get('last-modified') || '') : '').catch(() => '');
+  const snap = () => Promise.all(FILES.map(tag)).then(a => { const o = {}; FILES.forEach((f, i) => { o[f] = a[i]; }); return o; });
+  snap().then(o => { Object.assign(base, o); ready = true; });
+  const safe = () => { try {
+      if (Date.now() - lastAct < IDLE) return false;
+      if (typeof FLD === 'undefined' || !FLD.open || !['home', 'type', 'mode'].includes(FLD.step)) return false;
+      if (document.querySelector('.fwarn-bg, dialog[open], [aria-label="일반위생관리 및 공정점검표"]')) return false;
+      const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return false;
+      for (const el of document.body.children) { if (el.id === 'fld' || /^(SCRIPT|STYLE|LINK)$/.test(el.tagName)) continue;
+        const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        if ((cs.position === 'fixed' || cs.position === 'absolute') && el.offsetWidth > innerWidth * 0.4 && el.offsetHeight > innerHeight * 0.3) return false; }
+      return true; } catch (e) { return false; } };
+  const tries = () => { try { const now = Date.now(), a = JSON.parse(localStorage.getItem('fld_auto_update_log') || '[]').filter(t => now - t < 3600000); return a; } catch (e) { return []; } };
+  const go = () => { const a = tries(); if (a.length >= 3) return; a.push(Date.now()); try { localStorage.setItem('fld_auto_update_log', JSON.stringify(a)); } catch (e) {} location.reload(); };
+  setInterval(() => { if (!ready || want) return;
+    snap().then(o => { if (FILES.some(f => o[f] && base[f] && o[f] !== base[f])) want = true; }); }, 10 * 60 * 1000);
+  setInterval(() => { if (want && safe()) go(); }, 30000);
+  const verPaint = () => { try { const sm = document.querySelector('#fld .rqbar small'); if (sm && !sm.querySelector('.fau-ver')) sm.insertAdjacentHTML('beforeend', '<span class="fau-ver"> · 새 판 자동 받기 v001 · 2026-12-04 10:05</span>'); } catch (e) {} };
   setInterval(verPaint, 5000); verPaint();
 })();
