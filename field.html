@@ -87,7 +87,7 @@ function unlockWith(sh) {
     var tk = tokGet(); lsSet(STAFFK, JSON.stringify({ n: tk ? tk.n : '', at: new Date().toISOString() }));
   });
 }
-function staffWipe() { lsDel(MAIN_LSK); lsDel(STAFFK); try { sessionStorage.removeItem(MAIN_SSK); } catch (e) {} }
+function staffWipe() { lsDel(MAIN_LSK); lsDel(STAFFK); lsDel(MAIN_IDK); lsDel(MAIN_REMID); lsDel(MAIN_PREF); try { sessionStorage.removeItem(MAIN_SSK); } catch (e) {} }
 /* 직원 로그인으로 열린 기기: 열 때마다 서버에 아직 유효한지 확인 (인터넷이 안 되면 그대로 씀) */
 function staffRecheck() {
   if (!lsGet(STAFFK)) return;
