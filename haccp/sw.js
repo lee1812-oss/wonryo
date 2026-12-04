@@ -1,4 +1,4 @@
-// 빵을그리다 HACCP 현장점검 (haccp/) 오프라인 캐시 v027 · 2026-12-04 14:42
+// 빵을그리다 HACCP 현장점검 (haccp/) 오프라인 캐시 v027 · 2026-12-04 14:45
 // 이 폴더(haccp/)만 맡음. 화면(index.html)·hcheck.js·version.json은 네트워크 우선(캐시 없이 받아 새 배포 바로 반영), 인터넷이 끊기면 저장해 둔 것으로 열림.
 // 새 sw는 바로 적용(skipWaiting + clients.claim). v024: 제목 버튼이 보내는 'skip'(대기 중 sw 바로 적용)·'fill'(지운 캐시 다시 채우기) 메시지 받음.
 const CACHE = 'hck-app-v027';
