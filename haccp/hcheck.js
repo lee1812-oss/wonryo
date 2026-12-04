@@ -1,3 +1,4 @@
+/* ══ HACCP 현장점검 v029 (2026-12-04 직원 현장 점검 맨 아래 「🖨 출력 후 저장」: 확인 창(사진 포함/빼고) → 저장 → 인쇄 서버 v010 self:1(일지 「저장·출력」과 같은 서버·같은 프린터) → 결과지 A4(노란 머리·점수판·항목별 표·전체 의견, 1·2점 줄 주황+「미흡」). 실패해도 저장은 남음. 이혜영 상무님 12/04 음성) ══ */
 /* ══ HACCP 현장점검 v028 (2026-12-04 이름 「자체 현장 점검」→「빵을그리다 자체 직원 현장 점검」(짧은 곳은 「직원 현장 점검」), 이 점검 화면들은 노란 화면(#hck.ylw: 바탕 #FFF9C4·점수판·칸 머리 #FFF59D, 위 줄 남색), 고르기 단추·전환 단추 #FFEB3B. 저장 키 hself~·기록 형식 그대로. 이혜영 상무님 12/04) ══ */
 /* ══ HACCP 현장점검 v027 (2026-12-04 자체 현장 점검: QR로 들어오면 [📋 HACCP 일지 작성]/[🔍 자체 현장 점검] 고르기 · 목록 위 전환 단추. 자체 점검 = 일지 점검 항목마다 1~5점(5 매우 좋음~1 매우 미흡) + 실시간 점수판 + 보완 메모(📷 사진·✏ 글·🎤 말로 입력). 일지 기록과 완전히 따로 저장(이 기기 wonryo_hself_v1, 공유 저장소 code 'hself~날짜~일지~회차'), 일지 화면·인쇄·K-HACCP 도구에는 안 들어감. 사진은 드라이브 「HACCP 자체점검 사진\날짜\」(인쇄 서버 v009 self:1). 「자체 점검 기록」 최근순·상세, 수정은 같은 날 본인 것만. 이혜영 상무님 12/04 요청) ══ */
 /* ══ HACCP 현장점검 v026 (2026-12-04 08:25 점검자 목록 맨 끝 「＋ 이름 추가…」 → index.html HACCT.add(이름만 명단에 추가, 등록 코드 필요)) ══ */
@@ -23,7 +24,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v028', BUILT = '2026-12-04 14:58';
+  const VER = 'v029', BUILT = '2026-12-04 15:09';
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -993,6 +994,12 @@ ${SLIDER_CSS}
 #hck.ylw .fin{background:linear-gradient(rgba(255,249,196,0),#FFF9C4 30%)}
 #hck.ylw h2{color:#1A1400}
 #hck.ylw .fin .big{background:#0D1C42}
+#hck .sffin{flex-wrap:wrap}
+#hck .sffin .big{flex:1 1 260px;min-height:60px}
+#hck .sffin .big.prs{background:#FFEB3B;color:#111;border:3px solid #5C4A00}
+#hck .sffin .big[disabled]{opacity:.6}
+#hck .sfprst{font-size:17px;font-weight:800;color:#1A1400;text-align:center;margin:-4px 0 8px}
+@media (max-width:700px){#hck .sffin{flex-direction:column;gap:8px}#hck .sffin .big{flex:0 0 auto;min-height:58px;font-size:20px}}
 #hck.ylw .fin .big.sub{background:#fff;color:#0D1C42;border-color:#0D1C42}
 #hck.ylw .sfintro{border-color:#8D6E00;background:#FFF59D}
 #hck.ylw .sfintro b{color:#1A1400}
@@ -1336,7 +1343,7 @@ ${SLIDER_CSS}
        공유 저장소 plog code 'hself~날짜~일지~회차' note {x:'hself', n} → 일지 기록(hyg~/hck~/hckreq~)·HCK.getRec·인쇄·K-HACCP 도구는 읽지 않음.
      같은 날 같은 일지 여러 번 = 회차(rid)마다 따로. 수정은 같은 날 본인(점검자) 것만, 나머지는 보기만. */
   const LS_SELF = 'wonryo_hself_v1';
-  const SF = { T: { day: '', noShare: false, q: [] }, cur: null, open: {}, back: 'shome' }; /* T = 조조 시험용(날짜 바꾸기·공유 저장소로 안 보내기) */
+  const SF = { T: { day: '', noShare: false, q: [] }, cur: null, open: {}, back: 'shome', prBusy: false }; /* T = 조조 시험용(날짜 바꾸기·공유 저장소로 안 보내기) */
   let mode = 'log', view = 'home';
   const SC_LB = { 1: '매우<br>미흡', 2: '미흡', 3: '보통', 4: '좋음', 5: '매우<br>좋음' };
   const SC_TX = { 1: '매우 미흡', 2: '미흡', 3: '보통', 4: '좋음', 5: '매우 좋음' };
@@ -1499,7 +1506,8 @@ ${SLIDER_CSS}
     });
     if (sec !== null) h += '</div>';
     h += '<div class="sec"><div class="sech"><b>전체 의견</b></div><div class="si">' + sfMemoBox(rec, '_all', ed) + '</div></div>';
-    h += '<div class="fin">' + (ed ? '<button class="big" data-a="sdone">✔ 직원 현장 점검 저장 · 끝내기</button>' : '<button class="big sub" data-a="sback">◀ 돌아가기</button>') + '</div></div>';
+    const lpS = sfLastPrint(rec);
+    h += '<div class="fin sffin">' + (ed ? '<button class="big" data-a="sdone">✔ 직원 현장 점검 저장 · 끝내기</button><button class="big prs" data-a="sprint"' + (SF.prBusy ? ' disabled' : '') + '>' + (SF.prBusy ? '🖨 보내는 중…' : '🖨 출력 후 저장') + '</button>' : '<button class="big sub" data-a="sback">◀ 돌아가기</button>') + '</div>' + (lpS ? '<div class="sfprst">마지막 출력 ' + E(lpS) + '</div>' : '') + '</div>';
     const st = box.scrollTop; box.innerHTML = h; box.scrollTop = st; paintSync(); phPaint();
   }
   function sfPhPick(rec, k, rep, gal) {
@@ -1523,6 +1531,7 @@ ${SLIDER_CSS}
     if (a === 'sph' || a === 'sphg') { sfGrab(); sfPhPick(sfRec(), k, '', a === 'sphg'); return; }
     if (a === 'sphre') { const p = k.split('|'); sfPhPick(rec, p[1], p[2], false); return; }
     if (a === 'sphdel') { if (!confirm('이 사진을 지울까요?\n(드라이브에 저장된 사진도 휴지통으로 갑니다)')) return; phRemove(f, rec, k); sfPut(rec); say('사진을 지웠습니다'); selfView(); return; }
+    if (a === 'sprint') { sfPrint(b); return; } /* v029 출력 후 저장 */
     if (a === 'sdone') {
       sfGrab(); const r2 = sfRec(), s = sfScore(f, r2), m = sfMemoN(f, r2);
       if (!s.n && !m.n) { if (confirm('아직 점수도 메모도 없습니다. 저장하지 않고 나갈까요?')) { SF.cur = null; home(); box.scrollTop = 0; } return; }
@@ -1546,6 +1555,129 @@ ${SLIDER_CSS}
         '<span class="l2">점검자 ' + E(r.by || '-') + ' · 매긴 항목 ' + s.n + '/' + s.all + '</span><span class="l3">보완 메모 ' + m.n + '건' + (m.ph ? ' · 사진 ' + m.ph + '장' : '') + (r.fin && r.fin.v ? '' : ' · <b class="ing">작성 중</b>') + '</span></button>';
     }).join('') + '</div></div>';
     box.innerHTML = h; paintSync();
+  }
+  /* ══ v029 「🖨 출력 후 저장」 (이혜영 상무님 12/04 음성): 확인 창 → 먼저 저장(fin) → 인쇄 서버(일지 「저장·출력」과 같은 서버·같은 프린터, self:1) → 결과지 A4
+     결과지 = 앱 버전·출력 시각 / 노란 머리 「빵을그리다 자체 직원 현장 점검 결과」 / 일지·날짜·시작·점검자 / 점수판 / 항목별 표(번호·항목·점수 숫자+글자·보완 메모) / 전체 의견 / 「HACCP 일지와 별개 · K-HACCP 미반영」
+     1·2점 줄은 연한 주황 + 「미흡」 글자. 사진 포함이면 서버가 뒤에 「사진 첨부」 쪽(한 쪽 6장). 같은 점검 30초 안 다시 누름·보내는 중 다시 누름 막음.
+     출력이 실패해도 저장은 남기고 「저장은 됐고 출력은 실패」 안내. 시험: HCK.prt.mode='preview' 이면 서버가 PDF만 돌려줌(프린터·메일 안 보냄, PRT.last) ══ */
+  const LS_SPR = 'wonryo_hself_print';
+  function sfLastPrint(rec) { try { return (JSON.parse(localStorage.getItem(LS_SPR) || '{}'))[sfKey(rec)] || ''; } catch (e) { return ''; } }
+  function sfSetLastPrint(rec, v) { try { const o = JSON.parse(localStorage.getItem(LS_SPR) || '{}'); o[sfKey(rec)] = v; const ks = Object.keys(o).sort(); ks.slice(0, Math.max(0, ks.length - 200)).forEach(k => delete o[k]); localStorage.setItem(LS_SPR, JSON.stringify(o)); } catch (e) {} }
+  function sfPhList(f, rec) { const out = []; sfItems(f).concat([{ k: '_all' }]).forEach(x => { phKeys(rec, x.k).forEach(k => { const e = rec.it[k], v = e.v; out.push({ rk: x.k, id: v.st === 'ok' && v.id ? v.id : '', zone: sfLab(f, x.k), hm: v.hm || '', by: e.by || '' }); }); }); return out; }
+  function sfChoose(f, rec, list) {
+    return new Promise(done => {
+      const up = list.filter(p => p.id).length, wait = list.length - up, pages = Math.ceil(up / PR_PER);
+      let el = sr.getElementById('hck-prc');
+      if (!el) { el = document.createElement('div'); el.id = 'hck-prc'; sr.appendChild(el); }
+      el.innerHTML = '<div class="pcard sfpc" role="dialog" aria-label="출력 후 저장"><div class="pt">🖨 출력 후 저장</div>' +
+        '<div class="pi"><b>빵을그리다 사무실 프린터(HP)</b>로 결과지 <b>1장</b>' + (list.length ? '(+ 사진을 넣으면 사진 첨부 ' + (pages || 1) + '쪽)' : '') + '을 보내고, 이 점검을 저장합니다.<br>' + E(md(rec.d)) + ' 「' + E(f.t) + '」 · 점검자 ' + E(rec.by || me()) + '</div>' +
+        (list.length ? '<button class="pb with" data-p="with"' + (up ? '' : ' disabled') + '>📷 사진 포함<small>결과지 1장 + 사진 첨부 ' + (pages || 1) + '쪽</small></button><button class="pb without" data-p="without">📄 사진 빼고<small>결과지 1장만</small></button>' +
+          (wait ? '<div class="pw">아직 드라이브로 보내지 못한 사진 ' + wait + '장은 첨부 쪽에 들어가지 않습니다</div>' : '')
+          : '<button class="pb with" data-p="without">🖨 출력 후 저장<small>결과지 1장</small></button>') +
+        '<button class="pc" data-p="no">취소</button></div>';
+      el.style.display = 'flex';
+      const fin = v => { el.style.display = 'none'; el.onclick = null; done(v); };
+      el.onclick = ev => { const b = ev.target.closest('[data-p]'); if (b) { if (b.disabled) return; fin(b.dataset.p === 'no' ? null : b.dataset.p); return; } if (ev.target === el) fin(null); };
+    });
+  }
+  const SFPNG = {};
+  function sfPng(col) { if (SFPNG[col]) return SFPNG[col]; try { const c = document.createElement('canvas'); c.width = 8; c.height = 8; const g = c.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, 8, 8); return (SFPNG[col] = c.toDataURL('image/png')); } catch (e) { return ''; } }
+  /* 인쇄 서버의 PDF 변환은 CSS 바탕색을 그리지 않음 → 색 그림을 글자 뒤에 겹쳐 깔아 바탕색을 냄(줄 전체 = 한 칸 안에 같은 너비의 작은 표). 한글은 단어마다 묶어 단어 중간에서 줄이 안 바뀌게 */
+  function sfPrintHtml(f, rec, o) {
+    const X = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const W = s => String(s == null ? '' : s).split('\n').map(ln => ln.split(/ +/).filter(Boolean).map(w => '<span class="w">' + X(w) + '</span>').join(' ')).join('<br>');
+    const s = sfScore(f, rec), its = sfItems(f), ref = o.phRef || {};
+    const YL = sfPng('#FFEB3B'), YL2 = sfPng('#FFF59D'), YL3 = sfPng('#FFF9C4'), OR = sfPng('#FFD8A8'), GR = sfPng('#E6E6E6');
+    const under = (png, inner) => '<div class="ul"><img class="ub" src="' + png + '"><div class="uc">' + inner + '</div></div>';
+    const CG = '<colgroup><col style="width:8%"><col style="width:42%"><col style="width:17%"><col style="width:33%"></colgroup>';
+    const rowT = (png, cells) => { const inner = '<tr>' + cells + '</tr>'; return png ? '<tr><td colspan="4" class="wrapc">' + under(png, '<table class="in">' + CG + inner + '</table>') + '</td></tr>' : inner; };
+    const phTxt = k => { const n = phKeys(rec, k).length; if (!n) return ''; const r = ref[k]; return '<div class="pn">사진 ' + n + '장' + (r ? '(첨부 ' + (r.a === r.b ? r.a : r.a + '~' + r.b) + '쪽 참조)' : '') + '</div>'; };
+    const css = '@page{size:A4 portrait;margin:8mm 9mm 8mm 9mm}' +
+      'body{margin:0;font-family:"Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif;font-size:11.5pt;color:#000;line-height:1.3}' +
+      'table{border-collapse:collapse}.w{white-space:nowrap}' +
+      '.ul{position:relative}.ub{position:absolute;left:0;top:0;width:100%;height:100%}.uc{position:relative}' +
+      '.top{width:191.76mm;font-size:9pt;text-align:right;margin-bottom:3pt}' +
+      '.hd{width:191.76mm;border:2pt solid #000;table-layout:fixed}.hd td{border:1pt solid #000;padding:3pt 8pt}' +
+      '.hd td.tc{padding:0}.hd .t{padding:5pt 9pt;font-size:19pt;font-weight:bold}' +
+      '.hd .k{width:20%;font-size:11pt;font-weight:bold}.hd .v{font-size:12pt;font-weight:bold}' +
+      '.sb{width:191.76mm;margin-top:5pt;border:2pt solid #000;table-layout:fixed}.sb td.wrapc{padding:0;border:0}.sb .in{width:100%;table-layout:fixed;border-collapse:collapse}.sb .in td{border:1pt solid #000;text-align:center;padding:2pt 6pt;font-size:11pt}.sb b{font-size:18pt}' +
+      '.note{font-size:9.5pt;margin-top:2pt}' +
+      '.it{width:191.76mm;table-layout:fixed;margin-top:6pt;border:2pt solid #000}' +
+      '.it td,.it .in td{border:1pt solid #000;padding:2pt 5pt;font-size:11pt;vertical-align:middle}' +
+      '.it td.wrapc{padding:0;border:0}.it .in{width:100%;table-layout:fixed;border-collapse:collapse}' +
+      '.it .hh td{font-weight:bold;text-align:center;font-size:10.5pt}' +
+      '.it .sec{font-weight:bold;font-size:10.5pt;padding:2pt 6pt}' +
+      '.it .no{text-align:center}.it .sc{text-align:center;font-weight:bold}.it .sc b{font-size:14pt}' +
+      '.it .tag{font-weight:bold;font-size:9.5pt;border:1pt solid #000;padding:0 2pt;white-space:nowrap}' +
+      '.it .h{font-size:9pt}.pn{font-size:9.5pt;font-weight:bold;margin-top:1pt}' +
+      '.op{width:191.76mm;margin-top:6pt;border:2pt solid #000;table-layout:fixed}.op td{border:1pt solid #000;padding:5pt 8pt;font-size:11.5pt;vertical-align:top}.op .k{width:20%;font-weight:bold}' +
+      '.ft{width:191.76mm;margin-top:5pt}.ft td{font-size:10pt;font-weight:bold;text-align:center;border:1pt solid #000;padding:3pt}';
+    let rows = rowT(YL2, '<td class="hh">번호</td><td class="hh">항목</td><td class="hh">점수</td><td class="hh">보완 메모</td>').replace(/class="hh"/g, 'style="font-weight:bold;text-align:center"');
+    let sec = null, no = 0;
+    its.forEach(x => {
+      if (x.sec !== sec) { sec = x.sec; rows += '<tr><td colspan="4" class="wrapc">' + under(GR, '<div class="sec">' + W(sec) + '</div>') + '</td></tr>'; }
+      no++;
+      const e = rec.it['sc|' + x.k], v = e ? +e.v : 0, bad = v >= 1 && v <= 2, nt = sfNote(rec, x.k), hh = x.h && x.h !== '포획 장치 관리 상태' ? x.h : '';
+      rows += rowT(bad ? OR : '', '<td class="no">' + no + '</td><td>' + (bad ? '<span class="tag">미흡</span> ' : '') + W(x.t) + (hh ? '<div class="h">' + W(hh) + '</div>' : '') + '</td>' +
+        '<td class="sc">' + (v ? '<b>' + v + '</b> ' + W(SC_TX[v]) : '- 안 매김') + '</td><td>' + W(nt) + phTxt(x.k) + '</td>');
+    });
+    const allN = sfNote(rec, '_all');
+    const sbc = (lab, big, tail) => '<td>' + lab + '<br><b>' + big + '</b>' + tail + '</td>';
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' + css + '</style></head><body>' +
+      '<div class="top">현장점검 앱 ' + X(o.ver) + ' · 출력 ' + X(o.at) + (o.test ? ' · 시험 미리보기' : '') + '</div>' +
+      '<table class="hd"><colgroup><col style="width:20%"><col style="width:36%"><col style="width:18%"><col style="width:26%"></colgroup><tr><td class="tc" colspan="4">' + under(YL, '<div class="t">빵을그리다 자체 직원 현장 점검 결과</div>') + '</td></tr>' +
+      '<tr><td class="k">일지(구역)</td><td class="v" colspan="3">' + W(f.t + ' · ' + f.full) + '</td></tr>' +
+      '<tr><td class="k">점검 날짜</td><td class="v">' + X(rec.d) + ' (' + WD[dObj(rec.d).getDay()] + ')</td><td class="k">시작 시각</td><td class="v">' + X(hmOf(rec.at)) + '</td></tr>' +
+      '<tr><td class="k">점검자</td><td class="v" colspan="3">' + X(rec.by || o.by || '') + '</td></tr></table>' +
+      '<table class="sb"><tr><td class="wrapc">' + under(YL3, '<table class="in"><tr>' + sbc('합계', s.sum, ' / ' + s.max + '점') + sbc('100점 환산', s.pct == null ? '-' : s.pct, '점') + sbc('매긴 항목', s.n, ' / ' + s.all) + '</tr></table>') + '</td></tr></table>' +
+      '<div class="note">※ ' + (s.n < s.all ? '안 매긴 ' + (s.all - s.n) + '개 항목은 합계에서 뺐습니다. ' : '') + '점수: 5 매우 좋음 · 4 좋음 · 3 보통 · 2 미흡 · 1 매우 미흡 · 주황 줄 = 1·2점(미흡)</div>' +
+      '<table class="it">' + CG + rows + '</table>' +
+      '<table class="op"><tr><td class="k">전체 의견</td><td>' + (allN ? W(allN) : '-') + phTxt('_all') + '</td></tr></table>' +
+      '<table class="ft"><tr><td>HACCP 일지와 별개 · K-HACCP 미반영</td></tr></table></body></html>';
+  }
+  async function sfPrint(btn) {
+    if (SF.prBusy) { say('보내는 중입니다. 잠시만 기다려 주세요'); return; }
+    sfGrab();
+    const rec = sfRec(); if (!rec) return; const f = formOf(rec.f);
+    if (!sfCanEdit(rec)) { say('수정은 같은 날 점검한 본인만 할 수 있습니다'); return; }
+    if (!needMe()) return;
+    const s = sfScore(f, rec), m = sfMemoN(f, rec);
+    if (!s.n && !m.n) { alert('아직 점수도 메모도 없습니다.\n점수를 매긴 뒤 출력해 주세요.'); return; }
+    const TST = PRT.mode === 'preview', pk = 'self~' + sfKey(rec);
+    if (!TST && prAt[pk] && Date.now() - prAt[pk] < 30000) { say('방금 보냈습니다. 30초 뒤에 다시 누를 수 있습니다'); return; }
+    const key = (window.WLOCK && WLOCK.shareKey && WLOCK.shareKey()) || '';
+    if (!key) { alert('로그인(잠금 해제)이 안 되어 있어 출력할 수 없습니다.\n앱을 다시 열어 내 이름·비밀번호로 로그인해 주세요.'); return; }
+    const list = sfPhList(f, rec);
+    const ch = await sfChoose(f, rec, list); if (!ch) return;
+    if (SF.prBusy) return;
+    SF.prBusy = true; if (!TST) prAt[pk] = Date.now();
+    /* 먼저 저장 */
+    const r2 = sfRec(); if (!sfSaved(r2)) r2.by = me(); r2.fin = stamp({ v: 1 }); sfPut(r2); commitNow();
+    if (btn) { btn.disabled = true; btn.textContent = '🖨 보내는 중…'; }
+    const at = ymd(new Date()) + ' ' + hmNow();
+    const inc = ch === 'with' ? list.filter(p => p.id) : [], phRef = {};
+    inc.forEach((p, i) => { const pg = Math.floor(i / PR_PER) + 1, x = phRef[p.rk] || (phRef[p.rk] = { n: 0, a: pg, b: pg }); x.n++; x.b = pg; });
+    const r3 = sfRec();
+    const html = sfPrintHtml(f, r3, { ver: VER, at, by: me(), phRef: inc.length ? phRef : null, test: TST });
+    let j = null, err = '';
+    try {
+      const body = { key, action: 'print', self: 1, form: f.id, date: r3.d, title: '직원현장점검 ' + f.t, by: r3.by || me(), html };
+      if (inc.length) body.photos = inc.map(p => ({ id: p.id, zone: p.zone, hm: p.hm, by: p.by }));
+      if (TST) { body.mode = 'preview'; body.test = true; }
+      j = await phPost(body, inc.length ? 170000 : 60000);
+    } catch (e) { err = '인터넷 연결을 확인해 주세요'; }
+    SF.prBusy = false;
+    if (j && j.ok && TST) { PRT.last = j; say('✔ 저장됨 · 시험 미리보기 PDF 받음 (' + (j.pages || '?') + '쪽)'); if (view === 'self') selfView(); return; }
+    if (j && j.ok) {
+      const t = j.at || hmNow(), pp = j.photoPages ? ' · 결과지 + 사진 ' + j.photoPages + '쪽' : '';
+      sfSetLastPrint(r3, t + pp + (j.mode === 'dry' ? ' (시험 모드: 메일로만)' : ''));
+      say('✔ 저장됨 · 출력 보냄 (' + t + ')' + pp + (j.mode === 'dry' ? ' · 시험 모드' : ''));
+      if (j.miss) alert('사진 ' + j.miss + '장은 드라이브에서 찾을 수 없어\n사진 첨부 쪽에 「사진을 찾을 수 없음」 칸으로 나갔습니다.');
+      SF.back = 'shome'; sfListView(); box.scrollTop = 0; return;
+    }
+    prAt[pk] = 0; err = err || (j && j.error) || '알 수 없는 오류';
+    if (view === 'self') selfView();
+    alert('✔ 저장은 됐습니다.\n✖ 출력은 실패했습니다: ' + err + '\n\n「🖨 출력 후 저장」을 다시 누르면 다시 보냅니다.');
   }
   function sfQrTest(t) { return qrGot(t); } /* 조조 시험용: QR 글자를 찍은 것처럼 */
   /* ══════════ 자체 현장 점검 끝 ══════════ */
@@ -1768,7 +1900,7 @@ ${SLIDER_CSS}
     if (a === 'slist') { sfGrab(); sfListView(); box.scrollTop = 0; return; }
     if (a === 'sopen') { const r0 = sfGet(b.dataset.k); if (!r0) return; SF.cur = r0; SF.open = {}; SF.back = 'slist'; selfView(); box.scrollTop = 0; return; }
     if (a === 'sback') { sfGrab(); if (view === 'self' && SF.back === 'slist') sfListView(); else home(); box.scrollTop = 0; return; }
-    if (view === 'self' && /^(sc|sfo|sph|sphg|sphre|sphdel|sphview|sdone)$/.test(a)) { sfClick(a, b); return; }
+    if (view === 'self' && /^(sc|sfo|sph|sphg|sphre|sphdel|sphview|sdone|sprint)$/.test(a)) { sfClick(a, b); return; }
     if (!cur) return;
     const f = cur, rec = getRec(f, D), k = b.dataset.k;
     if (a === 'set') { if (!needMe()) return; const old = rec.it[k] || {}; rec.it[k] = stamp({ v: b.dataset.v, note: b.dataset.v === 'n' ? (old.note || '') : '' }); const pp = k.match(/^(p\d)\|/); if (pp) touchPerson(rec, pp[1]); put(f, rec); return formView(); }
@@ -2235,6 +2367,6 @@ ${SLIDER_CSS}
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
     window.addEventListener('hashchange', () => { goTrap(); });
   }
-  window.HCK = { commit: () => commitNow(), prt: PRT, phList: (id, d) => phList(formOf(id), getRec(formOf(id), d)), ph: { send: () => phSend(), count: () => phCount(), all: () => phAll('q'), keys: (id, d, rk) => phKeys(getRec(formOf(id), d), rk), add: (file, id, d, rk) => { PHS.pick = { f: id, d: d, rk: rk, rep: '' }; return phAdd(file); }, stat: () => ({ n: PHS.n, err: PHS.err, busy: PHS.busy }) }, qrParse: t => qrParse(t), printTest: (id, d, rec, o) => printHtml(formOf(id), rec || getRec(formOf(id), d), Object.assign({ L, W1P, ver: VER, date: d, test: true }, o || {})), setDate: d => { D = d; cur ? formView() : home(); }, self: { T: SF.T, all: () => sfAll(), items: id => sfItems(formOf(id)), get: k => sfGet(k), score: k => { const r = sfGet(k); return r ? sfScore(formOf(r.f), r) : null; }, take: rows => takeRows(rows), qr: t => sfQrTest(t), view: () => view, mode: () => mode, del: k => { const o = sfDb(); if (!o.recs[k]) return false; delete o.recs[k]; sfSave(o); return true; } }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
+  window.HCK = { commit: () => commitNow(), prt: PRT, phList: (id, d) => phList(formOf(id), getRec(formOf(id), d)), ph: { send: () => phSend(), count: () => phCount(), all: () => phAll('q'), keys: (id, d, rk) => phKeys(getRec(formOf(id), d), rk), add: (file, id, d, rk) => { PHS.pick = { f: id, d: d, rk: rk, rep: '' }; return phAdd(file); }, stat: () => ({ n: PHS.n, err: PHS.err, busy: PHS.busy }) }, qrParse: t => qrParse(t), printTest: (id, d, rec, o) => printHtml(formOf(id), rec || getRec(formOf(id), d), Object.assign({ L, W1P, ver: VER, date: d, test: true }, o || {})), setDate: d => { D = d; cur ? formView() : home(); }, self: { T: SF.T, all: () => sfAll(), items: id => sfItems(formOf(id)), get: k => sfGet(k), score: k => { const r = sfGet(k); return r ? sfScore(formOf(r.f), r) : null; }, take: rows => takeRows(rows), qr: t => sfQrTest(t), printHtml: k => { const r = sfGet(k); return r ? sfPrintHtml(formOf(r.f), r, { ver: VER, at: ymd(new Date()) + ' ' + hmNow(), test: true }) : ''; }, view: () => view, mode: () => mode, del: k => { const o = sfDb(); if (!o.recs[k]) return false; delete o.recs[k]; sfSave(o); return true; } }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open); else setTimeout(open, 50);
 })();
