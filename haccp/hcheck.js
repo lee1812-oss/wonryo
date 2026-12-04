@@ -1,3 +1,4 @@
+/* ══ HACCP 현장점검 v027 (2026-12-04 자체 현장 점검: QR로 들어오면 [📋 HACCP 일지 작성]/[🔍 자체 현장 점검] 고르기 · 목록 위 전환 단추. 자체 점검 = 일지 점검 항목마다 1~5점(5 매우 좋음~1 매우 미흡) + 실시간 점수판 + 보완 메모(📷 사진·✏ 글·🎤 말로 입력). 일지 기록과 완전히 따로 저장(이 기기 wonryo_hself_v1, 공유 저장소 code 'hself~날짜~일지~회차'), 일지 화면·인쇄·K-HACCP 도구에는 안 들어감. 사진은 드라이브 「HACCP 자체점검 사진\날짜\」(인쇄 서버 v009 self:1). 「자체 점검 기록」 최근순·상세, 수정은 같은 날 본인 것만. 이혜영 상무님 12/04 요청) ══ */
 /* ══ HACCP 현장점검 v026 (2026-12-04 08:25 점검자 목록 맨 끝 「＋ 이름 추가…」 → index.html HACCT.add(이름만 명단에 추가, 등록 코드 필요)) ══ */
 /* ══ HACCP 현장점검 v025 (2026-12-04 08:11 공용 기기(법인폰 등, 로그인 서버 cd 표시)는 「점검자」 목록에서 빼고 점검자로 쓰지 않음 → 법인폰으로 로그인하면 일지마다 실제 점검자를 고름. 이혜영 상무님 12/04 요청) ══ */
 /* ══ HACCP 현장점검 v024 (2026-12-03 15:09 위 제목 「🔄 HACCP 현장점검」을 새로고침 버튼으로: 누르면 입력 칸 저장(commitNow) → index.html HCUPD.go(새 버전 받기·화면 캐시만 지우고 ?f=·#trap= 그대로 다시 열기). 좁은 화면 일지에서도 제목 버튼 보임. 이혜영 님 12/3 아이패드 v021 머묾) ══ */
@@ -21,7 +22,7 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v026', BUILT = '2026-12-04 08:25';
+  const VER = 'v027', BUILT = '2026-12-04 14:42';
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -276,7 +277,7 @@ const NAMES = (function () { const b = ['김영복', '황정기', '박태일', '
     qT[k] = setTimeout(fire, 600);
     /* v016 저장 띠 자동 표시 없앰 (구역 카드 안 버튼으로) */
   }
-  function flushQ() { Object.keys(qF).forEach(k => { clearTimeout(qT[k]); try { qF[k](); } catch (e) {} }); } /* v015 QR 이동 전 바로 공유 대기열로 */
+  function flushQ() { Object.keys(qF).forEach(k => { clearTimeout(qT[k]); try { qF[k](); } catch (e) {} }); try { Object.keys(sfQF).forEach(k => { clearTimeout(sfQT[k]); try { sfQF[k](); } catch (e) {} }); } catch (e) {} } /* v015 QR 이동 전 바로 공유 대기열로 */
   function applyRow(row) {
     try {
       const o = JSON.parse(row.note || '{}'); if (!o) return false;
@@ -289,7 +290,7 @@ const NAMES = (function () { const b = ['김영복', '황정기', '박태일', '
     } catch (e) { return false; }
   }
   const mine = r => r && r.kind === 'plog' && /^(hyg~|hck~|hckreq~)/.test(String(r.code || ''));
-  function takeRows(rows) { let ch = 0; (rows || []).forEach(r => { if (mine(r) && applyRow(r)) ch++; }); return ch; }
+  function takeRows(rows) { let ch = 0; (rows || []).forEach(r => { if (mine(r)) { if (applyRow(r)) ch++; } else if (mineSelf(r) && sfApplyRow(r)) ch++; }); return ch; } /* v027 자체 점검(hself~)은 일지 저장소와 따로 */
   /* 통합재고관리가 스스로 받는 자료에서도 점검 줄을 골라 합침 */
   try {
     if (typeof shareApi === 'function' && !shareApi.__hck) {
@@ -311,7 +312,7 @@ const NAMES = (function () { const b = ['김영복', '황정기', '박태일', '
     } catch (e) { pullErr = (e && e.message) || '연결 안 됨'; }
     pulling = false; paintSync();
   }
-  function outboxN() { try { return ((window.HCORE && HCORE.outbox()) || []).filter(mine).length; } catch (e) { return 0; } }
+  function outboxN() { try { return ((window.HCORE && HCORE.outbox()) || []).filter(r => mine(r) || mineSelf(r)).length; } catch (e) { return 0; } }
 
   /* ── 점검자 (이 기기에 기억) ── */
   const me = () => { try { const v = localStorage.getItem(LS_ME) || ''; let cd = {}; try { cd = JSON.parse(localStorage.getItem('wonryo_hck_names_cd') || '{}') || {}; } catch (e) {} return cd[v] ? '' : v; } catch (e) { return ''; } }; /* v025 공용 기기 이름은 점검자로 쓰지 않음 */
@@ -643,7 +644,7 @@ const NAMES = (function () { const b = ['김영복', '황정기', '박태일', '
   function vHint(kind, k, msg) { [].forEach.call(box.querySelectorAll('.vbar'), v => { if (v.dataset.vk === kind + '~' + k) { const h = v.querySelector('.vhint'); if (h) h.textContent = msg || ''; } }); }
   function vAppend(kind, k, txt) { const el = vField(kind, k); if (!el || !txt) return null; const c0 = el.value.replace(/\s+$/, ''); el.value = c0 + (c0 ? ' ' : '') + txt; el.classList.add('vnew'); return el; }
   function vFocus(el) { if (!el) return; try { el.focus(); const n = el.value.length; if (el.setSelectionRange) el.setSelectionRange(n, n); } catch (e) {} }
-  function vNo(kind, k, why) { vHint(kind, k, '이 기기에서는 바로 받아쓰기가 안 됩니다. 칸을 누른 뒤 휴대폰 키보드의 🎤 버튼을 눌러 말하세요' + (why === 'not-allowed' || why === 'service-not-allowed' ? ' (마이크 권한이 꺼져 있음)' : '')); say('휴대폰 키보드의 🎤 버튼을 눌러 말하세요'); vFocus(vField(kind, k)); }
+  function vNo(kind, k, why) { vHint(kind, k, '이 기기에서는 바로 받아쓰기가 안 됩니다. 칸을 누른 뒤 키보드의 마이크(🎤) 버튼을 눌러 말해 주세요' + (why === 'not-allowed' || why === 'service-not-allowed' ? ' (마이크 권한이 꺼져 있음)' : '')); say('휴대폰 키보드의 🎤 버튼을 눌러 말하세요'); vFocus(vField(kind, k)); }
   function micStop() { if (mic && mic.r) { try { mic.r.stop(); } catch (e) {} } }
   function micToggle(kind, k) {
     if (mic) { const same = vOn(kind, k); micStop(); if (same) return; }
@@ -905,6 +906,82 @@ ${SLIDER_CSS}
 #hck-pv .pvi{flex:1 1 auto;width:100%;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 8px 12px;box-sizing:border-box}
 #hck-pv .pvi img{max-width:100%;max-height:100%;object-fit:contain;display:block;border-radius:6px}
 #hck-pv .pvi span{font-size:20px;font-weight:800;text-align:center;line-height:1.5}#hck-pv .pvi small{font-size:16px;color:#CBD5E1}
+/* v027 자체 현장 점검 */
+#hck .msw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:2px 0 14px}
+#hck .msw button{min-height:60px;border-radius:14px;border:2px solid #9AA4AE;background:#fff;color:#1F2937;font-size:19px;font-weight:900;font-family:inherit;padding:4px 8px;line-height:1.25;word-break:keep-all;cursor:pointer}
+#hck .msw button.on{background:#14432A;border-color:#14432A;color:#fff}
+#hck .msw button[data-a="mself"].on{background:#0D1C42;border-color:#0D1C42}
+#hck .pk{max-width:620px;margin:6px auto 0}
+#hck .pkh{background:#fff;border:2px solid #D5DAE0;border-radius:16px;padding:16px 18px;margin-bottom:12px}
+#hck .pkh small{display:block;font-size:17px;font-weight:800;color:#3D4650}
+#hck .pkh b{display:block;font-size:28px;font-weight:900;color:#0D1C42;line-height:1.3;margin:2px 0}
+#hck .pkh span{display:block;font-size:17px;font-weight:700;color:#1F2937;word-break:keep-all}
+#hck .pkq{font-size:20px;font-weight:900;margin:6px 2px 10px}
+#hck .pkb{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;min-height:96px;margin:0 0 14px;padding:12px 18px;border-radius:16px;border:3px solid #14432A;background:#14432A;color:#fff;text-align:left;font-family:inherit;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+#hck .pkb b{font-size:25px;font-weight:900;line-height:1.25}
+#hck .pkb span{font-size:17px;font-weight:700;margin-top:4px;line-height:1.4;word-break:keep-all;color:#E9F3EC}
+#hck .pkb.self{background:#fff;color:#0D1C42;border-color:#0D1C42}
+#hck .pkb.self span{color:#1F2937}
+#hck .pkb:active{transform:translateY(2px)}
+#hck .pkl{width:100%;min-height:56px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;color:#1F2937;font-size:19px;font-weight:800;font-family:inherit;cursor:pointer}
+#hck .sfintro{background:#fff;border:2px solid #0D1C42;border-radius:16px;padding:12px 16px;margin-bottom:10px}
+#hck .sfintro b{font-size:22px;color:#0D1C42}
+#hck .sfintro p{margin:4px 0 0;font-size:17px;font-weight:700;color:#1F2937;word-break:keep-all}
+#hck .sfme{background:#fff;border:2px solid #D5DAE0;border-radius:14px;padding:8px 12px;margin-bottom:4px}
+#hck .sflb{display:flex;align-items:center;justify-content:center;gap:4px 10px;flex-wrap:wrap;width:100%;min-height:60px;margin:10px 0;padding:8px 16px;border:2px solid #0D1C42;border-radius:14px;background:#fff;color:#0D1C42;font-size:21px;font-weight:900;font-family:inherit;cursor:pointer}
+#hck .sflb span{font-size:17px;font-weight:700;color:#3D4650}
+#hck .sfbd{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;max-width:1100px;margin:8px auto 0;background:#fff;color:#0D1C42;border-radius:12px;padding:6px 12px;font-size:18px;font-weight:800;line-height:1.35;box-sizing:border-box}
+#hck .sfbd b{font-size:24px;font-weight:900}
+#hck .sfbd .sep{color:#64748B}
+#hck .sfbd small{font-size:16px;font-weight:700;color:#3D4650}
+#hck .nw{white-space:nowrap}
+#hck .sfme select{min-height:54px;padding:0 12px;border-radius:12px;border:2px solid #9AA4AE;background:#fff;font-size:19px;font-weight:800;font-family:inherit;color:#111;flex:1 1 160px;max-width:100%}
+#hck .sfme{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#hck .sfme .prog{font-size:19px;font-weight:900}
+#hck .sfinfo{font-size:17px;font-weight:700;color:#1E3A5F;background:#E6EEFB;border-radius:10px;padding:8px 12px;margin:8px 0;word-break:keep-all}
+#hck .sfro{background:#EEF2F6;border:2px solid #94A3B8;border-radius:12px;padding:10px 14px;font-size:17px;font-weight:800;color:#1F2937;margin:10px 0;word-break:keep-all}
+#hck .si{padding:12px 14px;border-top:1px solid #E3E6EA;min-width:0}
+#hck .sech+.si{border-top:0}
+#hck .si .q{margin-bottom:8px;word-break:keep-all}
+#hck .sc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:640px}
+#hck .sc button{min-height:74px;min-width:0;border-radius:12px;border:2px solid #9AA4AE;background:#fff;color:#111;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 2px;line-height:1.15;cursor:pointer}
+#hck .sc button b{font-size:24px;font-weight:900;white-space:nowrap}
+#hck .sc button span{font-size:17px;font-weight:800;margin-top:2px;word-break:keep-all;text-align:center}
+#hck .sc button.s1,#hck .sc button.s2{border-color:#D9A6A0}
+#hck .sc button.s4,#hck .sc button.s5{border-color:#9CC3A9}
+#hck .sc button.on{color:#fff;box-shadow:inset 0 0 0 3px rgba(255,255,255,.6)}
+#hck .sc button.s1.on{background:#B42318;border-color:#B42318}
+#hck .sc button.s2.on{background:#C2410C;border-color:#C2410C}
+#hck .sc button.s3.on{background:#475569;border-color:#475569}
+#hck .sc button.s4.on{background:#2E7D4F;border-color:#2E7D4F}
+#hck .sc button.s5.on{background:#0B6B2E;border-color:#0B6B2E}
+#hck .sc button[disabled]{cursor:default}
+#hck .sc button[disabled]:not(.on){opacity:.45}
+#hck .sfmr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+#hck .sfm{min-height:54px;padding:0 16px;border-radius:12px;border:2px dashed #0D1C42;background:#F8FAFC;color:#0D1C42;font-size:18px;font-weight:900;font-family:inherit;cursor:pointer;white-space:nowrap}
+#hck .sfm.op{border-style:solid;background:#fff}
+#hck .sfw{display:inline-block;background:#C2410C;color:#fff;border-radius:8px;padding:4px 10px;font-size:17px;font-weight:900}
+#hck .sfs{font-size:17px;font-weight:800;color:#1F2937}
+#hck .sfs.gray{color:#4B5563;font-weight:700}
+#hck .sfbox{margin-top:8px;background:#F8FAFC;border:2px solid #CBD5E1;border-radius:12px;padding:10px;min-width:0}
+#hck .sfbox textarea{display:block;width:100%;box-sizing:border-box;min-height:84px;border-radius:12px;border:2px solid #9AA4AE;padding:10px;font-size:19px;font-weight:600;font-family:inherit;resize:vertical;background:#fff;color:#111}
+#hck .sbar .mic{flex:1 1 190px}
+#hck .sbar .sph{flex:1 1 110px;min-height:58px;border-radius:12px;border:2px solid #0D1C42;background:#fff;color:#0D1C42;font-size:19px;font-weight:900;font-family:inherit;white-space:nowrap;cursor:pointer}
+#hck .sbar .sph small{font-size:15px}
+#hck .sbar .sphg{flex:0 0 72px;min-height:58px;border-radius:12px;border:2px solid #94A3B8;background:#fff;color:#0F172A;font-size:17px;font-weight:900;font-family:inherit;cursor:pointer}
+#hck .sbar button[disabled]{opacity:.45}
+#hck .sfnt{font-size:18px;font-weight:700;color:#111;white-space:pre-wrap;word-break:keep-all;background:#fff;border:1.5px solid #CBD5E1;border-radius:10px;padding:8px 10px}
+#hck .sfnt.none{color:#4B5563}
+#hck .sfl{display:flex;flex-direction:column;gap:10px}
+#hck .sfr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;text-align:left;background:#fff;border:2px solid #C9D0D7;border-radius:14px;padding:12px 14px;font-family:inherit;color:#111;cursor:pointer;min-height:84px;box-sizing:border-box}
+#hck .sfr .l1{grid-column:1;grid-row:1;font-size:19px;font-weight:900;min-width:0;word-break:keep-all}
+#hck .sfr .l2{grid-column:1;grid-row:2;font-size:17px;font-weight:700;color:#334155}
+#hck .sfr .l3{grid-column:1;grid-row:3;font-size:17px;font-weight:700;color:#334155}
+#hck .sfr .sfp{grid-column:2;grid-row:1/4;font-size:32px;font-weight:900;color:#0D1C42;text-align:right;white-space:nowrap}
+#hck .sfr .sfp small{font-size:17px}
+#hck .sfr .ing{color:#B45309}
+@media (max-width:700px){#hck .top .back+h1{min-width:132px}}
+@media (max-width:440px){#hck .sc{gap:4px}#hck .sc button b{font-size:22px}#hck .sfbd{font-size:17px;gap:0 8px}#hck .sfbd b{font-size:22px}#hck .msw button{font-size:18px;padding:4px}#hck .pkb b{font-size:23px}}
 @supports (height:100dvh){#hck,#hck-wh{height:100dvh}}`;
   let sr = null;
 
@@ -945,12 +1022,13 @@ ${SLIDER_CSS}
     return { req, done };
   }
   function home() {
-    cur = null;
+    cur = null; view = 'home';
+    if (mode === 'self') return selfHome(); /* v027 */
     const due = FORMS.filter(f => dueOn(f, D)), mon = FORMS.filter(f => f.cyc === 'month'), anyF = FORMS.filter(f => f.cyc === 'any'), rest = FORMS.filter(f => !dueOn(f, D) && f.cyc !== 'month' && f.cyc !== 'any');
     let doneN = 0, badN = 0; due.forEach(f => { const c = counts(f, getRec(f, D)); if (c.done) doneN++; badN += c.bad; });
     FORMS.filter(f => !dueOn(f, D)).forEach(f => { const r = getRec(f, D); if (anyVal(r)) badN += counts(f, r).bad; });
     const today = ymd(new Date()), x = dObj(D);
-    let h = topBar(false) + '<div class="wrap">';
+    let h = topBar(false) + '<div class="wrap">' + modeSw();
     h += '<div class="datebar"><button data-a="day" data-n="-1">◀ 전날</button><span class="d">' + (x.getMonth() + 1) + '월 ' + x.getDate() + '일 (' + WD[x.getDay()] + ')' + (D === today ? ' · 오늘' : D < today ? ' · <span style="color:#C62828">지난 날짜</span>' : ' · <span style="color:#1E5BB8">앞 날짜</span>') + '</span>' +
       (D !== today ? '<button data-a="today">오늘로</button>' : '') + '<button data-a="day" data-n="1">다음날 ▶</button>' +
       '<select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + (window.HACCT && HACCT.add ? '<option value="__add">＋ 이름 추가…</option>' : '') + '</select></div>';
@@ -1182,7 +1260,7 @@ ${SLIDER_CSS}
   }
 
   function formView() {
-    const f = cur, rec = getRec(f, D), c = counts(f, rec);
+    const f = cur, rec = getRec(f, D), c = counts(f, rec); view = 'form';
     let h = topBar(true) + '<div class="wrap">';
     h += '<div class="fhead"><div class="fttl"><div class="ft">' + E(f.t) + (c.done ? ' <span class="bd ok">✔ 완료</span>' : '') + '</div><button class="qrs" data-a="qr">📷 QR 찍기</button></div><div class="fs">' + E(f.full) + ' · ' + E(f.cycT) + ' · 승인 ' + E(f.ap) + '</div>' + (f.top ? '<div class="topinfo">' + E(f.top) + '</div>' : '') + '<div class="phst" id="hck-phst" style="display:none"></div>' +
       '<div class="meta"><span class="prog">' + md(D) + ' · 입력 ' + c.got + '/' + c.need + (c.bad ? ' · <span style="color:#C62828">미흡·기준 밖 ' + c.bad + '</span>' : '') + '</span><select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + (window.HACCT && HACCT.add ? '<option value="__add">＋ 이름 추가…</option>' : '') + '</select></div></div>';
@@ -1214,7 +1292,237 @@ ${SLIDER_CSS}
     const st = box.scrollTop; box.innerHTML = h; box.scrollTop = st; paintSync(); phPaint(); phStat();
     if (trapK && cur && cur.id === 'weekly') markTrap(false);
   }
-  function redraw() { if (!box) return; if (cur) { const a = sr.activeElement; if (a && box.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; formView(); } else home(); }
+  function redraw() {
+    if (!box) return;
+    const a = sr.activeElement, typing = !!(a && box.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName));
+    if (view === 'self') { if (!typing) selfView(); return; } /* v027 */
+    if (view === 'slist') { sfListView(); return; }
+    if (view === 'shome') { if (!typing) selfHome(); return; }
+    if (view === 'pick') return;
+    if (cur) { if (typing) return; formView(); } else home();
+  }
+  /* ══════════ v027 자체 현장 점검 (이혜영 상무님 12/04) ══════════
+     QR(?f=일지)로 들어오면 [📋 HACCP 일지 작성] / [🔍 자체 현장 점검] 고르기(pickView). 목록 위 전환 단추(modeSw).
+     자체 점검 = 그 일지의 점검 항목(양호/미흡류 칸, 온도·숫자 칸은 구역·설비 단위, 그 밖 칸만 있는 묶음은 묶음 단위)마다 1~5점
+       5 매우 좋음 · 4 좋음 · 3 보통 · 2 미흡 · 1 매우 미흡. 점수판 = 매긴 항목만 합계(안 매긴 항목은 뺌) · 100점 환산.
+     보완 메모(자체 점검에서만): 📷 사진(카메라·앨범, 드라이브 「HACCP 자체점검 사진\날짜\」) · ✏ 글 · 🎤 말로 입력(ko-KR). 1·2점이면 자동으로 열고 「보완 내용 적기 권장」.
+     저장은 일지와 완전히 따로: 이 기기 localStorage 'wonryo_hself_v1' {recs:{'날짜~일지~회차': rec}}
+       rec = { d, f, rid, by(점검자=로그인 이름), at(시작), ts, fin, it:{ 'sc|항목':{v:1~5}, 'nt|항목':{v:글}, 'ph|항목|사진번호':{v:{st,id,nm,hm,n,at}|{del:1}} } } ('_all' = 전체 의견)
+       공유 저장소 plog code 'hself~날짜~일지~회차' note {x:'hself', n} → 일지 기록(hyg~/hck~/hckreq~)·HCK.getRec·인쇄·K-HACCP 도구는 읽지 않음.
+     같은 날 같은 일지 여러 번 = 회차(rid)마다 따로. 수정은 같은 날 본인(점검자) 것만, 나머지는 보기만. */
+  const LS_SELF = 'wonryo_hself_v1';
+  const SF = { T: { day: '', noShare: false, q: [] }, cur: null, open: {}, back: 'shome' }; /* T = 조조 시험용(날짜 바꾸기·공유 저장소로 안 보내기) */
+  let mode = 'log', view = 'home';
+  const SC_LB = { 1: '매우<br>미흡', 2: '미흡', 3: '보통', 4: '좋음', 5: '매우<br>좋음' };
+  const SC_TX = { 1: '매우 미흡', 2: '미흡', 3: '보통', 4: '좋음', 5: '매우 좋음' };
+  const sfToday = () => SF.T.day || ymd(new Date());
+  function setM(m) { mode = m === 'self' ? 'self' : 'log'; try { const u = new URLSearchParams(location.search); u.set('m', mode); history.replaceState(null, '', location.pathname + '?' + u.toString() + (location.hash || '')); } catch (e) {} }
+  function modeSw() { return '<div class="msw"><button class="' + (mode === 'log' ? 'on' : '') + '" data-a="mlog"><span class="nw">📋 HACCP</span> <span class="nw">일지 작성</span></button><button class="' + (mode === 'self' ? 'on' : '') + '" data-a="mself"><span class="nw">🔍 자체</span> <span class="nw">현장 점검</span></button></div>'; }
+  function meSel() { return '<select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + (window.HACCT && HACCT.add ? '<option value="__add">＋ 이름 추가…</option>' : '') + '</select>'; }
+  /* 점검 항목: 일지 화면 항목 그대로 */
+  const sfItC = {};
+  function sfItems(f) {
+    if (!f) return [];
+    if (sfItC[f.id]) return sfItC[f.id];
+    const out = [];
+    if (f.id === 'w1') { W1I.forEach((x, i) => out.push({ k: 'w' + i, t: x[0], sec: '직원 위생 (공통 항목)' })); return (sfItC[f.id] = out); }
+    const seenT = {};
+    f.secs.forEach((s, si) => {
+      const n0 = out.length;
+      s.rows.forEach(r => {
+        if (r.ty === 'ok') out.push({ k: String(r.k), t: r.t, g: r.g || '', h: r.h || '', sec: s.t });
+        else if (r.ty === 'temp') { if (seenT[r.t]) return; seenT[r.t] = 1; out.push({ k: 'tp_' + String(r.t).replace(/[^가-힣A-Za-z0-9]/g, ''), t: String(r.t).replace(/\s*온도$/, '') + ' 온도 관리', h: '기준 ' + (r.std || ''), sec: s.t }); }
+        else if (r.ty === 'nums') out.push({ k: String(r.k), t: r.t + (r.h ? ' · ' + r.h : ''), h: '포획 장치 관리 상태', sec: s.t });
+      });
+      if (out.length === n0) out.push({ k: 's' + si, t: s.t + ' 관리 상태', sec: s.t });
+    });
+    return (sfItC[f.id] = out);
+  }
+  function sfLab(f, k) { if (k === '_all') return '전체 의견'; const x = sfItems(f).filter(i => i.k === k)[0]; return x ? x.t : k; }
+  /* 저장 */
+  function sfDb() { try { const o = JSON.parse(localStorage.getItem(LS_SELF) || '{}'); return o && o.recs ? o : { recs: {} }; } catch (e) { return { recs: {} }; } }
+  function sfSave(o) { const ks = Object.keys(o.recs).sort(); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(x => delete o.recs[x]); try { localStorage.setItem(LS_SELF, JSON.stringify(o)); } catch (e) { say('이 기기 저장 공간이 부족합니다'); } }
+  const sfKey = r => r.d + '~' + r.f + '~' + r.rid;
+  function sfGet(k) { return sfDb().recs[k] || null; }
+  function sfRecByKey(k) { return sfGet(k) || (SF.cur && sfKey(SF.cur) === k ? SF.cur : null); }
+  function sfRec() { return SF.cur ? sfRecByKey(sfKey(SF.cur)) : null; }
+  function sfMerge(a, b) {
+    const out = Object.assign({}, a, b, { it: {} });
+    const ks = new Set([...Object.keys(a.it || {}), ...Object.keys(b.it || {})]);
+    ks.forEach(k => { const v = later((a.it || {})[k], (b.it || {})[k]); if (v) out.it[k] = v; });
+    const fn = later(a.fin, b.fin); if (fn) out.fin = fn; else delete out.fin;
+    out.by = a.by || b.by || ''; out.at = a.at || b.at || ''; out.ts = (a.ts || '') > (b.ts || '') ? a.ts : (b.ts || '');
+    return out;
+  }
+  const sfQT = {}, sfQF = {};
+  function sfPut(rec) {
+    rec.ts = nowIso();
+    const o = sfDb(), k = sfKey(rec); o.recs[k] = o.recs[k] ? sfMerge(o.recs[k], rec) : rec; sfSave(o);
+    const snap = o.recs[k];
+    clearTimeout(sfQT[k]);
+    sfQF[k] = () => {
+      delete sfQF[k];
+      const row = { ts: snap.ts, week: '', code: 'hself~' + k, name: 'HACCP 자체점검 ' + ((formOf(snap.f) || {}).t || snap.f), kind: 'plog', note: JSON.stringify({ x: 'hself', n: JSON.stringify(snap) }) };
+      if (SF.T.noShare) { SF.T.q.push(row); return; }
+      try { if (typeof shareOn === 'function' && shareOn() && typeof nbQueue === 'function') nbQueue(row); } catch (e) {}
+      paintSync();
+    };
+    sfQT[k] = setTimeout(sfQF[k], 600);
+    return snap;
+  }
+  const mineSelf = r => r && r.kind === 'plog' && /^hself~/.test(String(r.code || ''));
+  function sfApplyRow(row) {
+    try {
+      const o = JSON.parse(row.note || '{}'); if (!o || o.x !== 'hself') return false;
+      const r = JSON.parse(o.n || '{}'); if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.d || '') || !formOf(r.f) || !/^[A-Za-z0-9]{2,20}$/.test(String(r.rid || ''))) return false;
+      const D0 = sfDb(), k = sfKey(r), c = D0.recs[k]; const m = sfMerge(c || { it: {} }, r);
+      if (c && JSON.stringify(m) === JSON.stringify(c)) return false; D0.recs[k] = m; sfSave(D0); return true;
+    } catch (e) { return false; }
+  }
+  function sfAll() { const o = sfDb(); return Object.keys(o.recs).map(k => o.recs[k]).filter(r => r && formOf(r.f)).sort((a, b) => ((b.d || '') + (b.at || '')) > ((a.d || '') + (a.at || '')) ? 1 : -1); }
+  function sfScore(f, rec) { const its = sfItems(f); let sum = 0, n = 0; its.forEach(x => { const e = rec.it['sc|' + x.k]; const v = e ? +e.v : 0; if (v >= 1 && v <= 5) { sum += v; n++; } }); return { sum, n, all: its.length, max: n * 5, pct: n ? Math.round(sum / (n * 5) * 100) : null }; }
+  function sfNote(rec, k) { const e = rec.it['nt|' + k]; return e && e.v ? String(e.v) : ''; }
+  function sfMemoN(f, rec) { let n = 0, ph = 0; sfItems(f).concat([{ k: '_all' }]).forEach(x => { const p = phKeys(rec, x.k).length; ph += p; if (sfNote(rec, x.k) || p) n++; }); return { n, ph }; }
+  function sfSaved(rec) { return !!(rec && sfGet(sfKey(rec))); }
+  function sfCanEdit(rec) { if (!rec || rec.d !== sfToday()) return false; if (!sfSaved(rec)) return true; return !!me() && rec.by === me(); }
+  function sfIsOpen(rec, k) { if (SF.open[k] != null) return !!SF.open[k]; const e = rec.it['sc|' + k], v = e ? +e.v : 0; return !!(sfNote(rec, k) || phKeys(rec, k).length || (v >= 1 && v <= 2)); }
+  /* 글 칸(보완 메모)을 기록으로 */
+  function sfGrab() {
+    if (view !== 'self' || !box) return;
+    const rec = sfRec(); if (!rec || !sfCanEdit(rec) || !me()) return;
+    let ch = false;
+    [].forEach.call(box.querySelectorAll('textarea[data-in="snote"]'), t => { const k = t.dataset.k, v = String(t.value || '').trim(); if (sfNote(rec, k) !== v) { rec.it['nt|' + k] = stamp({ v }); ch = true; } });
+    if (ch) { if (!sfSaved(rec)) rec.by = rec.by || me(); sfPut(rec); }
+  }
+  function sfNew(f) {
+    if (!f) return;
+    SF.back = view === 'slist' ? 'slist' : 'shome';
+    SF.cur = { d: sfToday(), f: f.id, rid: 'r' + Date.now().toString(36), by: me(), at: nowIso(), it: {}, ts: '' }; SF.open = {};
+    mode = 'self'; selfView(); box.scrollTop = 0;
+    if (!me()) setTimeout(() => { const s = box.querySelector('select[data-a="me"]'); if (s) { s.style.outline = '4px solid #C62828'; s.style.outlineOffset = '2px'; } say('먼저 「점검자」에서 이름을 골라 주세요'); }, 300);
+  }
+  /* 화면: QR로 들어왔을 때 고르기 */
+  function pickView(f) {
+    cur = null; view = 'pick';
+    let h = topBar(false) + '<div class="wrap"><div class="pk">';
+    h += '<div class="pkh"><small>📷 QR로 연 일지 · ' + md(ymd(new Date())) + '</small><b>' + E(f.t) + '</b><span>' + E(f.full) + '</span></div>';
+    h += '<p class="pkq">무엇을 할까요?</p>';
+    h += '<button class="pkb log" data-a="pick" data-m="log" data-f="' + f.id + '"><b>📋 HACCP 일지 작성</b><span>지금처럼 이 일지에 체크·저장합니다 <span class="nw">(K-HACCP 반영)</span></span></button>';
+    h += '<button class="pkb self" data-a="pick" data-m="self" data-f="' + f.id + '"><b>🔍 자체 현장 점검</b><span>항목마다 1~5점과 보완 메모를 남깁니다 (일지와 별개)</span></button>';
+    h += '<button class="pkl" data-a="home">목록으로</button></div></div>';
+    box.innerHTML = h; box.scrollTop = 0; paintSync();
+  }
+  /* 화면: 자체 점검 첫 화면 */
+  function selfHome() {
+    cur = null; view = 'shome'; SF.cur = null;
+    const all = sfAll(), today = sfToday();
+    let h = topBar(false) + '<div class="wrap">' + modeSw();
+    h += '<div class="sfintro"><b>🔍 자체 현장 점검</b><p>일지 항목마다 1~5점으로 점수를 매기고, 보완할 점은 사진·글·말로 남깁니다. HACCP 일지·K-HACCP와는 따로 저장됩니다.</p></div>';
+    h += '<div class="meta sfme"><span class="prog">' + md(today) + ' · 점검자</span>' + meSel() + '</div>';
+    h += '<button class="qrb" data-a="qr">📷 QR 찍어 자체 점검 <span>일지 옆 QR을 찍으면 그 일지 항목으로</span></button>';
+    h += '<button class="sflb" data-a="slist">📒 자체 점검 기록 <span>' + all.length + '건 · 최근순 보기</span></button>';
+    h += '<h2>점검할 일지(구역)를 고르세요</h2><div class="cards">' + FORMS.map(f => { const n = all.filter(r => r.f === f.id && r.d === today).length; return '<button class="card" data-a="snew" data-f="' + f.id + '"><span class="ct">' + E(f.t) + '</span><span class="cs">' + E(f.full) + '</span><span class="cm"><span class="ap">점검 항목 ' + sfItems(f).length + '개</span><span class="bd ' + (n ? 'ok' : 'todo') + '">' + (n ? '오늘 ' + n + '회 점검' : '오늘 점검 전') + '</span></span></button>'; }).join('') + '</div>';
+    h += '</div>';
+    box.innerHTML = h; paintSync();
+  }
+  function sfBoard(f, rec) {
+    const s = sfScore(f, rec);
+    return '<div class="sfbd" id="sf-bd"><span class="nw">합계 <b>' + s.sum + '</b> / ' + s.max + '점</span><span class="sep">·</span><span class="nw">100점 환산 <b>' + (s.pct == null ? '-' : s.pct) + '</b>점</span><span class="sep">·</span><span class="nw">매긴 항목 <b>' + s.n + '</b>/' + s.all + (s.n && s.n < s.all ? ' <small>(안 매긴 ' + (s.all - s.n) + '개는 합계에서 뺌)</small>' : '') + '</span></div>';
+  }
+  function sfThumbs(rec, k, ed) {
+    const ks = phKeys(rec, k); if (!ks.length) return '';
+    return '<div class="phl">' + ks.map(pk => {
+      const e = rec.it[pk], v = e.v, cid = pk.split('|')[2], ms = v.id && PHS.miss[v.id];
+      return '<div class="pht"><div class="phi" data-a="sphview" data-k="' + E(pk) + '" data-cid="' + E(cid) + '" data-id="' + E(v.id || '') + '" title="누르면 크게 보기">' + (PHS.th[cid] ? '<img src="' + PHS.th[cid] + '" alt="사진">' : '<span>사진</span>') + '</div>' +
+        '<div class="phm">' + E(v.hm || '') + ' · ' + E(e.by || '') + '<br><b class="' + (ms ? 'miss' : v.st === 'ok' ? 'ok' : 'wt') + '">' + (ms ? '⚠ 드라이브에 없음' : v.st === 'ok' ? '✔ 드라이브 저장됨' : '⏳ 보내는 중') + '</b></div>' +
+        (ed ? '<div class="phbt"><button data-a="sphre" data-k="' + E(pk) + '">다시 찍기</button><button class="del" data-a="sphdel" data-k="' + E(pk) + '">삭제</button></div>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  function sfMemoBox(rec, k, ed) {
+    const nt = sfNote(rec, k), n = phKeys(rec, k).length, full = n >= PH_MAX, on = vOn('snote', k);
+    let h = '<div class="sfbox">';
+    if (ed) {
+      h += '<textarea data-in="snote" data-k="' + E(k) + '" placeholder="' + (k === '_all' ? '전체적으로 좋았던 점·보완할 점을 적어 주세요' : '무엇을 어떻게 보완할지 적어 주세요') + '">' + E(nt) + '</textarea>';
+      h += '<div class="vbar sbar" data-vk="' + E('snote~' + k) + '"><button class="mic' + (on ? ' on' : '') + '" data-a="mic" data-in="snote" data-k="' + E(k) + '">' + (on ? '⏹ 듣는 중… (다시 누르면 멈춤)' : '🎤 말로 입력') + '</button>' +
+        '<button class="sph" data-a="sph" data-k="' + E(k) + '"' + (full ? ' disabled' : '') + '>📷 사진' + (n ? ' <small>' + n + '/' + PH_MAX + '</small>' : '') + '</button><button class="sphg" data-a="sphg" data-k="' + E(k) + '"' + (full ? ' disabled' : '') + '>앨범</button><div class="vhint"></div></div>';
+    } else h += nt ? '<div class="sfnt">' + E(nt) + '</div>' : (n ? '' : '<div class="sfnt none">적은 글 없음</div>');
+    h += sfThumbs(rec, k, ed);
+    return h + '</div>';
+  }
+  /* 화면: 자체 점검 (새 회차·기록 상세 같은 화면, 고칠 수 없으면 보기만) */
+  function selfView() {
+    const rec = sfRec(); if (!rec) return selfHome();
+    const f = formOf(rec.f); if (!f) return selfHome();
+    view = 'self'; cur = null; mode = 'self';
+    const ed = sfCanEdit(rec), saved = sfSaved(rec), its = sfItems(f);
+    let h = topBar(true).replace('data-a="home"', 'data-a="sback"').replace(/<\/div><\/div>$/, '</div>' + sfBoard(f, rec) + '</div>');
+    h += '<div class="wrap"><div class="fhead"><div class="fttl"><div class="ft">🔍 자체 점검 · ' + E(f.t) + (rec.fin && rec.fin.v ? ' <span class="bd ok">✔ 저장됨</span>' : '') + '</div>' + (ed ? '<button class="qrs" data-a="qr">📷 QR 찍기</button>' : '') + '</div>';
+    h += '<div class="fs">' + E(f.full) + '</div>';
+    h += '<div class="meta"><span class="prog">' + md(rec.d) + ' ' + E(hmOf(rec.at)) + ' 시작' + (saved ? '' : ' · 새 점검') + '</span>' + (ed && !saved ? meSel() : '<span class="prog">점검자 <b>' + E(rec.by || me() || '-') + '</b></span>') + '</div></div>';
+    h += '<div class="sfinfo">HACCP 일지와 따로 저장되고 <span class="nw">K-HACCP</span>에는 들어가지 않습니다.<br><span class="nw">5 매우 좋음</span> · <span class="nw">4 좋음</span> · <span class="nw">3 보통</span> · <span class="nw">2 미흡</span> · <span class="nw">1 매우 미흡</span></div>';
+    if (!ed) h += '<div class="sfro">🔒 보기만 됩니다 · 수정은 같은 날 점검한 본인만 할 수 있습니다' + (rec.by ? ' (점검자 ' + E(rec.by) + ')' : '') + '</div>';
+    let sec = null;
+    its.forEach((x, i) => {
+      if (x.sec !== sec) { if (sec !== null) h += '</div>'; sec = x.sec; h += '<div class="sec"><div class="sech"><b>' + E(sec) + '</b></div>'; }
+      const e = rec.it['sc|' + x.k], v = e ? +e.v : 0, open = sfIsOpen(rec, x.k), nt = sfNote(rec, x.k), pn = phKeys(rec, x.k).length;
+      h += '<div class="si" data-sk="' + E(x.k) + '"><div class="q">' + (x.g ? '<span class="g">' + E(x.g) + '</span>' : '') + E(x.t) + (x.h ? '<small>' + E(x.h) + '</small>' : '') + '</div>';
+      h += '<div class="sc">' + [1, 2, 3, 4, 5].map(n => '<button class="s' + n + (v === n ? ' on' : '') + '" data-a="sc" data-k="' + E(x.k) + '" data-v="' + n + '"' + (ed ? '' : ' disabled') + ' aria-label="' + n + '점 ' + SC_TX[n] + '"><b>' + (v === n ? '✔' : '') + n + '</b><span>' + SC_LB[n] + '</span></button>').join('') + '</div>';
+      h += '<div class="sfmr"><button class="sfm' + (open ? ' op' : '') + '" data-a="sfo" data-k="' + E(x.k) + '">' + (open ? '▲ 보완 메모 닫기' : '＋ 보완 메모') + '</button>' + (v >= 1 && v <= 2 && !nt && !pn ? '<span class="sfw">보완 내용 적기 권장</span>' : '') + (nt || pn ? '<span class="sfs">' + (nt ? '✏ 글' : '') + (nt && pn ? ' · ' : '') + (pn ? '📷 ' + pn + '장' : '') + '</span>' : '') + (v ? '' : '<span class="sfs gray">점수 안 매김</span>') + '</div>';
+      if (open) h += sfMemoBox(rec, x.k, ed);
+      h += '</div>';
+    });
+    if (sec !== null) h += '</div>';
+    h += '<div class="sec"><div class="sech"><b>전체 의견</b></div><div class="si">' + sfMemoBox(rec, '_all', ed) + '</div></div>';
+    h += '<div class="fin">' + (ed ? '<button class="big" data-a="sdone">✔ 자체 점검 저장 · 끝내기</button>' : '<button class="big sub" data-a="sback">◀ 돌아가기</button>') + '</div></div>';
+    const st = box.scrollTop; box.innerHTML = h; box.scrollTop = st; paintSync(); phPaint();
+  }
+  function sfPhPick(rec, k, rep, gal) {
+    if (!rep && phKeys(rec, k).length >= PH_MAX) { say('한 항목에 사진은 ' + PH_MAX + '장까지입니다. 필요 없는 사진을 지운 뒤 찍어 주세요'); return; }
+    PHS.pick = { self: 1, sk: sfKey(rec), f: rec.f, d: rec.d, rk: k, rep: rep || '', lab: sfLab(formOf(rec.f), k) };
+    try { phInput(gal).click(); } catch (e) { say('카메라를 열 수 없습니다'); }
+  }
+  function sfClick(a, b) {
+    const rec = sfRec(); if (!rec) return; const f = formOf(rec.f), k = b.dataset.k;
+    if (a === 'sphview') { phView(k, rec, sfLab(f, k.split('|')[1])); return; }
+    if (a === 'sfo') { sfGrab(); SF.open[k] = !sfIsOpen(rec, k); selfView(); if (SF.open[k]) setTimeout(() => { const t = vField('snote', k); if (t) { try { t.focus({ preventScroll: true }); } catch (e) {} } }, 50); return; }
+    if (!sfCanEdit(rec)) { say('수정은 같은 날 점검한 본인만 할 수 있습니다'); return; }
+    if (!needMe()) return;
+    if (!sfSaved(rec)) rec.by = me();
+    if (a === 'sc') {
+      sfGrab(); const r1 = sfRec(), v = +b.dataset.v, e = r1.it['sc|' + k], same = !!(e && +e.v === v);
+      if (!sfSaved(r1)) r1.by = me();
+      r1.it['sc|' + k] = stamp({ v: same ? '' : v }); if (!same && v <= 2) SF.open[k] = true;
+      sfPut(r1); selfView(); if (!same) say(v + '점 · ' + SC_TX[v]); return;
+    }
+    if (a === 'sph' || a === 'sphg') { sfGrab(); sfPhPick(sfRec(), k, '', a === 'sphg'); return; }
+    if (a === 'sphre') { const p = k.split('|'); sfPhPick(rec, p[1], p[2], false); return; }
+    if (a === 'sphdel') { if (!confirm('이 사진을 지울까요?\n(드라이브에 저장된 사진도 휴지통으로 갑니다)')) return; phRemove(f, rec, k); sfPut(rec); say('사진을 지웠습니다'); selfView(); return; }
+    if (a === 'sdone') {
+      sfGrab(); const r2 = sfRec(), s = sfScore(f, r2), m = sfMemoN(f, r2);
+      if (!s.n && !m.n) { if (confirm('아직 점수도 메모도 없습니다. 저장하지 않고 나갈까요?')) { SF.cur = null; home(); box.scrollTop = 0; } return; }
+      if (s.n < s.all && !confirm('점수를 안 매긴 항목이 ' + (s.all - s.n) + '개 있습니다 (합계에서 뺍니다).\n이대로 저장할까요?')) return;
+      if (!sfSaved(r2)) r2.by = me();
+      r2.fin = stamp({ v: 1 }); sfPut(r2); commitNow();
+      say('✔ 자체 점검 저장 · 100점 환산 ' + (s.pct == null ? '-' : s.pct) + '점');
+      SF.back = 'shome'; sfListView(); box.scrollTop = 0; return;
+    }
+  }
+  /* 화면: 자체 점검 기록 (최근순) */
+  function sfListView() {
+    cur = null; view = 'slist'; mode = 'self';
+    const all = sfAll();
+    let h = topBar(true).replace('data-a="home"', 'data-a="sback"') + '<div class="wrap"><h2 style="margin-top:4px">📒 자체 점검 기록 <small style="font-size:17px;color:#3D4650">최근순 · ' + all.length + '건</small></h2>';
+    h += '<div class="sfinfo">누르면 항목별 점수·메모·사진을 봅니다. 수정은 같은 날 점검한 본인만 할 수 있습니다.</div>';
+    if (!all.length) h += '<div class="sfro">아직 자체 점검 기록이 없습니다</div>';
+    h += '<div class="sfl">' + all.slice(0, 200).map(r => {
+      const f = formOf(r.f), s = sfScore(f, r), m = sfMemoN(f, r);
+      return '<button class="sfr" data-a="sopen" data-k="' + E(sfKey(r)) + '"><span class="l1">' + md(r.d) + ' ' + E(hmOf(r.at)) + ' · ' + E(f.t) + '</span><span class="sfp">' + (s.pct == null ? '-' : s.pct) + '<small>점</small></span>' +
+        '<span class="l2">점검자 ' + E(r.by || '-') + ' · 매긴 항목 ' + s.n + '/' + s.all + '</span><span class="l3">보완 메모 ' + m.n + '건' + (m.ph ? ' · 사진 ' + m.ph + '장' : '') + (r.fin && r.fin.v ? '' : ' · <b class="ing">작성 중</b>') + '</span></button>';
+    }).join('') + '</div></div>';
+    box.innerHTML = h; paintSync();
+  }
+  function sfQrTest(t) { return qrGot(t); } /* 조조 시험용: QR 글자를 찍은 것처럼 */
+  /* ══════════ 자체 현장 점검 끝 ══════════ */
 
 
   /* ── v014 포집기 QR → 주간일지 그 칸 ── */
@@ -1229,7 +1537,7 @@ ${SLIDER_CSS}
   function goTrap() {
     const t = trapOf(); const wf = FORMS.find(x => x.id === 'weekly'); if (!t || !wf) return false;
     const row = rowsOf(wf).find(r => r.k === t.k); if (!row) { say('라벨 ' + t.label + '에 맞는 칸이 주간일지에 없습니다'); return false; }
-    trapK = t.k; cur = wf; formView(); setTimeout(() => markTrap(true), 200);
+    trapK = t.k; mode = 'log'; cur = wf; formView(); setTimeout(() => markTrap(true), 200); /* v027 포집기 QR은 항상 일지(숫자 세기) */
     say(t.label + ' ' + t.kind + ' · ' + row.t + ' 칸입니다. 잡힌 수를 넣으세요' + (me() ? '' : ' (먼저 「점검자」를 골라 주세요)'));
     if (!me()) setTimeout(() => { const s = box.querySelector('select[data-a="me"]'); if (s) { s.style.outline = '4px solid #C62828'; s.style.outlineOffset = '2px'; } }, 300);
     return true;
@@ -1250,6 +1558,7 @@ ${SLIDER_CSS}
   }
   function commitNow() {
     try { const a = sr && sr.activeElement; if (a && a.blur && box.contains(a)) a.blur(); } catch (e) {}
+    try { sfGrab(); } catch (e) {} /* v027 자체 점검 글 칸 */
     flushQ();
     try { if (window.HCORE && typeof HCORE.push === 'function') setTimeout(function () { try { HCORE.push(); } catch (e) {} }, 300); } catch (e) {}
   }
@@ -1341,6 +1650,7 @@ ${SLIDER_CSS}
     try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + (g.trap ? '#trap=' + g.trap : '')); } catch (e) {}
     if (g.trap) { if (goTrap()) { bandShow('저장됨 · ' + g.trap + ' 칸으로 이동'); return; } trapK = ''; home(); return; }
     trapK = '';
+    if (g.f && mode === 'self') { const sf0 = formOf(g.f); sfNew(sf0); pull(); bandShow('저장됨 · 자체 점검 ' + sf0.t); say(sf0.t + ' 자체 점검을 시작합니다'); return; } /* v027 자체 점검 화면에서 찍으면 자체 점검 그대로 */
     if (g.f) {
       cur = formOf(g.f); formView(); box.scrollTop = 0; pull(); bandShow('저장됨 · ' + cur.t + ' 열림');
       if (!me()) setTimeout(() => { const s = box.querySelector('select[data-a="me"]'); if (s) { s.style.outline = '4px solid #C62828'; s.style.outlineOffset = '2px'; } say('먼저 「점검자」에서 이름을 골라 주세요'); }, 300);
@@ -1425,6 +1735,14 @@ ${SLIDER_CSS}
     if (a === 'qr') { qrOpen(); return; } /* v015 */
     if (a === 'mic') { micToggle(b.dataset.in, b.dataset.k); return; }
     if (a === 'phr') { vFocus(vAppend(b.dataset.in, b.dataset.k, b.dataset.t)); return; }
+    /* v027 일지 작성 / 자체 점검 */
+    if (a === 'mlog' || a === 'mself') { sfGrab(); setM(a === 'mself' ? 'self' : 'log'); home(); box.scrollTop = 0; return; }
+    if (a === 'pick') { const pf = formOf(b.dataset.f); if (!pf) return; setM(b.dataset.m === 'self' ? 'self' : 'log'); if (mode === 'self') { sfNew(pf); return; } cur = pf; formView(); box.scrollTop = 0; pull(); if (!me()) setTimeout(() => { const s = box.querySelector('select[data-a="me"]'); if (s) { s.style.outline = '4px solid #C62828'; s.style.outlineOffset = '2px'; } say('먼저 「점검자」에서 이름을 골라 주세요'); }, 300); return; }
+    if (a === 'snew') { const sf1 = formOf(b.dataset.f); if (sf1) sfNew(sf1); return; }
+    if (a === 'slist') { sfGrab(); sfListView(); box.scrollTop = 0; return; }
+    if (a === 'sopen') { const r0 = sfGet(b.dataset.k); if (!r0) return; SF.cur = r0; SF.open = {}; SF.back = 'slist'; selfView(); box.scrollTop = 0; return; }
+    if (a === 'sback') { sfGrab(); if (view === 'self' && SF.back === 'slist') sfListView(); else home(); box.scrollTop = 0; return; }
+    if (view === 'self' && /^(sc|sfo|sph|sphg|sphre|sphdel|sphview|sdone)$/.test(a)) { sfClick(a, b); return; }
     if (!cur) return;
     const f = cur, rec = getRec(f, D), k = b.dataset.k;
     if (a === 'set') { if (!needMe()) return; const old = rec.it[k] || {}; rec.it[k] = stamp({ v: b.dataset.v, note: b.dataset.v === 'n' ? (old.note || '') : '' }); const pp = k.match(/^(p\d)\|/); if (pp) touchPerson(rec, pp[1]); put(f, rec); return formView(); }
@@ -1461,6 +1779,7 @@ ${SLIDER_CSS}
     if (t.dataset.a === 'me' && t.value === '__add') { t.value = me(); if (window.HACCT && HACCT.add) HACCT.add(); return; }
     if (t.dataset.a === 'me') { setMe(t.value); t.style.outline = ''; say(t.value ? '점검자: ' + t.value : '점검자를 골라 주세요'); return; }
     const kind = t.dataset.in; if (!kind) return;
+    if (kind === 'snote') { if (ev.type !== 'input') { if (!me()) { needMe(); return; } sfGrab(); } return; } /* v027 자체 점검 보완 메모: 칸을 벗어날 때 저장 */
     if (kind === 'temp') { const p = pend[t.dataset.k] || (pend[t.dataset.k] = {}); let s = String(t.value || '').replace(/[^\d.\-]/g, ''); if (/^-/.test(s)) { p.neg = true; const sg = t.parentNode && t.parentNode.querySelector('.sg'); if (sg) sg.classList.add('on'); } s = s.replace(/-/g, ''); const dp = s.indexOf('.'); if (dp >= 0) s = s.slice(0, dp + 1) + s.slice(dp + 1).replace(/\./g, ''); s = s.replace(/^0+(?=\d)/, ''); if (s !== t.value) t.value = s; p.raw = s; return; }
     if (kind === 'num' && ev.type === 'input') { const s = numClean(t.value); if (s !== t.value) t.value = s; liveTot(t); } /* v015 02→2 */
     if (ev.type === 'input' && kind !== 'num') return; /* 글자는 칸을 벗어날 때 저장 */
@@ -1615,10 +1934,10 @@ ${SLIDER_CSS}
     const m = /^([bgr])(\d)$/.exec(r.k), code = f.id === 'weekly' && m ? { b: 'L', g: 'W', r: 'R' }[m[1]] + '-0' + m[2] + ' ' : '';
     return (r.sec && r.sec.t ? r.sec.t + ' · ' : '') + code + String(r.t || r.k);
   }
-  function phView(k) {
-    const f = cur; if (!f || !sr) return;
-    const rec = getRec(f, D), e = rec.it[k]; if (!e || !e.v || e.v.del) return;
-    const p = k.split('|'), rk = p[1], cid = p[2], v = e.v, r = rowsOf(f).filter(x => x.k === rk)[0];
+  function phView(k, rec0, lab0) { /* v027 rec0·lab0 = 자체 점검 사진 */
+    const f = cur; if ((!f && !rec0) || !sr) return;
+    const rec = rec0 || getRec(f, D), e = rec.it[k]; if (!e || !e.v || e.v.del) return;
+    const p = k.split('|'), rk = p[1], cid = p[2], v = e.v, r = rec0 ? null : rowsOf(f).filter(x => x.k === rk)[0];
     if (v.id) delete PHS.fail[v.id];
     let el = sr.getElementById('hck-pv');
     if (!el) {
@@ -1626,7 +1945,7 @@ ${SLIDER_CSS}
       el.addEventListener('click', ev => { if (ev.target.closest('[data-pv]') || ev.target === el) { el.style.display = 'none'; el.dataset.cid = ''; el.innerHTML = ''; } });
     }
     el.dataset.cid = cid;
-    el.innerHTML = '<div class="pvt"><div class="pvc">' + E(phLabel(f, r)) + '<br><small>찍은 시각 ' + E(v.hm || '-') + ' · 점검자 ' + E(e.by || '-') + '</small></div><button data-pv="x">닫기 ✕</button></div><div class="pvi"><span>사진을 불러오는 중…</span></div>';
+    el.innerHTML = '<div class="pvt"><div class="pvc">' + E(rec0 ? (lab0 || '') : phLabel(f, r)) + '<br><small>찍은 시각 ' + E(v.hm || '-') + ' · 점검자 ' + E(e.by || '-') + '</small></div><button data-pv="x">닫기 ✕</button></div><div class="pvi"><span>사진을 불러오는 중…</span></div>';
     el.style.display = 'flex';
     const pv = el.querySelector('.pvi'), live = () => el.dataset.cid === cid && el.style.display !== 'none';
     const show = u => { if (live()) pv.innerHTML = '<img src="' + u + '" alt="사진">'; };
@@ -1713,23 +2032,23 @@ ${SLIDER_CSS}
   async function phAdd(file) {
     const p = PHS.pick; PHS.pick = null; if (!p) return;
     const f = formOf(p.f); if (!f) return;
-    const r = rowsOf(f).find(x => x.k === p.rk);
+    const r = p.self ? null : rowsOf(f).find(x => x.k === p.rk);
     say('사진을 줄이는 중…');
     let s;
     try { s = await phShrink(file); } catch (e) { alert('사진을 읽지 못했습니다. 다시 찍어 주세요.'); return; }
     const now = new Date(), hm = pad(now.getHours()) + ':' + pad(now.getMinutes()), at = now.toISOString();
     const cid = 'p' + now.getTime().toString(36) + Math.random().toString(36).slice(2, 7);
-    const rec = getRec(f, p.d);
+    const rec = p.self ? sfRecByKey(p.sk) : getRec(f, p.d); if (!rec) return; /* v027 자체 점검 사진은 자체 점검 기록에만 */
     if (!p.rep && phKeys(rec, p.rk).length >= PH_MAX) { say('한 구역에 사진은 ' + PH_MAX + '장까지입니다'); return; }
     const n = Object.keys(rec.it).filter(k => k.indexOf('ph|' + p.rk + '|') === 0).length + 1;
     PHS.th[cid] = s.th;
     await phPut('t', { cid: cid, th: s.th, at: at, d: p.d });
-    await phPut('q', { cid: cid, op: 'up', f: f.id, ft: f.t, d: p.d, rk: p.rk, zone: phZone(f, r), by: me(), hm: hm, n: Math.min(9, n), data: s.big, at: at });
+    await phPut('q', { cid: cid, op: 'up', f: f.id, ft: p.self ? '자체점검 ' + f.t : f.t, d: p.d, rk: p.rk, zone: p.self ? String(p.lab || p.rk).slice(0, 24) : phZone(f, r), by: me(), hm: hm, n: Math.min(9, n), data: s.big, at: at, self: p.self ? 1 : 0, sk: p.sk || '' });
     rec.it['ph|' + p.rk + '|' + cid] = stamp({ v: { st: 'wait', hm: hm, n: Math.min(9, n), at: at } });
     if (p.rep) phRemove(f, rec, 'ph|' + p.rk + '|' + p.rep);
-    put(f, rec);
-    if (cur === f && D === p.d) formView();
-    say('📷 사진 저장 · ' + (r ? r.t : '') + ' (' + s.w + '×' + s.h + ')');
+    if (p.self) { if (!rec.by) rec.by = me(); SF.open[p.rk] = true; sfPut(rec); if (view === 'self') selfView(); }
+    else { put(f, rec); if (cur === f && D === p.d) formView(); }
+    say('📷 사진 저장 · ' + (p.self ? (p.lab || '') : r ? r.t : '') + ' (' + s.w + '×' + s.h + ')');
     phCount(); setTimeout(phSend, 200);
   }
   function phRemove(f, rec, k) {
@@ -1751,7 +2070,7 @@ ${SLIDER_CSS}
       PHS.sending = true; phStat();
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
-        const body = it.op === 'del' ? { key: key, action: 'photoDel', id: it.id } : { key: key, action: 'photo', cid: it.cid, date: it.d, form: it.f, title: it.ft, zone: it.zone, by: it.by, hm: it.hm, n: it.n, data: it.data };
+        const body = it.op === 'del' ? { key: key, action: 'photoDel', id: it.id } : { key: key, action: 'photo', cid: it.cid, date: it.d, form: it.f, title: it.ft, zone: it.zone, by: it.by, hm: it.hm, n: it.n, data: it.data, self: it.self ? 1 : 0 }; /* v027 self:1 = 「HACCP 자체점검 사진」 폴더 */
         let j = null;
         try {
           const ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = ctl ? setTimeout(() => ctl.abort(), 60000) : 0;
@@ -1766,6 +2085,12 @@ ${SLIDER_CSS}
   }
   function phDone(it, j) {
     const f = formOf(it.f); if (!f) return;
+    if (it.self) { /* v027 자체 점검 사진 */
+      const sr0 = sfGet(it.sk), sk0 = 'ph|' + it.rk + '|' + it.cid, se = sr0 && sr0.it[sk0];
+      if (!se || !se.v || se.v.del) { phPut('q', { cid: 'd' + j.id, op: 'del', id: j.id, at: nowIso() }); return; }
+      sr0.it[sk0] = Object.assign({}, se, { v: Object.assign({}, se.v, { st: 'ok', id: j.id, nm: j.name }), mt: nowIso() });
+      sfPut(sr0); redraw(); return;
+    }
     const rec = getRec(f, it.d), k = 'ph|' + it.rk + '|' + it.cid, e = rec.it[k];
     if (!e || !e.v || e.v.del) { phPut('q', { cid: 'd' + j.id, op: 'del', id: j.id, at: nowIso() }); return; } /* 보내는 사이 지운 사진 → 드라이브에서도 지움 */
     rec.it[k] = Object.assign({}, e, { v: Object.assign({}, e.v, { st: 'ok', id: j.id, nm: j.name }), mt: nowIso() });
@@ -1865,12 +2190,15 @@ ${SLIDER_CSS}
     box.addEventListener('focusin', ev => { const t = ev.target; if (t && t.tagName === 'INPUT' && /^(num|temp)$/.test(t.dataset.in || '')) { t._sa = 1; setTimeout(() => selAll(t), 0); } });
     box.addEventListener('click', ev => { const t = ev.target; if (t && t._sa) { t._sa = 0; selAll(t); } });
     document.addEventListener('visibilitychange', () => { if (document.hidden && QR.on) qrClose(); });
-    box.addEventListener('focusout', ev => { const tg = ev.target; if (tg && tg.dataset && /^(note|txt|memo)$/.test(tg.dataset.in || '')) onInput({ target: tg, type: 'change' }); });
+    box.addEventListener('focusout', ev => { const tg = ev.target; if (tg && tg.dataset && /^(note|txt|memo|snote)$/.test(tg.dataset.in || '')) onInput({ target: tg, type: 'change' }); });
     try { document.title = 'HACCP 현장점검'; } catch (e) {}
     /* v003 일지 QR: 코팅한 일지에 붙인 QR(check.html?f=일지 → v010부터 haccp/?f=일지로 자동 이동)로 열면 그 일지를 바로 보여 주고, 점검자를 먼저 고르게 표시 */
-    let qf = ''; try { qf = new URLSearchParams(location.search).get('f') || ''; } catch (e) {}
+    let qf = '', qm = ''; try { const u0 = new URLSearchParams(location.search); qf = u0.get('f') || ''; qm = u0.get('m') || ''; } catch (e) {}
     const qform = qf && FORMS.find(x => x.id === qf);
+    if (qm === 'self') mode = 'self'; /* v027 고른 모드는 주소 m= 에 남아 새로고침해도 이어짐 */
     if (goTrap()) { /* v014 포집기 QR */ }
+    else if (qform && qm === 'self') sfNew(qform);
+    else if (qform && qm !== 'log') pickView(qform); /* v027 QR로 들어오면 먼저 [일지 작성]/[자체 점검] 고르기 */
     else if (qform) {
       cur = qform; formView(); box.scrollTop = 0;
       if (!me()) setTimeout(() => { const s = box.querySelector('select[data-a="me"]'); if (s) { s.style.outline = '4px solid #C62828'; s.style.outlineOffset = '2px'; } say('먼저 「점검자」에서 이름을 골라 주세요'); }, 300);
@@ -1881,6 +2209,6 @@ ${SLIDER_CSS}
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
     window.addEventListener('hashchange', () => { goTrap(); });
   }
-  window.HCK = { commit: () => commitNow(), prt: PRT, phList: (id, d) => phList(formOf(id), getRec(formOf(id), d)), ph: { send: () => phSend(), count: () => phCount(), all: () => phAll('q'), keys: (id, d, rk) => phKeys(getRec(formOf(id), d), rk), add: (file, id, d, rk) => { PHS.pick = { f: id, d: d, rk: rk, rep: '' }; return phAdd(file); }, stat: () => ({ n: PHS.n, err: PHS.err, busy: PHS.busy }) }, qrParse: t => qrParse(t), printTest: (id, d, rec, o) => printHtml(formOf(id), rec || getRec(formOf(id), d), Object.assign({ L, W1P, ver: VER, date: d, test: true }, o || {})), setDate: d => { D = d; cur ? formView() : home(); }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
+  window.HCK = { commit: () => commitNow(), prt: PRT, phList: (id, d) => phList(formOf(id), getRec(formOf(id), d)), ph: { send: () => phSend(), count: () => phCount(), all: () => phAll('q'), keys: (id, d, rk) => phKeys(getRec(formOf(id), d), rk), add: (file, id, d, rk) => { PHS.pick = { f: id, d: d, rk: rk, rep: '' }; return phAdd(file); }, stat: () => ({ n: PHS.n, err: PHS.err, busy: PHS.busy }) }, qrParse: t => qrParse(t), printTest: (id, d, rec, o) => printHtml(formOf(id), rec || getRec(formOf(id), d), Object.assign({ L, W1P, ver: VER, date: d, test: true }, o || {})), setDate: d => { D = d; cur ? formView() : home(); }, self: { T: SF.T, all: () => sfAll(), items: id => sfItems(formOf(id)), get: k => sfGet(k), score: k => { const r = sfGet(k); return r ? sfScore(formOf(r.f), r) : null; }, take: rows => takeRows(rows), qr: t => sfQrTest(t), view: () => view, mode: () => mode, del: k => { const o = sfDb(); if (!o.recs[k]) return false; delete o.recs[k]; sfSave(o); return true; } }, ver: VER, forms: FORMS, getRec: (id, d) => getRec(formOf(id), d), counts: (id, d) => counts(formOf(id), getRec(formOf(id), d)), pull };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open); else setTimeout(open, 50);
 })();
