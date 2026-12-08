@@ -21,11 +21,11 @@ button.g{background:#22396F;color:#fff}
 <body>
 <header><h1>공장 복도 웹캠 · 실시간</h1><span class="ver" id="ver"></span></header>
 <div id="st">준비 중…</div>
-<div class="wrap"><video id="v" autoplay playsinline muted></video><div id="guide"><span>온도 숫자를 이 칸 안에 크게</span></div></div>
+<div class="wrap"><video id="v" autoplay playsinline muted></video><img id="im" alt="" style="display:none;width:100%;height:100%;object-fit:contain"><div id="guide"><span>온도 숫자를 이 칸 안에 크게</span></div></div>
 <div class="bar"><button id="again">다시 연결</button><button class="g" id="gd">안내 칸 숨기기</button></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-var APP_VER='v001', APP_BUILT='2026-12-08 18:40';
+var APP_VER='v002', APP_BUILT='2026-12-08 18:45';
 document.getElementById('ver').textContent=APP_VER+' · '+APP_BUILT.slice(5).replace('-','.');
 var $=function(i){return document.getElementById(i)};
 function st(t,c){$('st').textContent=t;$('st').className=c||'';}
@@ -44,8 +44,10 @@ function startSend(){
   function open(){
     peer=new Peer(ID,CFG);
     peer.on('open',function(){st('보내는 중 · 휴대폰에서 보는 사람 '+watchers+'명','ok');});
-    peer.on('connection',function(c){c.on('open',function(){var call=peer.call(c.peer,stream);watchers++;st('보내는 중 · 휴대폰에서 보는 사람 '+watchers+'명','ok');
-      var gone=function(){watchers=Math.max(0,watchers-1);st('보내는 중 · 휴대폰에서 보는 사람 '+watchers+'명','ok');};call.on('close',gone);c.on('close',function(){try{call.close()}catch(x){}});});});
+    peer.on('connection',function(c){c.on('open',function(){watchers++;st('보내는 중 · 휴대폰에서 보는 사람 '+watchers+'명','ok');
+      var cv=document.createElement('canvas'),cx=cv.getContext('2d'),v=$('v');
+      var tm=setInterval(function(){if(!c.open)return;var dc=c.dataChannel;if(dc&&dc.bufferedAmount>300000)return;var w=v.videoWidth,hh=v.videoHeight;if(!w)return;cv.width=800;cv.height=Math.round(800*hh/w);cx.drawImage(v,0,0,cv.width,cv.height);try{c.send(cv.toDataURL('image/jpeg',0.6));}catch(x){}},250);
+      c.on('close',function(){clearInterval(tm);watchers=Math.max(0,watchers-1);st('보내는 중 · 휴대폰에서 보는 사람 '+watchers+'명','ok');});});});
     peer.on('disconnected',function(){st('연결 서버와 끊김 · 다시 잇는 중','bad');setTimeout(function(){try{peer.reconnect()}catch(x){}},3000);});
     peer.on('error',function(e){st('오류: '+e.type+' · 10초 뒤 다시','bad');if(e.type==='unavailable-id'||e.type==='network'||e.type==='server-error'){try{peer.destroy()}catch(x){}setTimeout(open,10000);}});
   }
@@ -56,7 +58,10 @@ function startWatch(){
   peer=new Peer(CFG);
   var got=false;
   peer.on('call',function(call){call.answer();call.on('stream',function(s){got=true;$('v').srcObject=s;$('v').play().catch(function(){});st('실시간 화면 · 웹캠을 움직이면 바로 바뀌어요','ok');});call.on('close',function(){st('끊겼어요 · 「다시 연결」을 눌러 주세요','bad');});});
-  peer.on('open',function(){var c=peer.connect(ID);c.on('error',function(){});
+  peer.on('open',function(){var c=peer.connect(ID,{reliable:true});c.on('error',function(){});var last=Date.now();
+    c.on('data',function(d){if(typeof d==='string'&&d.indexOf('data:image')===0){$('v').style.display='none';$('im').style.display='';$('im').src=d;last=Date.now();if(!got){got=true;st('실시간 화면 · 웹캠을 움직이면 바로 바뀌어요','ok');}}});
+    setInterval(function(){if(got&&Date.now()-last>8000)st('화면이 멈췄어요 · 「다시 연결」을 눌러 주세요','bad');else if(got)st('실시간 화면 · 웹캠을 움직이면 바로 바뀌어요','ok');},3000);
+    c.on('close',function(){st('끊겼어요 · 「다시 연결」을 눌러 주세요','bad');});
     setTimeout(function(){if(!got)st('아직 화면이 안 와요 · 공장 복도 PC 화면이 켜져 있는지 보고 「다시 연결」','bad');},15000);});
   peer.on('error',function(e){st(e.type==='peer-unavailable'?'공장 복도 PC가 보내고 있지 않아요 · 조조에게 말씀해 주세요':'오류: '+e.type,'bad');});
 }
