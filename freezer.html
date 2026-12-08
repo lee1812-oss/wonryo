@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>냉동고 온도 감시 · 빵을그리다</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--navy:#0D1C42;--ink:#111827;--sub:#374151;--line:#d1d5db;--bg:#f3f4f6;--ok:#15803d;--bad:#b91c1c;--warn:#c2410c;--info:#1d4ed8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:18px;word-break:keep-all}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:16px;padding:10px 18px;flex-wrap:wrap}
+header h1{font-size:24px;margin:0;font-weight:800}
+.ver{background:#BF913C;color:#fff;border-radius:8px;padding:4px 10px;font-weight:700;font-size:16px;white-space:nowrap}
+header .sp{flex:1}
+.badge{border-radius:10px;padding:8px 14px;font-weight:800;font-size:20px;white-space:nowrap}
+.b-ok{background:#dcfce7;color:var(--ok)}.b-bad{background:#fee2e2;color:var(--bad)}.b-warn{background:#ffedd5;color:var(--warn)}.b-info{background:#dbeafe;color:var(--info)}
+main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,1fr);gap:14px;padding:14px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h2{font-size:20px;margin:0 0 10px;color:var(--navy)}
+.big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.temp{font-size:96px;font-weight:900;line-height:1;letter-spacing:-2px}
+.temp.ok{color:var(--ok)}.temp.bad{color:var(--bad)}.temp.na{color:#6b7280}
+.meta{font-size:18px;color:var(--sub);line-height:1.6}
+.vwrap{position:relative;width:100%;background:#000;border-radius:10px;overflow:hidden;touch-action:none}
+.vwrap video{width:100%;display:block}
+.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+label{font-weight:700;color:var(--sub)}
+input,select{font:inherit;font-size:18px;padding:10px 12px;border:1px solid #9ca3af;border-radius:10px;min-height:54px;color:var(--ink)}
+input[type=number]{width:170px}
+button{font:inherit;font-weight:800;font-size:18px;min-height:54px;padding:0 18px;border-radius:12px;border:0;background:var(--navy);color:#fff;cursor:pointer}
+button.ghost{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+button.red{background:var(--bad)}
+.grid2{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+#dbg{width:100%;border:1px solid var(--line);border-radius:8px;background:#111;image-rendering:pixelated}
+.log{max-height:240px;overflow:auto;font-size:17px}
+.log div{padding:6px 4px;border-bottom:1px solid #eee;display:flex;gap:10px}
+.log .t{color:var(--sub);white-space:nowrap}
+.log .bad{color:var(--bad);font-weight:800}
+.log .ok{color:var(--ok);font-weight:700}
+.note{font-size:16px;color:var(--sub);line-height:1.6}
+#graph{width:100%;height:160px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.hide{display:none}
+</style>
+<script src="https://lee1812-oss.github.io/visit-log.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>냉동고 온도 감시</h1>
+  <span class="ver" id="ver"></span>
+  <span class="sp"></span>
+  <span class="badge b-info" id="state">준비 중</span>
+</header>
+<main>
+  <section class="card">
+    <h2 id="fname">냉동고</h2>
+    <div class="big"><span class="temp na" id="temp">--</span><span style="font-size:40px;font-weight:800">℃</span></div>
+    <div class="meta" id="meta">아직 읽은 값이 없습니다.</div>
+    <div class="meta" id="limTxt"></div>
+    <h2 style="margin-top:14px">온도 그래프 (최근 24시간)</h2>
+    <canvas id="graph" width="900" height="160"></canvas>
+    <h2 style="margin-top:14px">기록</h2>
+    <div class="log" id="log"></div>
+  </section>
+  <section class="card">
+    <h2>카메라 화면</h2>
+    <div class="row">
+      <select id="cam" style="flex:1"></select>
+      <button class="ghost" id="btnArea">숫자 영역 다시 지정</button>
+    </div>
+    <div class="vwrap" id="vwrap"><video id="video" autoplay muted playsinline></video><canvas id="ov"></canvas></div>
+    <div class="note" id="areaHelp">화면에서 <b>온도 숫자만 들어가게</b> 마우스로 네모를 그려 주세요. (마이너스 칸 포함)</div>
+    <h2 style="margin-top:12px">조조가 읽은 모양</h2>
+    <canvas id="dbg" width="600" height="160"></canvas>
+    <div class="meta" id="readTxt"></div>
+  </section>
+  <section class="card">
+    <h2>설정</h2>
+    <div class="grid2">
+      <label for="sName">냉동고 이름</label><input id="sName" placeholder="예: 급속냉동고">
+      <label for="sHi">이 온도보다 높으면 이탈</label><div class="row" style="margin:0"><input id="sHi" type="number" step="0.1" placeholder="예: -18"> ℃</div>
+      <label for="sLo">이 온도보다 낮으면 이탈 (선택)</label><div class="row" style="margin:0"><input id="sLo" type="number" step="0.1" placeholder="비워 두면 안 봄"> ℃</div>
+      <label for="sDig">숫자 칸 수</label><select id="sDig"><option>2</option><option selected>3</option><option>4</option></select>
+      <label for="sDec">소수점 아래 자리</label><select id="sDec"><option value="0" selected>없음 (예: -21)</option><option value="1">1자리 (예: -21.5)</option></select>
+      <label for="sType">표시창 종류</label><select id="sType"><option value="led" selected>빛나는 숫자 (LED)</option><option value="lcd">검은 숫자 (LCD)</option></select>
+      <label for="sSkew">숫자 기울기</label><select id="sSkew"><option value="0">똑바로</option><option value="0.08" selected>조금 기울어짐</option><option value="0.16">많이 기울어짐</option></select>
+      <label for="sN">연속 몇 번 이탈이면 알림</label><select id="sN"><option>1</option><option>2</option><option selected>3</option><option>5</option></select>
+      <label for="sInt">읽는 간격</label><select id="sInt"><option value="30">30초</option><option value="60" selected>1분</option><option value="120">2분</option></select>
+    </div>
+    <div class="row"><button id="btnSave">설정 저장</button><button class="ghost" id="btnNow">지금 한 번 읽기</button></div>
+    <h2 style="margin-top:14px">알림 (텔레그램 「조조 비서」)</h2>
+    <div class="meta" id="tgState"></div>
+    <div class="row" id="tgBox"><input id="tgTok" type="password" placeholder="봇 열쇠" autocomplete="off" style="flex:1"><input id="tgChat" placeholder="받는 사람 번호" style="width:180px"><button id="btnTg">연결</button></div>
+    <div class="row"><button class="ghost" id="btnTest">시험 알림 보내기</button><button class="ghost red" id="btnTgOff">알림 연결 지우기</button></div>
+    <div class="note">
+      1. 기준을 벗어난 값이 연속으로 나오면 사진과 함께 알림을 보냅니다. 계속 벗어나 있으면 30분마다 다시 보냅니다.<br>
+      2. 기준 안으로 돌아오면 「정상 복귀」 알림을 보냅니다.<br>
+      3. 숫자를 10분 넘게 못 읽거나 카메라가 끊기면 「확인 필요」 알림을 보냅니다.<br>
+      4. 매일 아침 8:30에 「정상 작동 중」 알림을 한 번 보냅니다.<br>
+      ※ 이 창을 닫거나 PC가 꺼지면 감시가 멈춥니다. 창은 닫지 말고 최소화해 두세요.
+    </div>
+  </section>
+</main>
+<script>
+const APP_VER='v001', APP_BUILT='2026-12-08 17:55';
+document.getElementById('ver').textContent=APP_VER+' · '+APP_BUILT.replace(/-/g,'.');
+const $=id=>document.getElementById(id);
+const LS={get:(k,d)=>{try{const v=localStorage.getItem('frz_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>localStorage.setItem('frz_'+k,JSON.stringify(v))};
+let cfg=Object.assign({name:'',hi:null,lo:null,dig:3,dec:0,type:'led',skew:0.08,n:3,int:60,roi:null,cam:''},LS.get('cfg',{}));
+let tg=LS.get('tg',null);
+let hist=LS.get('hist',[]); // {t,v} v=null 읽기 실패
+let st=Object.assign({badRun:0,alertOn:false,lastAlert:0,failSince:0,failAlerted:false,lastDaily:'',camLost:0,camAlerted:false},LS.get('st',{}));
+const saveSt=()=>LS.set('st',st);
+const video=$('video'),ov=$('ov'),dbg=$('dbg');
+let stream=null,timer=null,lastVal=null,lastShot=null;
+
+/* ---------- 설정 화면 ---------- */
+function fillCfg(){ $('sName').value=cfg.name||''; $('sHi').value=cfg.hi??''; $('sLo').value=cfg.lo??''; $('sDig').value=cfg.dig; $('sDec').value=cfg.dec; $('sType').value=cfg.type; $('sSkew').value=cfg.skew; $('sN').value=cfg.n; $('sInt').value=cfg.int; $('fname').textContent=cfg.name||'냉동고'; limTxt(); tgUI(); }
+function limTxt(){ const a=[]; if(cfg.hi!=null)a.push(cfg.hi+'℃보다 높으면 이탈'); if(cfg.lo!=null)a.push(cfg.lo+'℃보다 낮으면 이탈'); $('limTxt').textContent=a.length?'기준: '+a.join(' · '):'기준 온도가 아직 없습니다. 오른쪽 아래 설정에서 넣어 주세요.'; }
+$('btnSave').onclick=()=>{ const num=v=>v===''?null:Number(v); cfg.name=$('sName').value.trim(); cfg.hi=num($('sHi').value); cfg.lo=num($('sLo').value); cfg.dig=+$('sDig').value; cfg.dec=+$('sDec').value; cfg.type=$('sType').value; cfg.skew=+$('sSkew').value; cfg.n=+$('sN').value; cfg.int=+$('sInt').value; LS.set('cfg',cfg); fillCfg(); startTimer(); readNow(); addLog('설정 저장','ok'); };
+$('btnNow').onclick=()=>readNow();
+function tgUI(){ if(tg&&tg.token){$('tgState').innerHTML='<b style="color:#15803d">연결됨</b> · 받는 사람 '+tg.chat; $('tgBox').classList.add('hide');} else {$('tgState').innerHTML='<b style="color:#c2410c">알림이 아직 연결되지 않았습니다.</b>'; $('tgBox').classList.remove('hide');} }
+$('btnTg').onclick=()=>{ const t=$('tgTok').value.trim(),c=$('tgChat').value.trim(); if(!t||!c){alert('열쇠와 받는 사람 번호를 모두 넣어 주세요.');return;} tg={token:t,chat:c}; LS.set('tg',tg); $('tgTok').value=''; tgUI(); addLog('알림 연결','ok'); };
+$('btnTgOff').onclick=()=>{ if(!confirm('알림 연결을 지울까요?'))return; tg=null; localStorage.removeItem('frz_tg'); tgUI(); };
+$('btnTest').onclick=async()=>{ const r=await tgSend('🧪 냉동고 온도 감시 시험 알림\n'+(cfg.name||'냉동고')+' · 지금 '+(lastVal==null?'값 없음':fmt(lastVal)+'℃'),true); alert(r?'보냈습니다. 휴대폰을 확인해 주세요.':'보내지 못했습니다. 인터넷과 알림 연결을 확인해 주세요.'); };
+
+/* ---------- 카메라 ---------- */
+async function listCams(){ const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'); const sel=$('cam'); sel.innerHTML=''; ds.forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||('카메라 '+(i+1));sel.appendChild(o);}); if(cfg.cam&&ds.some(d=>d.deviceId===cfg.cam))sel.value=cfg.cam; else {const l=ds.find(d=>/c270|logi/i.test(d.label)); if(l)sel.value=l.deviceId;} return ds; }
+async function startCam(){ try{ if(stream)stream.getTracks().forEach(t=>t.stop()); const id=$('cam').value; stream=await navigator.mediaDevices.getUserMedia({video:Object.assign({width:{ideal:1280},height:{ideal:720}},id?{deviceId:{exact:id}}:{}),audio:false}); video.srcObject=stream; await video.play(); cfg.cam=id||cfg.cam; LS.set('cfg',cfg); stream.getVideoTracks()[0].onended=()=>{st.camLost=Date.now();saveSt();setState('warn','카메라 끊김');}; st.camLost=0; st.camAlerted=false; saveSt(); return true; } catch(e){ setState('warn','카메라 사용 불가'); addLog('카메라를 열지 못함: '+(e.name||e.message),'bad'); if(!st.camLost){st.camLost=Date.now();saveSt();} return false; } }
+$('cam').onchange=async()=>{cfg.cam=$('cam').value;LS.set('cfg',cfg);await startCam();};
+
+/* ---------- 숫자 영역 그리기 ---------- */
+let drawing=false,dragA=null,areaMode=!cfg.roi;
+$('btnArea').onclick=()=>{areaMode=true;$('areaHelp').classList.remove('hide');drawOv();};
+function vxy(ev){ const r=ov.getBoundingClientRect(); return {x:(ev.clientX-r.left)/r.width*video.videoWidth, y:(ev.clientY-r.top)/r.height*video.videoHeight}; }
+ov.addEventListener('pointerdown',e=>{ if(!areaMode)return; drawing=true; dragA=vxy(e); ov.setPointerCapture(e.pointerId); });
+ov.addEventListener('pointermove',e=>{ if(!drawing)return; const b=vxy(e); tmpRoi={x:Math.min(dragA.x,b.x),y:Math.min(dragA.y,b.y),w:Math.abs(b.x-dragA.x),h:Math.abs(b.y-dragA.y)}; drawOv(); });
+ov.addEventListener('pointerup',e=>{ if(!drawing)return; drawing=false; if(tmpRoi&&tmpRoi.w>10&&tmpRoi.h>8){cfg.roi=tmpRoi;LS.set('cfg',cfg);areaMode=false;$('areaHelp').classList.add('hide');addLog('숫자 영역 지정','ok');readNow();} tmpRoi=null; drawOv(); });
+let tmpRoi=null;
+function drawOv(){ ov.width=video.videoWidth||1280; ov.height=video.videoHeight||720; const c=ov.getContext('2d'); c.clearRect(0,0,ov.width,ov.height); const r=tmpRoi||cfg.roi; if(!r)return; c.lineWidth=4; c.strokeStyle=areaMode?'#f59e0b':'#22c55e'; c.strokeRect(r.x,r.y,r.w,r.h); const cw=r.w/cfg.dig; c.lineWidth=1.5; for(let i=1;i<cfg.dig;i++){c.beginPath();c.moveTo(r.x+cw*i,r.y);c.lineTo(r.x+cw*i,r.y+r.h);c.stroke();} }
+setInterval(()=>{ if(video.videoWidth&&(ov.width!==video.videoWidth))drawOv(); },1000);
+
+/* ---------- 7세그먼트 읽기 ---------- */
+const SEG={a:[.28,.02,.72,.13],b:[.76,.13,.97,.44],c:[.76,.56,.97,.87],d:[.28,.87,.72,.98],e:[.03,.56,.24,.87],f:[.03,.13,.24,.44],g:[.28,.44,.72,.56]};
+const PAT={'1111110':'0','0110000':'1','1101101':'2','1111001':'3','0110011':'4','1011011':'5','1011111':'6','1110000':'7','1110010':'7','1111111':'8','1111011':'9','0000001':'-','0000000':' ','0011111':'6','1110011':'9','0001110':'L'};
+function grab(){ const r=cfg.roi; if(!r||!video.videoWidth)return null; const W=Math.round(Math.min(600,r.w*2)),H=Math.round(W*r.h/r.w); const cv=document.createElement('canvas'); cv.width=W;cv.height=H; const c=cv.getContext('2d'); c.drawImage(video,r.x,r.y,r.w,r.h,0,0,W,H); return {cv,c,W,H}; }
+function decode(g){ const {c,W,H}=g; const px=c.getImageData(0,0,W,H).data; const lum=(x,y)=>{const i=(y*W+x)*4,R=px[i],G=px[i+1],B=px[i+2]; return cfg.type==='lcd'?255-(.299*R+.587*G+.114*B):Math.max(R,G,B);};
+  const n=cfg.dig,cw=W/n,cells=[];
+  for(let k=0;k<n;k++){ const vals={}; for(const s in SEG){ const [x0,y0,x1,y1]=SEG[s]; let sum=0,cnt=0; for(let yy=Math.floor(y0*H);yy<Math.ceil(y1*H);yy+=1){ const yr=yy/H, sh=cfg.skew*cw*(1-yr)-cfg.skew*cw*0.5; for(let xx=Math.floor(k*cw+x0*cw+sh);xx<Math.ceil(k*cw+x1*cw+sh);xx+=1){ if(xx<0||xx>=W)continue; sum+=lum(xx,yy);cnt++; } } vals[s]=cnt?sum/cnt:0; } cells.push(vals); }
+  const all=cells.flatMap(v=>Object.values(v)).sort((a,b)=>a-b); let best=0,thr=(all[0]+all[all.length-1])/2; for(let i=1;i<all.length;i++){const gap=all[i]-all[i-1]; if(gap>best){best=gap;thr=(all[i]+all[i-1])/2;}}
+  const contrast=all[all.length-1]-all[0];
+  let txt='',ok=contrast>35,bits=[];
+  cells.forEach(v=>{ const b=['a','b','c','d','e','f','g'].map(s=>v[s]>thr?'1':'0').join(''); bits.push(b); const ch=PAT[b]; if(ch==null){ok=false;txt+='?';} else txt+=ch; });
+  return {txt,ok,thr,contrast,cells,bits};
+}
+function toVal(txt){ let t=txt.replace(/ /g,''); if(!t||/[?L]/.test(t))return null; if(cfg.dec>0){ const neg=t[0]==='-'; let d=neg?t.slice(1):t; if(!/^\d+$/.test(d))return null; d=d.padStart(cfg.dec+1,'0'); const v=Number(d.slice(0,-cfg.dec)+'.'+d.slice(-cfg.dec)); return neg?-v:v; } if(!/^-?\d+$/.test(t))return null; return Number(t); }
+function drawDbg(g,res){ const c=dbg.getContext('2d'); dbg.width=g.W; dbg.height=g.H; c.drawImage(g.cv,0,0); const cw=g.W/cfg.dig; c.lineWidth=2; res.cells.forEach((v,k)=>{ for(const s in SEG){ const [x0,y0,x1,y1]=SEG[s]; const sh=cfg.skew*cw*(1-(y0+y1)/2)-cfg.skew*cw*0.5; c.strokeStyle=v[s]>res.thr?'#22c55e':'#ef4444'; c.strokeRect(k*cw+x0*cw+sh,y0*g.H,(x1-x0)*cw,(y1-y0)*g.H);} }); }
+async function readOnce(){ const g=grab(); if(!g)return null; const res=decode(g); drawDbg(g,res); return {res,val:res.ok?toVal(res.txt):null,g}; }
+async function readNow(){
+  if(!cfg.roi){setState('info','숫자 영역 지정 필요');return;}
+  if(!stream||!stream.active){ await startCam(); }
+  const rs=[]; for(let i=0;i<3;i++){ const r=await readOnce(); if(r)rs.push(r); await new Promise(z=>setTimeout(z,350)); }
+  const vals=rs.map(r=>r.val).filter(v=>v!=null); let v=null; for(const x of vals){ if(vals.filter(y=>y===x).length>=2){v=x;break;} }
+  const last=rs[rs.length-1]; $('readTxt').textContent=last?('읽은 글자: 「'+last.res.txt+'」 · 밝기 차이 '+Math.round(last.res.contrast)+(v==null?' · 확실하지 않아 버림':'')):'';
+  lastShot=snapFull(); await judge(v);
+}
+function snapFull(){ if(!video.videoWidth)return null; const cv=document.createElement('canvas'); cv.width=video.videoWidth; cv.height=video.videoHeight; const c=cv.getContext('2d'); c.drawImage(video,0,0); const r=cfg.roi; if(r){c.lineWidth=4;c.strokeStyle='#22c55e';c.strokeRect(r.x,r.y,r.w,r.h);} return cv; }
+
+/* ---------- 판정·알림 ---------- */
+const fmt=v=>cfg.dec>0?v.toFixed(cfg.dec):String(v);
+const now=()=>new Date();
+const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+function isBad(v){ return (cfg.hi!=null&&v>cfg.hi)||(cfg.lo!=null&&v<cfg.lo); }
+async function judge(v){
+  const t=Date.now(); hist.push({t,v}); hist=hist.filter(h=>t-h.t<24*3600e3); LS.set('hist',hist); drawGraph();
+  if(v==null){ $('temp').textContent='--'; $('temp').className='temp na'; $('meta').textContent=hm(now())+' 숫자를 읽지 못했습니다. 카메라 위치·반사를 확인해 주세요.';
+    if(!st.failSince)st.failSince=t; if(t-st.failSince>10*60e3&&!st.failAlerted){ st.failAlerted=true; await tgSend('⚠ 확인 필요 · '+(cfg.name||'냉동고')+'\n10분 넘게 온도 숫자를 읽지 못하고 있습니다.\n카메라 위치나 화면 반사를 확인해 주세요.'); }
+    setState('warn','읽기 실패'); saveSt(); return; }
+  if(st.failAlerted) addLog('다시 읽힘','ok'); st.failSince=0; st.failAlerted=false;
+  lastVal=v; const bad=isBad(v); $('temp').textContent=fmt(v); $('temp').className='temp '+(bad?'bad':'ok');
+  $('meta').textContent=hm(now())+' 기준 · '+cfg.int+'초마다 읽음';
+  if(cfg.hi==null&&cfg.lo==null){ setState('info','기준 온도 설정 필요'); addLog(fmt(v)+'℃',''); saveSt(); return; }
+  if(bad){ st.badRun++; addLog(fmt(v)+'℃ 이탈 ('+st.badRun+'번째)','bad');
+    if(st.badRun>=cfg.n&&(!st.alertOn||t-st.lastAlert>30*60e3)){ const first=!st.alertOn; st.alertOn=true; st.lastAlert=t; await tgSend((first?'🚨 냉동고 온도 이탈':'🚨 냉동고 온도 이탈 계속')+' · '+(cfg.name||'냉동고')+'\n지금 '+fmt(v)+'℃ ('+hm(now())+')\n기준: '+[cfg.hi!=null?cfg.hi+'℃ 이하':'',cfg.lo!=null?cfg.lo+'℃ 이상':''].filter(Boolean).join(', ')+'\n바로 확인해 주세요.',false,true); }
+    setState('bad','온도 이탈');
+  } else { if(st.alertOn){ await tgSend('✅ 정상 복귀 · '+(cfg.name||'냉동고')+'\n지금 '+fmt(v)+'℃ ('+hm(now())+')'); addLog(fmt(v)+'℃ 정상 복귀','ok'); } else addLog(fmt(v)+'℃',''); st.badRun=0; st.alertOn=false; setState('ok','정상'); }
+  const d=now(), key=d.toDateString(); if(d.getHours()===8&&d.getMinutes()>=30&&st.lastDaily!==key){ st.lastDaily=key; await tgSend('🟢 냉동고 온도 감시 작동 중 · '+(cfg.name||'냉동고')+'\n지금 '+fmt(v)+'℃'); }
+  saveSt();
+}
+async function tgSend(text,test,photo){
+  if(!tg||!tg.token){ addLog('알림 연결 안 됨: '+text.split('\n')[0],'bad'); return false; }
+  try{ let r; const url='https://api.telegram.org/bot'+tg.token+'/';
+    if(photo&&lastShot){ const blob=await new Promise(z=>lastShot.toBlob(z,'image/jpeg',.8)); const fd=new FormData(); fd.append('chat_id',tg.chat); fd.append('caption',text); fd.append('photo',blob,'freezer.jpg'); r=await fetch(url+'sendPhoto',{method:'POST',body:fd}); }
+    else { const fd=new FormData(); fd.append('chat_id',tg.chat); fd.append('text',text); r=await fetch(url+'sendMessage',{method:'POST',body:fd}); }
+    const j=await r.json(); addLog('알림 보냄: '+text.split('\n')[0],j.ok?'ok':'bad'); return !!j.ok;
+  }catch(e){ addLog('알림 실패: '+e.message,'bad'); return false; }
+}
+function setState(k,txt){ const el=$('state'); el.className='badge b-'+k; el.textContent=txt; }
+function addLog(txt,cls){ const box=$('log'),d=document.createElement('div'); d.innerHTML='<span class="t">'+hm(now())+'</span><span class="'+(cls||'')+'"></span>'; d.lastChild.textContent=txt; box.prepend(d); while(box.children.length>80)box.lastChild.remove(); }
+function drawGraph(){ const cv=$('graph'),c=cv.getContext('2d'); const W=cv.width,H=cv.height; c.clearRect(0,0,W,H); const pts=hist.filter(h=>h.v!=null); if(pts.length<2){c.fillStyle='#6b7280';c.font='18px Pretendard';c.fillText('기록이 쌓이면 그래프가 나옵니다.',16,40);return;}
+  const t1=Date.now(),t0=t1-24*3600e3; let lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v)); if(cfg.hi!=null){hi=Math.max(hi,cfg.hi);lo=Math.min(lo,cfg.hi);} if(cfg.lo!=null){lo=Math.min(lo,cfg.lo);} if(hi-lo<4){hi+=2;lo-=2;}
+  const X=t=>40+(t-t0)/(t1-t0)*(W-50),Y=v=>10+(hi-v)/(hi-lo)*(H-30);
+  c.font='14px Pretendard';c.fillStyle='#374151';c.fillText(hi.toFixed(0)+'℃',2,18);c.fillText(lo.toFixed(0)+'℃',2,H-14);
+  if(cfg.hi!=null){c.strokeStyle='#b91c1c';c.setLineDash([6,4]);c.beginPath();c.moveTo(40,Y(cfg.hi));c.lineTo(W-10,Y(cfg.hi));c.stroke();c.setLineDash([]);}
+  c.strokeStyle='#0D1C42';c.lineWidth=2.5;c.beginPath();pts.forEach((p,i)=>{const x=X(p.t),y=Y(p.v);i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke(); }
+function startTimer(){ if(timer)clearInterval(timer); timer=setInterval(tick,cfg.int*1000); }
+async function tick(){
+  if(!stream||!stream.active||!video.videoWidth){ if(!st.camLost)st.camLost=Date.now(); const ok=await startCam(); if(!ok&&Date.now()-st.camLost>5*60e3&&!st.camAlerted){st.camAlerted=true;await tgSend('⚠ 확인 필요 · '+(cfg.name||'냉동고')+'\n카메라가 5분 넘게 연결되지 않습니다. 웹캠 USB 선을 확인해 주세요.');} saveSt(); if(!ok)return; }
+  await readNow();
+}
+(async()=>{
+  fillCfg(); drawGraph(); if(!cfg.roi)$('areaHelp').classList.remove('hide'); else $('areaHelp').classList.add('hide');
+  if(!navigator.mediaDevices){setState('warn','카메라를 쓸 수 없는 주소');return;}
+  await startCam(); await listCams(); if($('cam').value&&$('cam').value!==cfg.cam){await startCam();}
+  video.addEventListener('loadedmetadata',drawOv); setTimeout(drawOv,800);
+  startTimer(); if(cfg.roi)setTimeout(readNow,1500); else setState('info','숫자 영역 지정 필요');
+  try{ if('wakeLock' in navigator) await navigator.wakeLock.request('screen'); }catch(e){}
+})();
+</script>
+</body>
+</html>
