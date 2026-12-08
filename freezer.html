@@ -104,7 +104,7 @@ button.red{background:var(--bad)}
   </section>
 </main>
 <script>
-const APP_VER='v001', APP_BUILT='2026-12-08 17:55';
+const APP_VER='v002', APP_BUILT='2026-12-08 17:58';
 document.getElementById('ver').textContent=APP_VER+' · '+APP_BUILT.replace(/-/g,'.');
 const $=id=>document.getElementById(id);
 const LS={get:(k,d)=>{try{const v=localStorage.getItem('frz_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>localStorage.setItem('frz_'+k,JSON.stringify(v))};
@@ -122,7 +122,7 @@ function limTxt(){ const a=[]; if(cfg.hi!=null)a.push(cfg.hi+'℃보다 높으�
 $('btnSave').onclick=()=>{ const num=v=>v===''?null:Number(v); cfg.name=$('sName').value.trim(); cfg.hi=num($('sHi').value); cfg.lo=num($('sLo').value); cfg.dig=+$('sDig').value; cfg.dec=+$('sDec').value; cfg.type=$('sType').value; cfg.skew=+$('sSkew').value; cfg.n=+$('sN').value; cfg.int=+$('sInt').value; LS.set('cfg',cfg); fillCfg(); startTimer(); readNow(); addLog('설정 저장','ok'); };
 $('btnNow').onclick=()=>readNow();
 function tgUI(){ if(tg&&tg.token){$('tgState').innerHTML='<b style="color:#15803d">연결됨</b> · 받는 사람 '+tg.chat; $('tgBox').classList.add('hide');} else {$('tgState').innerHTML='<b style="color:#c2410c">알림이 아직 연결되지 않았습니다.</b>'; $('tgBox').classList.remove('hide');} }
-$('btnTg').onclick=()=>{ const t=$('tgTok').value.trim(),c=$('tgChat').value.trim(); if(!t||!c){alert('열쇠와 받는 사람 번호를 모두 넣어 주세요.');return;} tg={token:t,chat:c}; LS.set('tg',tg); $('tgTok').value=''; tgUI(); addLog('알림 연결','ok'); };
+$('btnTg').onclick=()=>{ let t=$('tgTok').value.trim();const c=$('tgChat').value.trim(); if(/^[0-9a-f]+$/.test(t)&&t.length>60&&t.length%2===0){ t=t.match(/../g).map(x=>String.fromCharCode(parseInt(x,16))).join(''); } /* v002: 원격 입력에서 Shift가 빠지는 문제 → 16진 글자로도 받음 */ if(!t||!c){alert('열쇠와 받는 사람 번호를 모두 넣어 주세요.');return;} tg={token:t,chat:c}; LS.set('tg',tg); $('tgTok').value=''; tgUI(); addLog('알림 연결','ok'); };
 $('btnTgOff').onclick=()=>{ if(!confirm('알림 연결을 지울까요?'))return; tg=null; localStorage.removeItem('frz_tg'); tgUI(); };
 $('btnTest').onclick=async()=>{ const r=await tgSend('🧪 냉동고 온도 감시 시험 알림\n'+(cfg.name||'냉동고')+' · 지금 '+(lastVal==null?'값 없음':fmt(lastVal)+'℃'),true); alert(r?'보냈습니다. 휴대폰을 확인해 주세요.':'보내지 못했습니다. 인터넷과 알림 연결을 확인해 주세요.'); };
 
@@ -194,7 +194,7 @@ async function tgSend(text,test,photo){
   try{ let r; const url='https://api.telegram.org/bot'+tg.token+'/';
     if(photo&&lastShot){ const blob=await new Promise(z=>lastShot.toBlob(z,'image/jpeg',.8)); const fd=new FormData(); fd.append('chat_id',tg.chat); fd.append('caption',text); fd.append('photo',blob,'freezer.jpg'); r=await fetch(url+'sendPhoto',{method:'POST',body:fd}); }
     else { const fd=new FormData(); fd.append('chat_id',tg.chat); fd.append('text',text); r=await fetch(url+'sendMessage',{method:'POST',body:fd}); }
-    const j=await r.json(); addLog('알림 보냄: '+text.split('\n')[0],j.ok?'ok':'bad'); return !!j.ok;
+    const j=await r.json(); addLog((j.ok?'알림 보냄: ':'알림 실패('+(j.description||r.status)+'): ')+text.split('\n')[0],j.ok?'ok':'bad'); return !!j.ok;
   }catch(e){ addLog('알림 실패: '+e.message,'bad'); return false; }
 }
 function setState(k,txt){ const el=$('state'); el.className='badge b-'+k; el.textContent=txt; }
