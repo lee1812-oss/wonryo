@@ -34,11 +34,14 @@ button:disabled{opacity:.5}
 <div class="bar"><button class="y" id="save" disabled>이 칸으로 저장</button><button class="g" id="again">다시 연결</button></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-var APP_VER='v003', APP_BUILT='2026-12-08 19:05';
+var APP_VER='v004', APP_BUILT='2026-12-08 19:15';
 document.getElementById('ver').textContent=APP_VER+' · '+APP_BUILT.slice(5).replace('-','.');
 var $=function(i){return document.getElementById(i)};
 function st(t,c){$('st').textContent=t;$('st').className=c||'';}
-var h=location.hash.slice(1), m=h.match(/^(send|watch)=([A-Za-z0-9_-]{8,})(&test)?/);
+/* v004: 카톡 링크 카드에서 # 뒤가 잘리는 문제 → ?watch= 도 받고, 한 번 연 열쇠는 이 기기에 저장 */
+var q=(location.search.slice(1)+'&'+location.hash.slice(1)), m=q.match(/(?:^|&)(send|watch)=([A-Za-z0-9_-]{8,})/); if(m){m=[m[0],m[1],m[2],/(?:^|&)test(?:&|$)/.test(q)?'&test':undefined];}
+if(m&&m[1]==='watch'){try{localStorage.setItem('fz.live.watch',m[2])}catch(x){}}
+if(!m){var sv=null;try{sv=localStorage.getItem('fz.live.watch')}catch(x){} if(sv)m=['','watch',sv,undefined];}
 if(!m){st('주소가 올바르지 않아요. 조조에게 받은 주소로 열어 주세요.','bad');}
 var mode=m&&m[1], ID=m&&('drawbread-fzlive-'+m[2]), TEST=m&&!!m[3];
 var CFG={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}};
