@@ -2856,7 +2856,7 @@
    - 윗줄: 화면 폭이 좁으면 단계적으로 줄인다(1 여백 → 2 글자 숨김(아이콘만) → 3 글자 작게 → 4 더 작게 → 5 전체 축소). 줄바꿈이 없어질 때까지.
    - 기록·버튼 동작은 건드리지 않는다. 이 블록을 지우면 예전 모양으로 돌아간다. */
 (function () { if (!window.FIELD_APP) return;
-  const FHX_VER = 'v029', FHX_BUILT = '2026-12-11 20:40';   /* v029 (2026-12-11): CCP 품목별 흐름 — 같은 날 생지(급냉→금속)와 오븐 제품(오븐→금속)을 같이 만들 때 오븐 제품에 급냉이 뜨지 않게, 생지 급냉 중에도 오븐 제품 금속검출이 「지금 할 차례」로 같이 뜨게 (맨 끝 블록·수기 일지 B) */   /* v028 (2026-12-04): 직원 모드 — 직원 로그인 휴대폰은 생산실·CCP 화면만 (맨 아래 블록) */   /* v027 (2026-12-04): 터치 최우선 블록 기본 꺼짐 — 키오스크 터치 전혀 안 됨 신고, 원인 분리용 */    /* v026 (2026-12-04): 새 판 자동 받기 — 서버 파일이 바뀌면 5분 넘게 안 만지고 첫 화면·단계 화면일 때만 조용히 새로 고침(입력 중엔 안 함). 키오스크가 옛 판으로 남아 12/01 오븐 기준이 안 보이던 문제 */    /* v025 (2026-12-04): 터치 최우선 — 손가락이 닿아 있는 동안 자동 새로 그리기 미루기·놓친 터치 대신 누르기·길게 누르기 메뉴 막기 (맨 끝 블록) + 오븐 가열 한계기준 12/01부터 몽블랑·빅몽블랑 160±3℃ (index.html 기준표·수기 일지 B) */   /* v024 (2026-12-04): CCP QR(field.html)로 처음 여는 휴대폰은 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호) → 통합 재고관리 비밀번호 없이 생산실 앱 열림 (field.html·field_staff.json) */   /* v023 (2026-12-02): 빅크로와상 낱개(DBA4 DB.빅크로와상 1EA) 품목 추가 — 작업 시작·오븐 가열·생산량 입력 */   /* v022 (2026-12-01): 오븐·급냉·금속 일지 위 품목 버튼 어느 것을 눌러도 「✕ 빼기」가 나오게 (예전엔 작업 시작 기록이 있는 품목만, 품목 고른 뒤 빼기 v002) */   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
+  const FHX_VER = 'v030', FHX_BUILT = '2026-12-11 20:55';   /* v030 (2026-12-11): CCP 일지 「🧹 품목 정리」 — 떠 있으면 안 되는 품목(오븐 제품의 급냉 줄 등)을 직원이 사유를 골라 빼고, 「↩ 다시 넣기」로 되살림(기록·서버 변경 기록 남김) */   /* v029 (2026-12-11): CCP 품목별 흐름 — 같은 날 생지(급냉→금속)와 오븐 제품(오븐→금속)을 같이 만들 때 오븐 제품에 급냉이 뜨지 않게, 생지 급냉 중에도 오븐 제품 금속검출이 「지금 할 차례」로 같이 뜨게 (맨 끝 블록·수기 일지 B) */   /* v028 (2026-12-04): 직원 모드 — 직원 로그인 휴대폰은 생산실·CCP 화면만 (맨 아래 블록) */   /* v027 (2026-12-04): 터치 최우선 블록 기본 꺼짐 — 키오스크 터치 전혀 안 됨 신고, 원인 분리용 */    /* v026 (2026-12-04): 새 판 자동 받기 — 서버 파일이 바뀌면 5분 넘게 안 만지고 첫 화면·단계 화면일 때만 조용히 새로 고침(입력 중엔 안 함). 키오스크가 옛 판으로 남아 12/01 오븐 기준이 안 보이던 문제 */    /* v025 (2026-12-04): 터치 최우선 — 손가락이 닿아 있는 동안 자동 새로 그리기 미루기·놓친 터치 대신 누르기·길게 누르기 메뉴 막기 (맨 끝 블록) + 오븐 가열 한계기준 12/01부터 몽블랑·빅몽블랑 160±3℃ (index.html 기준표·수기 일지 B) */   /* v024 (2026-12-04): CCP QR(field.html)로 처음 여는 휴대폰은 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호) → 통합 재고관리 비밀번호 없이 생산실 앱 열림 (field.html·field_staff.json) */   /* v023 (2026-12-02): 빅크로와상 낱개(DBA4 DB.빅크로와상 1EA) 품목 추가 — 작업 시작·오븐 가열·생산량 입력 */   /* v022 (2026-12-01): 오븐·급냉·금속 일지 위 품목 버튼 어느 것을 눌러도 「✕ 빼기」가 나오게 (예전엔 작업 시작 기록이 있는 품목만, 품목 고른 뒤 빼기 v002) */   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
   const st = document.createElement('style');
   st.textContent = [
     '#fld .fld-top{flex-wrap:wrap;row-gap:4px}',
@@ -3404,7 +3404,7 @@
     return res; };
   const _fit = window.fldFit;
   window.fldFit = function () { const r = _fit && _fit.apply(this, arguments); try { const body = document.querySelector('#fld .fld-body'); if (body && body.querySelector('.fxr-list') && body.style.zoom && Number(body.style.zoom) < 1) body.style.zoom = ''; } catch (e) {} return r; };
-  window.__fxRow = { VER, BUILT, diff, snap, C, delRows, askDel, startIns, showHist, prot };
+  window.__fxRow = { VER, BUILT, diff, snap, C, delRows, askDel, startIns, showHist, prot, addChg, labOf, pick, who, valTx };   /* v030: addChg·labOf·pick·who·valTx 도 밖에서 씀(품목 빼기·다시 넣기) */
   try { if (typeof FLD !== 'undefined' && FLD.open) fieldRender(); } catch (e) {}
 })();
 
@@ -3712,11 +3712,160 @@
   st.textContent = '#fld .fccp-note{margin:12px 0 4px;padding:12px 14px;border-radius:12px;background:#F1F3F5;border:2px solid #CED4DA;color:#343A40!important;font-size:16px;font-weight:700;line-height:1.5;word-break:keep-all}#fld .fccp-note b{color:#343A40!important}';
   document.head.appendChild(st);
   const note = () => { try { if (FLD.type !== 'freeze') return ''; const D = fldD(); const hs = hiddenFreeze(D).filter(r => r.t1 || r.v1 || r.t2 || r.v2); if (!hs.length) return '';
-      return '<div class="fccp-note">ⓘ 참고: 오븐 제품은 오븐 가열 → 금속검출로 끝나고 급속냉동은 CCP가 아닙니다. 아래 급냉 값은 지우지 않고 보관만 합니다(급냉 일지에 넣지 않음).<br>'
+      return '<div class="fccp-note">ⓘ 참고: 오븐 제품은 오븐 가열 → 금속검출로 끝나고 급속냉동은 CCP가 아닙니다. 아래 급냉 값은 급냉 일지에 넣지 않고 보관만 합니다. 빼려면 아래 「🧹 품목 정리」를 누르세요.<br>'
         + hs.map(r => '<b>' + esc(fldShort(r.name || r.code)) + '</b> ' + esc((r.t1 || '--:--') + ' ' + (r.v1 ? r.v1 + '℃' : '') + ' → ' + (r.t2 || '--:--') + ' ' + (r.v2 ? r.v2 + '℃' : ''))).join('<br>') + '</div>'; } catch (e) { return ''; } };
   const _mo = fldModeHtml;
   fldModeHtml = function () { const h = _mo.apply(this, arguments); return FLD.type === 'freeze' ? h + note() : h; };
   const _ty = fldTypeHtml;
   fldTypeHtml = function () { const h = _ty.apply(this, arguments); return FLD.type === 'freeze' ? h + note() : h; };
+  try { if (FLD.open) fieldRender(); } catch (e) {}
+})();
+
+
+/* ══ CCP 일지 「🧹 품목 정리」 — 잘못 들어간 품목 빼기 · 다시 넣기 v030 · 2026-12-11 (이혜영 상무님 「떠야 되지 않을 게 떠 있을 때 삭제를 할 수가 없는 구조로 되어 있어. 삭제할 수 있게 해 주고 다시 넣을 수도 있게」) ══
+   왜 못 지웠나:
+   - 줄 「🗑 삭제」 목록(줄 수정·삭제·삽입 v001)은 값이 들어간 줄만 보여 준다 → 값이 없는 빈 줄(잘못 들어온 품목)은 지울 버튼이 없었다.
+   - 오븐 시작·종료, 금속 작업 전·후 줄은 🔒 삭제 불가라서 품목 하나를 통째로 뺄 방법이 없었다.
+   - 그래서 현장은 다음 단계로 넘어가려고 임시 값을 넣었다(12/11 구운 밀소금빵 급냉).
+   고친 것:
+   - 오븐·급냉·배합·금속 일지 화면 아래 「🧹 품목 정리」 → 이 일지에 들어 있는 품목 목록(이 공정 대상인지, 값이 있는지 표시).
+   - 「🗑 빼기」: 사유를 고르고(잘못 들어간 품목 / 다음 단계가 막혀 임시로 넣은 값 / 같은 품목이 두 번 / 기타) → 실제 값이 들어 있으면 빨간 경고 한 번 더 → 뺌.
+     그 품목의 줄 전부(오븐 시작·종료 포함, 금속은 제품 확인 줄·통과량 칸)를 뺀다. 금속 작업 전·후 점검 줄은 모든 품목 공용이라 건드리지 않는다.
+   - 「↩ 다시 넣기」: 뺀 품목(이 기능이나 줄 🗑 삭제로 지운 줄)을 원래 값 그대로 되살린다. 다른 기기에 남은 삭제 표시와 부딪히지 않게 새 번호로 넣는다.
+   - 기록: 빼기·다시 넣기마다 변경 기록(g.chg + 서버 plog 'ccpchg~')에 누가·언제·어느 기기·사유·원래 값을 남긴다(「📝 고친 기록」에서 보임).
+     승인된 일지를 고치면 예전처럼 승인이 풀린다.
+   - K-HACCP 자동 작성은 g.rows·g.del만 읽으므로 뺀 줄은 작성되지 않고, 다시 넣은 줄은 작성 대상이 된다. */
+(function () {
+  if (!window.FIELD_APP || window.__fpm) return;
+  const VER = 'v030', BUILT = '2026-12-11 20:55';
+  const TYPES = ['oven', 'freeze', 'mix', 'metal'];
+  const TN = { oven: '오븐 가열', freeze: '급속냉동', mix: '배합', metal: '금속검출' };
+  const VALF = ['time', 'temp', 'min', 'core', 't1', 'v1', 't2', 'v2', 'start', 'kg', 'room', 'end', 'fe', 'sus', 'p', 'fep', 'susp'];
+  const META = new Set(['id', 'us', 'fx', 'at', 'mt']);
+  const TPL = { oven: { tag: '', time: '', temp: '', min: '', core: '' }, freeze: { t1: '', v1: '', t2: '', v2: '' }, mix: { start: '', kg: '', temp: '', room: '', end: '' }, metal: { kind: 'item', time: '', fe: '', sus: '', p: '', fep: '', susp: '' } };
+  const WHY = ['이 공정 대상이 아닌 품목(잘못 들어감)', '다음 단계가 막혀 임시로 넣은 값', '같은 품목이 두 번 들어감', '기타(직접 확인 필요)'];
+  const F = () => window.__fxRow || {};
+  const sh = n => { try { return fldShort(n || ''); } catch (e) { return String(n || ''); } };
+  const nowIso = () => new Date().toISOString();
+  const fmtAt = s => { const d = new Date(s); return isNaN(d) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const liveRows = g => { const del = new Set((g && g.del) || []); return ((g && g.rows) || []).filter(r => !del.has(r.id)); };
+  const keyOf = (type, r) => type === 'mix' ? (r.code || ('mix:' + r.name)) : r.code;
+  const rawOf = r => { const o = {}; Object.keys(r || {}).forEach(f => { if (!META.has(f) && r[f] != null && typeof r[f] !== 'object') o[f] = r[f]; }); return o; };
+  const hasV = r => VALF.some(f => r && r[f] !== '' && r[f] != null);
+  /* 이 일지의 품목 묶음 (금속 작업 전·후 공용 줄은 빼고) */
+  const groups = g => { const type = g.type, m = new Map(); const add = (k, name, sec, x) => { if (!k) return; if (!m.has(k)) m.set(k, { key: k, name: name || k, rows: [], pass: [] }); m.get(k)[sec].push(x); };
+    liveRows(g).forEach(r => { if (type === 'metal' && r.kind !== 'item' && !r.code) return; add(keyOf(type, r), r.name, 'rows', r); });   /* 금속: 품목별 작업 전·후(코드 있는 줄)는 같이, 공용(코드 없는 줄)은 빼지 않음 */
+    if (type === 'metal') { const del = new Set(g.del || []); (g.pass || []).filter(p => !del.has(p.id)).forEach(p => add(p.code, p.name, 'pass', p)); }
+    return [...m.values()]; };
+  const target = (type, key, name, D) => { if (type === 'mix' || /^mix:/.test(key)) return true; if (type === 'freeze' && window.__ccpFreezeOk) return __ccpFreezeOk(key, name, D);
+    const sv = window.__ccpCtxD; window.__ccpCtxD = D; try { return !!ccpOf(prodItem(key) || { code: key, name })[type]; } catch (e) { return true; } finally { window.__ccpCtxD = sv; } };
+  /* 뺀 줄(변경 기록의 「삭제」 중 아직 없는 줄, 다시 넣지 않은 것) → 품목 묶음 */
+  const deleted = g => { const cur = new Set(((g.rows || []).concat(g.pass || [])).map(x => x.id)); const back = new Set((g.chg || []).filter(e => e.act === '삽입' && e.from).map(e => e.from)); const m = new Map();
+    (g.chg || []).forEach(e => { if (!e || e.act !== '삭제' || !e.id || cur.has(e.id) || back.has(e.id) || !(e.raw || e.before)) return; if (g.type === 'metal' && e.sec !== 'pass' && /^(pre|post)$/.test(((e.raw || e.before) || {}).kind || '') && !((e.raw || e.before) || {}).code) return;
+      const k = e.grp || e.id; if (!m.has(k)) m.set(k, { key: k, name: e.nm || '', at: e.at, by: e.by, why: e.why || '', items: [] }); m.get(k).items.push(e); });
+    return [...m.values()].sort((a, b) => String(b.at).localeCompare(String(a.at))); };
+  const unapprove = (g, txt) => { if (!g.apAt) return; g.hist = (g.hist || []).slice(-99); g.hist.push({ at: nowIso(), by: (F().who ? F().who() : ''), f: txt, from: '', to: '', ap: g.apBy || '' }); g.apAt = ''; g.apBy = ''; };
+  const commit = g => { try { ccpAutoDev(g); } catch (e) {} try { F().snap && F().snap(g); } catch (e) {} ccpTouch(g); try { save(); } catch (e) {} };
+
+  /* ── 빼기 ── */
+  const doDel = (type, key, why, opt) => { opt = opt || {}; const g = fldLog(type); if (!g) return 0; const grp = groups(g).find(x => x.key === key); if (!grp) return 0;
+    const X = F(); if (!X.addChg) { toast('기록 기능을 못 찾아 빼지 않았습니다 — 새로고침 후 다시 해 주세요'); return 0; }
+    const gid = 'pm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), by = opt.by ? { by: opt.by } : {};
+    const rs = grp.rows.slice(), ps = grp.pass.slice();
+    rs.forEach(r => { const i = g.rows.indexOf(r); if (i >= 0) g.rows.splice(i, 1); });
+    ps.forEach(p => { const i = (g.pass || []).indexOf(p); if (i >= 0) g.pass.splice(i, 1); });
+    g.del = (g.del || []).concat(rs.map(r => r.id), ps.map(p => p.id)).slice(-300);
+    g.pmX = Object.assign({}, g.pmX || {}); g.pmX[key] = { off: 1, at: nowIso() };   /* 뺀 품목: 자동으로 빈 줄을 다시 만들지 않게 */
+    unapprove(g, sh(grp.name) + ' 품목 빼기(' + why + ')');
+    rs.forEach(r => X.addChg(g, Object.assign({ act: '삭제', id: r.id, nm: sh(r.name), lab: (X.labOf ? X.labOf(type, r) : '') + ' · 품목 빼기 — 사유: ' + why, before: X.pick ? X.pick(r) : rawOf(r), raw: rawOf(r), sec: 'rows', grp: gid, why }, by)));
+    ps.forEach(p => X.addChg(g, Object.assign({ act: '삭제', id: p.id, nm: sh(p.name), lab: '통과량 칸(통과 ' + (p.passed || '—') + ') · 품목 빼기 — 사유: ' + why, before: {}, raw: rawOf(p), sec: 'pass', grp: gid, why }, by)));
+    commit(g);
+    if (FLD.code === key) { FLD.code = ''; FLD.name = ''; FLD.step = 'type'; }
+    return rs.length + ps.length; };
+  /* ── 다시 넣기 ── */
+  const doBack = (type, gkey, opt) => { opt = opt || {}; const g = fldLog(type); if (!g) return 0; const dg = deleted(g).find(x => x.key === gkey); if (!dg) return 0;
+    const X = F(); if (!X.addChg) { toast('기록 기능을 못 찾아 넣지 않았습니다 — 새로고침 후 다시 해 주세요'); return 0; }
+    const gid = 'pb' + Date.now().toString(36), made = [];
+    g.rows = g.rows || []; g.pass = g.pass || []; g.items = g.items || [];
+    dg.items.forEach(e => { const src = Object.assign({}, e.raw || e.before || {}); delete src.id;
+      if (e.sec === 'pass') { const p = Object.assign({ passed: '', det: '', note: '특이 사항 없음' }, src, { id: 'mp:' + (src.code || '') + ':' + ccpRid() }); g.pass.push(p); made.push(['pass', p, e]); return; }
+      const r = Object.assign({}, TPL[type] || {}, src, { id: ccpRid() });
+      if (type === 'metal') { if (r.kind === 'pre') g.rows.unshift(r); else if (r.kind === 'post') g.rows.push(r); else { const post = g.rows.findIndex(x => x.kind === 'post'); if (post < 0) g.rows.push(r); else g.rows.splice(post, 0, r); } } else g.rows.push(r);
+      r.fx = { ins: 1, at: nowIso() }; made.push(['rows', r, e]);
+      if (r.code && !String(r.code).startsWith('mix:') && !g.items.includes(r.code)) g.items.push(r.code); });
+    g.pmX = Object.assign({}, g.pmX || {}); made.forEach(([, x]) => { const k = keyOf(type, x); if (k) g.pmX[k] = { off: 0, at: nowIso() }; });
+    unapprove(g, sh(dg.name) + ' 품목 다시 넣기');
+    made.forEach(([sec, x, e]) => X.addChg(g, Object.assign({ act: '삽입', id: x.id, nm: sh(x.name), lab: (sec === 'pass' ? '통과량 칸' : (X.labOf ? X.labOf(type, x) : '')) + ' · 다시 넣기(' + fmtAt(e.at) + ' 뺀 것)', row: sec === 'pass' ? {} : (X.pick ? X.pick(x) : rawOf(x)), from: e.id, grp: gid }, opt.by ? { by: opt.by } : {})));
+    commit(g); return made.length; };
+  window.__fpm = { VER, BUILT, groups, deleted, doDel, doBack };
+  /* 뺀 품목은 일지 틀 만들기(ccpEnsure→ccpAddItem)가 빈 줄로 되살리지 않게 (예전에는 줄을 지워도 「다시 시작」 규칙이 빈 줄을 곧바로 다시 만들었음) */
+  const _addI = ccpAddItem;
+  ccpAddItem = function (g, x) { try { const k = x && x.code; if (g && k && g.pmX && g.pmX[k] && g.pmX[k].off) return false; } catch (e) {} return _addI.apply(this, arguments); };
+  /* 기기끼리 합칠 때 뺀 표시는 품목마다 나중 것으로 */
+  const _mg = ccpMerge;
+  ccpMerge = function (a, b) { const out = _mg.apply(this, arguments); try { const A = (a && a.pmX) || {}, B = (b && b.pmX) || {}; const ks = new Set([...Object.keys(A), ...Object.keys(B)]); if (ks.size) { const m = {}; ks.forEach(k => { const x = A[k], y = B[k]; m[k] = !x ? y : !y ? x : (String(y.at) > String(x.at) ? y : x); }); out.pmX = m; } } catch (e) {} return out; };
+
+  /* ── 화면 ── */
+  const st = document.createElement('style');
+  st.textContent = '#fld .fpm-open{display:block;width:100%;min-height:56px;margin:14px 0 6px;border-radius:12px;border:2px dashed #ADB5BD;background:#F8F9FA;color:#1F2328!important;font-size:17px;font-weight:800;cursor:pointer}'
+    + '.fpm-it{display:flex;align-items:center;gap:10px;background:#F6F7F9;border:1px solid #D0D7DE;border-radius:12px;padding:10px 12px;margin:8px 0}.fpm-it.no{background:#FFF8F0;border-color:#FFC078}.fpm-it.gone{background:#F1F3F5;border-style:dashed}'
+    + '.fpm-tx{flex:1;min-width:0;word-break:keep-all}.fpm-tx b{display:block;font-size:19px;font-weight:900;color:#1F2328}.fpm-tx small{display:block;font-size:15px;font-weight:700;color:#495057;line-height:1.45}'
+    + '.fpm-lb{display:inline-block;font-size:13px;font-weight:900;border-radius:8px;padding:1px 8px;margin:3px 4px 0 0;white-space:nowrap}.fpm-lb.ok{background:#D3F9D8;color:#2B8A3E}.fpm-lb.no{background:#FFE8CC;color:#B35C00}.fpm-lb.v{background:#FFE3E3;color:#C92A2A}.fpm-lb.e{background:#E9ECEF;color:#495057}'
+    + '.fpm-it button{flex:none;min-height:56px;min-width:92px;padding:4px 12px;border-radius:12px;font-size:17px;font-weight:900;cursor:pointer;background:#fff}.fpm-it .d{border:2px solid #C62828;color:#C62828}.fpm-it .b{border:2px solid #1864AB;color:#1864AB}'
+    + '.fpm-h{font-size:17px;font-weight:900;color:#495057;margin:16px 0 4px}.fpm-why{display:grid;gap:8px;margin:10px 0}.fpm-why button{min-height:56px;border-radius:12px;border:2px solid #CED4DA;background:#fff;font-size:17px;font-weight:800;color:#1F2328;text-align:left;padding:6px 14px;cursor:pointer;word-break:keep-all}'
+    + '.fpm-why button.on{border-color:#C62828;background:#FFF5F5;color:#C62828}.fpm-warn{margin:10px 0;padding:12px 14px;border-radius:12px;background:#FFF5F5;border:2px solid #FFA8A8;color:#C92A2A;font-size:17px;font-weight:800;line-height:1.5;word-break:keep-all}'
+    + '.fxr-yes[disabled]{background:#E9ECEF!important;color:#868E96!important}.fpm-back{background:#1864AB!important}';
+  document.head.appendChild(st);
+  const btnHtml = () => TYPES.includes(FLD.type) ? '<button type="button" class="fpm-open" data-fpm="open">🧹 품목 정리 — 잘못 들어간 품목 빼기 · 다시 넣기</button>' : '';
+  const _mo = fldModeHtml; fldModeHtml = function () { const h = _mo.apply(this, arguments); try { return h + btnHtml(); } catch (e) { return h; } };
+  const _ty = fldTypeHtml; fldTypeHtml = function () { const h = _ty.apply(this, arguments); try { return h + btnHtml(); } catch (e) { return h; } };
+  let BG = null, TYPE = '';
+  const close = () => { if (BG) BG.remove(); BG = null; };
+  const card = (inner, wide) => { close(); BG = document.createElement('div'); BG.className = 'fxr-bg'; BG.innerHTML = '<div class="fxr-card" role="dialog"' + (wide ? ' style="max-width:680px"' : '') + '>' + inner + '</div>'; document.body.appendChild(BG);
+    BG.addEventListener('click', ev => { if (ev.target === BG) close(); }); };
+  const lineTx = (type, r) => { const X = F(); try { return (X.labOf ? X.labOf(type, r) : '') + ' · ' + (X.valTx ? X.valTx(type, r) : ''); } catch (e) { return ''; } };
+  const panel = () => { const type = TYPE, g = fldLog(type), D = fldD(); if (!g) { toast('오늘 ' + (TN[type] || '') + ' 일지가 없습니다'); return; }
+    const gs = groups(g), ds = deleted(g);
+    const it = gs.map(x => { const tg = target(type, x.key, x.name, D), v = x.rows.some(hasV) || x.pass.some(p => p.det !== '' && p.det != null);
+      return '<div class="fpm-it' + (tg ? '' : ' no') + '"><div class="fpm-tx"><b>' + esc(sh(x.name)) + '</b><small>' + (tg ? '<span class="fpm-lb ok">이 공정 대상</span>' : '<span class="fpm-lb no">이 공정 대상 아님</span>')
+        + (v ? '<span class="fpm-lb v">값 있음</span>' : '<span class="fpm-lb e">빈 줄</span>') + ' ' + x.rows.length + '줄' + (x.pass.length ? ' · 통과량 칸' : '') + '</small></div>'
+        + '<button type="button" class="d" data-fpm="del" data-k="' + esc(x.key) + '">🗑 빼기</button></div>'; }).join('');
+    const dd = ds.map(x => '<div class="fpm-it gone"><div class="fpm-tx"><b>' + esc(x.name || x.key) + '</b><small>' + esc(fmtAt(x.at) + ' · ' + (x.by || '') + ' 뺌 · ' + x.items.length + '줄') + (x.why ? '<br>사유: ' + esc(x.why) : '') + '</small></div>'
+      + '<button type="button" class="b" data-fpm="back" data-k="' + esc(x.key) + '">↩ 다시 넣기</button></div>').join('');
+    card('<h3 class="n">🧹 ' + esc(TN[type] || type) + ' 일지 품목 정리 · ' + esc(D.slice(5).replace('-', '/')) + '</h3>'
+      + '<div class="fxr-note" style="margin-top:0">떠 있으면 안 되는 품목은 「🗑 빼기」로 뺍니다. 뺀 품목은 아래 「↩ 다시 넣기」로 원래 값 그대로 되살릴 수 있고, 누가·언제·사유는 고친 기록에 남습니다.' + (type === 'metal' ? '<br>작업 전·작업 후 점검 줄은 모든 품목 공용이라 여기서 빼지 않습니다.' : '') + '</div>'
+      + '<div class="fpm-h">지금 들어 있는 품목</div>' + (it || '<div class="fxr-one">들어 있는 품목이 없습니다.</div>')
+      + (dd ? '<div class="fpm-h">뺀 품목 (다시 넣을 수 있음)</div>' + dd : '')
+      + '<div class="fxr-bts" style="margin-top:14px"><button type="button" class="fxr-no" data-fpm="close">닫기</button></div>', true); };
+  let PEND = null;
+  const askDel = key => { const type = TYPE, g = fldLog(type), D = fldD(); const x = g && groups(g).find(y => y.key === key); if (!x) return panel();
+    const tg = target(type, x.key, x.name, D), v = x.rows.some(hasV) || x.pass.some(p => p.det !== '' && p.det != null); PEND = { key, why: tg ? '' : WHY[0], v, name: x.name };
+    const draw = () => card('<h3>「' + esc(sh(x.name)) + '」을(를) ' + esc(TN[type]) + ' 일지에서 뺄까요?</h3>'
+      + x.rows.map(r => '<div class="fxr-one">' + esc(lineTx(type, r)) + (r.sg ? ' · ' + esc(r.sg) : '') + '</div>').join('') + (x.pass.length ? '<div class="fxr-one">통과량 칸 · 통과 ' + esc(x.pass[0].passed || '—') + ' · 검출 ' + esc(x.pass[0].det || '—') + '</div>' : '')
+      + '<div class="fpm-h">사유를 고르세요</div><div class="fpm-why">' + WHY.map((w, i) => '<button type="button" data-fpm="why" data-i="' + i + '" class="' + (PEND.why === w ? 'on' : '') + '">' + (PEND.why === w ? '✓ ' : '') + esc(w) + '</button>').join('') + '</div>'
+      + '<div class="fxr-note">뺀 품목은 화면과 K-HACCP 일지 자료에서 빠집니다. 원래 값·누가·언제·사유는 고친 기록에 남고, 「↩ 다시 넣기」로 되살릴 수 있습니다.</div>'
+      + '<div class="fxr-bts"><button type="button" class="fxr-no" data-fpm="panel">취소</button><button type="button" class="fxr-yes" data-fpm="delgo"' + (PEND.why ? '' : ' disabled') + '>🗑 빼기</button></div>');
+    PEND.draw = draw; draw(); };
+  const warnDel = () => { const type = TYPE; card('<h3>⚠ 실제 값이 들어 있는 줄입니다</h3><div class="fpm-warn">「' + esc(sh(PEND.name)) + '」 ' + esc(TN[type]) + ' 줄에 시각·온도 같은 값이 들어 있습니다.<br>정말 잰 값이면 빼지 말고 「✎ 수정」으로 고쳐 주세요.<br>사유: ' + esc(PEND.why) + '</div>'
+      + '<div class="fxr-bts"><button type="button" class="fxr-no" data-fpm="panel">취소</button><button type="button" class="fxr-yes" data-fpm="delok">그래도 빼기</button></div>'); };
+  const finishDel = () => { const n = doDel(TYPE, PEND.key, PEND.why); const nm = PEND.name; PEND = null; close(); try { fieldRender(); } catch (e) {} if (n) toast('🗑 ' + sh(nm) + ' — ' + TN[TYPE] + ' 일지에서 뺐습니다 (기록은 남습니다)'); };
+  const askBack = key => { const type = TYPE, g = fldLog(type); const x = g && deleted(g).find(y => y.key === key); if (!x) return panel();
+    card('<h3 class="n">「' + esc(x.name || key) + '」을(를) 다시 넣을까요?</h3>' + x.items.map(e => '<div class="fxr-one">' + esc(e.lab || '') + '</div>').join('')
+      + '<div class="fxr-note">뺐던 줄이 원래 값 그대로 다시 들어갑니다(빈 줄이었으면 빈 줄로). 다시 넣은 것도 고친 기록에 남습니다.</div>'
+      + '<div class="fxr-bts"><button type="button" class="fxr-no" data-fpm="panel">취소</button><button type="button" class="fxr-yes fpm-back" data-fpm="backok" data-k="' + esc(key) + '">↩ 다시 넣기</button></div>'); };
+  document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-fpm]'); if (!b) return; ev.preventDefault(); ev.stopImmediatePropagation();
+    try { if (window.fldBeep) window.fldBeep(); } catch (e) {}
+    const a = b.dataset.fpm;
+    try {
+      if (a === 'open') { TYPE = FLD.type; return panel(); }
+      if (a === 'close') return close();
+      if (a === 'panel') { PEND = null; return panel(); }
+      if (a === 'del') return askDel(b.dataset.k);
+      if (a === 'why') { if (PEND) { PEND.why = WHY[+b.dataset.i]; PEND.draw(); } return; }
+      if (a === 'delgo') { if (!PEND || !PEND.why) return; return PEND.v ? warnDel() : finishDel(); }
+      if (a === 'delok') { if (PEND) finishDel(); return; }
+      if (a === 'back') return askBack(b.dataset.k);
+      if (a === 'backok') { const n = doBack(TYPE, b.dataset.k); close(); try { fieldRender(); } catch (e) {} if (n) toast('↩ 다시 넣었습니다 (기록이 남습니다)'); return; }
+    } catch (e) { close(); toast('처리 중 문제가 생겨 멈췄습니다: ' + e.message); } }, true);
   try { if (FLD.open) fieldRender(); } catch (e) {}
 })();
