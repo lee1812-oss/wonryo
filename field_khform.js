@@ -64,6 +64,8 @@
     const m = new Map(); const add = (c, n) => { if (c && !m.has(c)) m.set(c, { code: c, name: n || c }); };
     if (type === 'metal') (g.pass || []).forEach(p => add(p.code, p.name));
     live(g).forEach(r => { if (type === 'metal' && r.kind !== 'item') return; add(r.code, r.name); });
+    /* 2026-12-11 (생산실 앱 v029): 급속냉동은 그날 기준 CCP 대상(생지) 품목만 — 오븐 제품 줄은 표에서 빼고 기록은 그대로 둠 */
+    if (type === 'freeze' && window.__ccpFreezeOk) { let D = ''; try { D = dd(); } catch (e) {} return [...m.values()].filter(p => { try { return __ccpFreezeOk(p.code, p.name, D); } catch (e) { return true; } }); }
     return [...m.values()];
   }
   const ordTag = t => t === '시작' ? 0 : t === '종료' ? 2 : 1;
