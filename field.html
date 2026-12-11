@@ -55,7 +55,7 @@ window.FIELD_APP = true;
    - 로그인하면 서버가 준 공유 열쇠로 field_staff.json(잠긴 묶음)을 열어 이 기기를 생산실 앱에 「로그인 유지」 상태로 만든다 → 통합 재고관리 비밀번호는 직원에게 알려 주지 않는다.
    - 이미 생산실 앱에 로그인된 기기(생산실 키오스크·태블릿·사무실 PC)와 예전에 통합 재고관리 아이디로 로그인했던 기기는 예전 그대로 연다.
    - 관리자가 그 직원을 지우거나 비밀번호를 초기화하면(서버 acChk = gone) 다음에 열 때 이 기기의 생산실 열쇠도 지운다. */
-var FIELD_STAFF_VER = 'v029', FIELD_STAFF_BUILT = '2026-12-11 20:40';   /* v029: CCP 품목별 흐름(생지 급냉 중에도 오븐 제품 금속검출이 같이 뜸, 급냉은 생지만) */   /* v028: 직원 로그인 기기 = 직원 모드(생산실·CCP 화면만, field_patch.js 맨 아래·index.html 머리 블록) */
+var FIELD_STAFF_VER = 'v030', FIELD_STAFF_BUILT = '2026-12-11 20:55';   /* v030: CCP 일지 「🧹 품목 정리」(잘못 들어간 품목 빼기·다시 넣기, 사유·기록) */   /* v029: CCP 품목별 흐름(생지 급냉 중에도 오븐 제품 금속검출이 같이 뜸, 급냉은 생지만) */   /* v028: 직원 로그인 기기 = 직원 모드(생산실·CCP 화면만, field_patch.js 맨 아래·index.html 머리 블록) */
 var ACCT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec';
 var MAIN_LSK = 'wonryo_lock_v1', MAIN_SSK = 'wonryo_sess_v1', MAIN_IDK = 'wonryo_login_id', MAIN_REMID = 'wonryo_login_remid', MAIN_PREF = 'wonryo_login_pref', LOGIN_ID = '빵을그리다';
 var TOKK = 'wonryo_hck_tok', NAMESK = 'wonryo_hck_names', DEVK = 'wr_devid_v278', STAFFK = 'wonryo_field_staff', ADMK = 'wonryo_field_admin';
