@@ -164,12 +164,14 @@
       F.types.forEach(t => { const T = FLD_T[t], sx = fldTileStat(t), nx = fldNext(t), rel = use.filter(c => typesOf(c).includes(t)).map(c => nameOf(F.by, c));
         steps.push({ k: t, ico: T.ico, nm: T.nm, c: T.c, f: 'data-fgo="' + t + '"', done: sx.cls === 'ok', sub: (rel.length ? rel.join(', ') + ' · ' : '') + sx.t, cls: sx.cls === 'mute' ? '' : sx.cls, due: nx }); });
       if (F.codes.length) steps.push({ k: 'qty', ico: '📦', nm: '생산량 입력', c: '#5F3DC4', f: 'data-f="qty"', done: sentN > 0 && !cartN, sub: cartN ? '담은 품목 ' + cartN + '개 — 「이카운트로 보내기」 전' : sentN ? '오늘 보낸 생산 ' + sentN + '건' : '작업이 끝나면 박스 수 입력 → 이카운트·생산작업일보', cls: cartN ? 'warn' : sentN ? 'ok' : '' });
-      const nowI = steps.findIndex(x => !x.done);
+      /* v029 (2026-12-11): 「지금 할 차례」는 품목마다 — 생지 급냉 중이어도 오븐 끝난 제품은 금속검출이 같이 뜸 (아래 「CCP 품목별 흐름」 블록) */
+      let nowS = new Set(); try { if (window.__ccpNowSet) nowS = __ccpNowSet(steps, use, typesOf, F, c => nameOf(F.by, c)); } catch (eN) { nowS = new Set(); }
+      if (!nowS.size) { const i0 = steps.findIndex(x => !x.done); if (i0 >= 0) nowS.add(i0); }
       let g = '';
       if (F.codes.length > 1) g += '<div class="fsf-pk"><span class="lb">어떤 품목의 단계를 볼까요?</span><button type="button" data-ffocus=""' + (focus ? '' : ' class="on"') + '>전체 ' + F.codes.length + '개</button>' + F.codes.map(c => '<button type="button" data-ffocus="' + esc(c) + '"' + (focus === c ? ' class="on"' : '') + '>' + esc(nameOf(F.by, c)) + '</button>').join('') + '</div>';
       g += '<div class="fsf">' + steps.map((x, i) => (i ? '<div class="fsf-ar"><span>▼</span></div>' : '')
-        + '<button type="button" class="fsf-c' + (x.done ? ' done' : '') + (i === nowI ? ' now' : '') + '" ' + x.f + ' style="--c:' + x.c + '"><span class="n">' + NUM[i] + '</span><span class="t"><b>' + x.ico + ' ' + esc(x.nm)
-        + (x.done ? '<span class="tag">✓ 완료</span>' : i === nowI ? '<span class="tag">지금 할 차례</span>' : '') + '</b><small class="' + (x.cls || '') + '">' + esc(x.sub) + '</small>' + (x.due ? '<small class="due">⏰ ' + esc(x.due) + '</small>' : '') + '</span><span class="go">›</span></button>').join('') + '</div>';
+        + '<button type="button" class="fsf-c' + (x.done ? ' done' : '') + (nowS.has(i) ? ' now' : '') + '" ' + x.f + ' style="--c:' + x.c + '"><span class="n">' + NUM[i] + '</span><span class="t"><b>' + x.ico + ' ' + esc(x.nm)
+        + (x.done ? '<span class="tag">✓ 완료</span>' : nowS.has(i) ? '<span class="tag">지금 할 차례</span>' : '') + '</b><small class="' + (x.cls || '') + '">' + esc(x.sub) + '</small>' + (x.due ? '<small class="due">⏰ ' + esc(x.due) + '</small>' : '') + '</span><span class="go">›</span></button>').join('') + '</div>';
       if (!F.codes.length) g += '<div class="fsf-hint">① 「작업 시작」에서 만들 품목을 누르면, 그 품목에 필요한 단계만 순서대로 나옵니다.<br>예) 몽블랑 → ② 🔥 오븐 가열 → ③ ❄ 급속냉동 → ④ 🧲 금속검출 → ⑤ 📦 생산량 입력</div>';
       return h.slice(0, s) + g + h.slice(e + '</button></div>'.length);
     } catch (er) { return h; } };
@@ -1475,9 +1477,11 @@
    - 이 블록을 지우면 예전 기준(오븐 → 급냉 → 금속)으로 돌아감. */
 (function () { if (!window.FIELD_APP) return;
   const STD = window.CCP_STD = { on: true, pilotFrom: '2026-10-22', officialFrom: '2026-11-01' };
-  const dayOf = () => { try { return fldD(); } catch (e) { return new Date().toISOString().slice(0, 10); } };
+  /* v029 (2026-12-11): 일지 틀을 만드는 날짜(ccpEnsure 의 date)가 있으면 그 날짜 기준 — 화면에 보는 날짜와 다른 날 일지를 만들 때도 그날 기준으로 */
+  const dayOf = () => { if (window.__ccpCtxD) return window.__ccpCtxD; try { return fldD(); } catch (e) { return new Date().toISOString().slice(0, 10); } };
   const newOn = d => { d = d || dayOf(); return (STD.on && d >= STD.pilotFrom) || d >= STD.officialFrom; };
   window.ccpNewStd = newOn;
+  try { const _en = ccpEnsure; ccpEnsure = function (date) { const sv = window.__ccpCtxD; window.__ccpCtxD = date || sv; try { return _en.apply(this, arguments); } finally { window.__ccpCtxD = sv; } }; } catch (e) {}
   const nameOf = it => { try { const r = (it && it.code && prodItem(it.code)) || it; return String((r && r.name) || (it && it.name) || ''); } catch (e) { return String((it && it.name) || ''); } };
   const _c = ccpOf;
   ccpOf = function (it) { const o = _c.apply(this, arguments); if (!o || !newOn()) return o;
@@ -2852,7 +2856,7 @@
    - 윗줄: 화면 폭이 좁으면 단계적으로 줄인다(1 여백 → 2 글자 숨김(아이콘만) → 3 글자 작게 → 4 더 작게 → 5 전체 축소). 줄바꿈이 없어질 때까지.
    - 기록·버튼 동작은 건드리지 않는다. 이 블록을 지우면 예전 모양으로 돌아간다. */
 (function () { if (!window.FIELD_APP) return;
-  const FHX_VER = 'v028', FHX_BUILT = '2026-12-04 13:17';   /* v028 (2026-12-04): 직원 모드 — 직원 로그인 휴대폰은 생산실·CCP 화면만 (맨 아래 블록) */   /* v027 (2026-12-04): 터치 최우선 블록 기본 꺼짐 — 키오스크 터치 전혀 안 됨 신고, 원인 분리용 */    /* v026 (2026-12-04): 새 판 자동 받기 — 서버 파일이 바뀌면 5분 넘게 안 만지고 첫 화면·단계 화면일 때만 조용히 새로 고침(입력 중엔 안 함). 키오스크가 옛 판으로 남아 12/01 오븐 기준이 안 보이던 문제 */    /* v025 (2026-12-04): 터치 최우선 — 손가락이 닿아 있는 동안 자동 새로 그리기 미루기·놓친 터치 대신 누르기·길게 누르기 메뉴 막기 (맨 끝 블록) + 오븐 가열 한계기준 12/01부터 몽블랑·빅몽블랑 160±3℃ (index.html 기준표·수기 일지 B) */   /* v024 (2026-12-04): CCP QR(field.html)로 처음 여는 휴대폰은 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호) → 통합 재고관리 비밀번호 없이 생산실 앱 열림 (field.html·field_staff.json) */   /* v023 (2026-12-02): 빅크로와상 낱개(DBA4 DB.빅크로와상 1EA) 품목 추가 — 작업 시작·오븐 가열·생산량 입력 */   /* v022 (2026-12-01): 오븐·급냉·금속 일지 위 품목 버튼 어느 것을 눌러도 「✕ 빼기」가 나오게 (예전엔 작업 시작 기록이 있는 품목만, 품목 고른 뒤 빼기 v002) */   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
+  const FHX_VER = 'v029', FHX_BUILT = '2026-12-11 20:40';   /* v029 (2026-12-11): CCP 품목별 흐름 — 같은 날 생지(급냉→금속)와 오븐 제품(오븐→금속)을 같이 만들 때 오븐 제품에 급냉이 뜨지 않게, 생지 급냉 중에도 오븐 제품 금속검출이 「지금 할 차례」로 같이 뜨게 (맨 끝 블록·수기 일지 B) */   /* v028 (2026-12-04): 직원 모드 — 직원 로그인 휴대폰은 생산실·CCP 화면만 (맨 아래 블록) */   /* v027 (2026-12-04): 터치 최우선 블록 기본 꺼짐 — 키오스크 터치 전혀 안 됨 신고, 원인 분리용 */    /* v026 (2026-12-04): 새 판 자동 받기 — 서버 파일이 바뀌면 5분 넘게 안 만지고 첫 화면·단계 화면일 때만 조용히 새로 고침(입력 중엔 안 함). 키오스크가 옛 판으로 남아 12/01 오븐 기준이 안 보이던 문제 */    /* v025 (2026-12-04): 터치 최우선 — 손가락이 닿아 있는 동안 자동 새로 그리기 미루기·놓친 터치 대신 누르기·길게 누르기 메뉴 막기 (맨 끝 블록) + 오븐 가열 한계기준 12/01부터 몽블랑·빅몽블랑 160±3℃ (index.html 기준표·수기 일지 B) */   /* v024 (2026-12-04): CCP QR(field.html)로 처음 여는 휴대폰은 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호) → 통합 재고관리 비밀번호 없이 생산실 앱 열림 (field.html·field_staff.json) */   /* v023 (2026-12-02): 빅크로와상 낱개(DBA4 DB.빅크로와상 1EA) 품목 추가 — 작업 시작·오븐 가열·생산량 입력 */   /* v022 (2026-12-01): 오븐·급냉·금속 일지 위 품목 버튼 어느 것을 눌러도 「✕ 빼기」가 나오게 (예전엔 작업 시작 기록이 있는 품목만, 품목 고른 뒤 빼기 v002) */   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
   const st = document.createElement('style');
   st.textContent = [
     '#fld .fld-top{flex-wrap:wrap;row-gap:4px}',
@@ -3640,5 +3644,79 @@
   }, true);
   /* 혹시 통합 재고관리 쪽 덮개(무게 검증·실사 wvOv, tcOv)가 열리면 바로 닫기 */
   try { new MutationObserver(function () { ['wvOv', 'tcOv'].forEach(function (id) { var o = document.getElementById(id); if (o) { o.remove(); document.body.style.overflow = ''; say(); } }); }).observe(document.body, { childList: true }); } catch (e) {}
+  try { if (FLD.open) fieldRender(); } catch (e) {}
+})();
+
+
+/* ══ CCP 품목별 흐름 v029 · 2026-12-11 (사용자 「굴뚝빵 생지는 급냉이 CCP인데, 같은 날 오븐 가열 뒤 금속검출로 넘어가야 하는 빵을 만들어도 급냉 중이 떠. 생산 품목에 맞는 CCP가 떠야 해」) ══
+   원인 두 가지:
+   ① 첫 화면 「지금 할 차례」가 단계 하나만 골랐다(전체 품목을 합쳐 앞 단계부터). 생지가 급냉고에 들어가 있으면(넣음~꺼냄 최대 24시간)
+      ③ 급속냉동이 계속 「지금 할 차례」라서, 오븐을 끝낸 몽블랑·소금빵의 ④ 금속검출이 숨었다.
+   ② 급냉 일지에 오븐 제품 줄이 섞였다. 통합 재고관리 쪽 예전 연결표(오븐 제품 = 오븐+급냉+금속)로 만든 빈 줄이 공유되면서
+      급냉 화면·급냉 완료 수에 오븐 제품이 같이 잡혔다(12/10 몽블랑, 12/11 구운 밀소금빵).
+   고친 것 (화면·흐름만, 기록은 지우거나 바꾸지 않음):
+   - 「지금 할 차례」를 품목마다 따로 계산해서, 품목마다 지금 단계가 다르면 카드가 여러 개 같이 뜬다(생지 → ③ 급속냉동, 오븐 제품 → ④ 금속검출).
+     카드 설명에는 그 단계를 할 품목 이름만 적는다.
+   - 급냉 화면·급냉 완료 수·「급냉 중 n건」 알림·수기 일지(B)의 급속냉동 표는 그날 기준으로 급냉 CCP 대상(생지)인 품목만 센다.
+   - 오븐 제품에 이미 들어간 급냉 값은 지우지 않고 보관하며, 급냉 화면 아래에 「CCP 대상 아님(보관)」으로 한 줄 알려 준다.
+   끄는 법: 기기 localStorage 「fld_ccp_item」=off (예전처럼 단계 하나·급냉 전체 품목). */
+(function () {
+  if (!window.FIELD_APP || window.__ccpItemFlow) return;
+  let off = false; try { off = localStorage.getItem('fld_ccp_item') === 'off'; } catch (e) {}
+  if (off) return;
+  const VER = 'v029', BUILT = '2026-12-11 20:40';
+  window.__ccpItemFlow = { VER, BUILT };
+  const FS = { oven: ['time', 'temp', 'min', 'core'], freeze: ['t1', 'v1', 't2', 'v2'] };
+  const liveRows = g => { const del = new Set((g && g.del) || []); return ((g && g.rows) || []).filter(r => !del.has(r.id)); };
+  /* 그 날짜 기준으로 이 품목이 급속냉동 CCP 대상인지 (생산실 앱 CCP 기준 블록·낱개 블록을 모두 거친 ccpOf 결과) */
+  const fOk = (code, name, D) => { if (!code) return true; const sv = window.__ccpCtxD; window.__ccpCtxD = D || sv;
+    try { const it = prodItem(code) || { code, name }; return !!ccpOf(it).freeze; } catch (e) { return true; } finally { window.__ccpCtxD = sv; } };
+  window.__ccpFreezeOk = fOk;
+  const hiddenFreeze = D => { try { const g = ccpGet(D + '|freeze'); if (!g || g.skip) return []; return liveRows(g).filter(r => !fOk(r.code, r.name, D)); } catch (e) { return []; } };
+  /* 급냉 품목 목록: 대상 품목만 */
+  const _fp = fldProds;
+  fldProds = function (type) { const r = _fp.apply(this, arguments); if (type !== 'freeze') return r; let D = ''; try { D = fldD(); } catch (e) {} return r.filter(p => fOk(p.code, p.name, D)); };
+  /* 급냉 완료 수: 대상 품목 줄만 */
+  const _ts = fldTileStat;
+  fldTileStat = function (type) { if (type !== 'freeze') return _ts.apply(this, arguments);
+    try { const D = fldD(), g = ccpGet(D + '|freeze'); if (!g || g.skip) return _ts.apply(this, arguments);
+      const all = liveRows(g), rs = all.filter(r => fOk(r.code, r.name, D)); if (rs.length === all.length) return _ts.apply(this, arguments);
+      if (!rs.length) return { t: '오늘 일지 없음', cls: 'mute' };
+      const done = rs.filter(r => fldFilled(r, FS.freeze)).length; let bad = 0; rs.forEach(r => { try { if (ccpRowState('freeze', 'rows', r, D).bad.length) bad++; } catch (e) {} });
+      return { t: done + '/' + rs.length + '줄 기록' + (bad ? ' · ⚠ 이탈 ' + bad : ''), cls: bad ? 'bad' : done === rs.length ? 'ok' : 'warn' };
+    } catch (e) { return _ts.apply(this, arguments); } };
+  /* 「급냉 중 n건」 알림: 대상 품목만 */
+  const _nx = fldNext;
+  fldNext = function (type) { if (type !== 'freeze') return _nx.apply(this, arguments);
+    try { const D = fldD(), g = ccpGet(D + '|freeze'); if (!g || g.skip) return ''; const n = liveRows(g).filter(r => r.t1 && !r.t2 && fOk(r.code, r.name, D)).length; return n ? '급냉 중 ' + n + '건 — 꺼낼 때 기록' : ''; }
+    catch (e) { return _nx.apply(this, arguments); } };
+  /* 품목 하나가 그 단계를 끝냈는지 (오븐·급냉은 그 품목 줄만, 금속·배합은 하나의 공용 일지라 전체 기준) */
+  const itemDone = (t, c, D) => {
+    if (t === 'oven' || t === 'freeze') { const g = ccpGet(D + '|' + t); if (!g || g.skip) return false; const rs = liveRows(g).filter(r => r.code === c); if (!rs.length) return false;
+      return rs.every(r => fldFilled(r, FS[t])) && !rs.some(r => { try { return ccpRowState(t, 'rows', r, D).bad.length > 0; } catch (e) { return false; } }); }
+    try { return fldTileStat(t).cls === 'ok'; } catch (e) { return false; } };
+  /* 첫 화면에서 부름: 품목마다 지금 단계 → 「지금 할 차례」 카드 번호들 */
+  window.__ccpNowSet = function (steps, use, typesOf, F, nmOf) {
+    const S = new Set(); if (!steps || !steps.length) return S;
+    if (!steps[0].done) { S.add(0); return S; }
+    const D = fldD(), per = {};
+    (use || []).forEach(c => { const ts = F.types.filter(t => typesOf(c).includes(t)); const cur = ts.find(t => !itemDone(t, c, D)); if (!cur) return;
+      const i = steps.findIndex(s => s.k === cur); if (i >= 0) (per[i] = per[i] || []).push(c); });
+    Object.keys(per).forEach(i => S.add(Number(i)));
+    if ((use || []).length > 1) Object.keys(per).forEach(i => { const st = steps[i]; let sx = ''; try { sx = fldTileStat(st.k).t || ''; } catch (e) {}
+      st.sub = per[i].map(c => nmOf ? nmOf(c) : c).join(', ') + (sx ? ' · ' + sx : ''); });
+    if (!S.size) { const q = steps.findIndex(s => !s.done); if (q >= 0) S.add(q); }
+    return S; };
+  /* 급냉 화면 아래: 대상이 아닌 품목에 들어간 급냉 값이 있으면 보관 안내 한 줄 */
+  const st = document.createElement('style');
+  st.textContent = '#fld .fccp-note{margin:12px 0 4px;padding:12px 14px;border-radius:12px;background:#F1F3F5;border:2px solid #CED4DA;color:#343A40!important;font-size:16px;font-weight:700;line-height:1.5;word-break:keep-all}#fld .fccp-note b{color:#343A40!important}';
+  document.head.appendChild(st);
+  const note = () => { try { if (FLD.type !== 'freeze') return ''; const D = fldD(); const hs = hiddenFreeze(D).filter(r => r.t1 || r.v1 || r.t2 || r.v2); if (!hs.length) return '';
+      return '<div class="fccp-note">ⓘ 참고: 오븐 제품은 오븐 가열 → 금속검출로 끝나고 급속냉동은 CCP가 아닙니다. 아래 급냉 값은 지우지 않고 보관만 합니다(급냉 일지에 넣지 않음).<br>'
+        + hs.map(r => '<b>' + esc(fldShort(r.name || r.code)) + '</b> ' + esc((r.t1 || '--:--') + ' ' + (r.v1 ? r.v1 + '℃' : '') + ' → ' + (r.t2 || '--:--') + ' ' + (r.v2 ? r.v2 + '℃' : ''))).join('<br>') + '</div>'; } catch (e) { return ''; } };
+  const _mo = fldModeHtml;
+  fldModeHtml = function () { const h = _mo.apply(this, arguments); return FLD.type === 'freeze' ? h + note() : h; };
+  const _ty = fldTypeHtml;
+  fldTypeHtml = function () { const h = _ty.apply(this, arguments); return FLD.type === 'freeze' ? h + note() : h; };
   try { if (FLD.open) fieldRender(); } catch (e) {}
 })();
