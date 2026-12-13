@@ -25,7 +25,8 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v031', BUILT = '2026-12-14 09:30';
+  const VER = 'v032', BUILT = '2026-12-14 07:55';
+  /* v032 (2026-12-14) 직원 현장 점검 화면·결과지를 한국식품안전관리인증원 색(주색 #2F72D6, 진한 남색 #32415C, 연한 바탕 #EDF1FB, 맨 위 빨강·파랑 띠)으로. 노랑은 현장 점검 포인트·모드 구분 단추에만. 이혜영 상무님 12/14 「컨러 인증원 스타일」 */
   /* v031 (2026-12-14) 직원 현장 점검에 「노랑 현장 점검 포인트」(인증원 심사 지적 포인트, 자료 sfpts.js = window.SF_PTS) + 「인증원 심사 추가 포인트」 항목(x_, 새 점검(rec.xv)부터만 점수) + 빈 점검표 출력(pts.html). 일지·K-HACCP 기록은 그대로. 이혜영 상무님 12/14 */
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
@@ -1018,6 +1019,31 @@ ${SLIDER_CSS}
 #hck .sfptbar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 #hck .sfptbar button{flex:1 1 230px;min-height:54px;border-radius:12px;border:2px solid #8D6E00;background:#FFEB3B;color:#1A1400;font-size:18px;font-weight:900;font-family:inherit;cursor:pointer;padding:4px 10px}
 #hck .sfptbar button.off{background:#fff}
+/* v032 인증원 색 (노랑은 현장 점검 포인트 상자·모드 단추만) */
+#hck.ylw{background:#EDF1FB}
+#hck.ylw .top{background:#32415C;box-shadow:inset 0 4px 0 0 #2F72D6}
+#hck.ylw .top::before{content:"";position:absolute;left:0;top:0;width:50%;height:4px;background:#D7261E}
+#hck.ylw .top{position:sticky}
+#hck.ylw .sfbd{background:#fff;border:2px solid #2F72D6;color:#32415C}
+#hck.ylw .sfbd b{color:#2F72D6}
+#hck.ylw .sfbd .sep{color:#2F72D6}
+#hck.ylw .sfbd small{color:#32415C}
+#hck.ylw .sech{background:#32415C;border-bottom:0}
+#hck.ylw .sech b{color:#fff}
+#hck.ylw .sec{border-color:#9DB5DE}
+#hck.ylw .fhead{background:#fff;border:2px solid #2F72D6}
+#hck.ylw .fin{background:linear-gradient(rgba(237,241,251,0),#EDF1FB 30%)}
+#hck.ylw h2{color:#32415C}
+#hck.ylw .fin .big,#hck.ylw .sffin .big.prs{background:#2F72D6;border-color:#1F5BB8;color:#fff}
+#hck.ylw .fin .big.sub{background:#fff;color:#32415C;border-color:#32415C}
+#hck.ylw .sfintro{border-color:#2F72D6;background:#fff}
+#hck.ylw .sfintro b,#hck.ylw .sfttl{color:#32415C}
+#hck.ylw .sfttl{border-left:8px solid #FFEB3B;padding-left:8px}
+#hck.ylw .card,#hck.ylw .sfr{border-color:#9DB5DE}
+#hck.ylw .sflb{border-color:#2F72D6;color:#32415C;background:#fff}
+#hck.ylw .sfr .sfp{color:#2F72D6}
+#hck.ylw .sfinfo{background:#fff;color:#32415C;border:1.5px solid #9DB5DE}
+#hck.ylw .qrb{background:#32415C;border-color:#32415C}
 #hck .si .q .xtag{display:inline-block;background:#0D1C42;color:#fff;border-radius:6px;padding:0 7px;font-size:14px;font-weight:900;margin-right:6px;vertical-align:2px;white-space:nowrap}
 #hck.ylw .sfr{border-color:#D4B800}
 #hck .sfttl{font-size:23px;font-weight:900;color:#1A1400;line-height:1.3;margin-bottom:4px;word-break:keep-all}
@@ -1487,7 +1513,7 @@ ${SLIDER_CSS}
     h += '<div class="meta sfme"><span class="prog">' + md(today) + ' · 점검자</span>' + meSel() + '</div>';
     h += '<button class="qrb" data-a="qr">📷 QR 찍어 직원 현장 점검 <span>일지 옆 QR을 찍으면 그 일지 항목으로</span></button>';
     h += '<button class="sflb" data-a="slist">📒 직원 현장 점검 기록 <span>' + all.length + '건 · 최근순 보기</span></button>';
-    h += '<div class="sfptbar"><button data-a="sptab">🖨 노랑 포인트 점검표 출력 <small>(빈 양식 · 일지 12개)</small></button></div>';
+    h += '<div class="sfptbar"><button data-a="sptab">🖨 노랑 포인트 빈 점검표 출력</button></div>';
     h += '<h2>점검할 일지(구역)를 고르세요</h2><div class="cards">' + FORMS.map(f => { const n = all.filter(r => r.f === f.id && r.d === today).length; return '<button class="card" data-a="snew" data-f="' + f.id + '"><span class="ct">' + E(f.t) + '</span><span class="cs">' + E(f.full) + '</span><span class="cm"><span class="ap">점검 항목 ' + sfItems(f).length + '개</span><span class="bd ' + (n ? 'ok' : 'todo') + '">' + (n ? '오늘 ' + n + '회 점검' : '오늘 점검 전') + '</span></span></button>'; }).join('') + '</div>';
     h += '</div>';
     box.innerHTML = h; paintSync();
@@ -1623,7 +1649,8 @@ ${SLIDER_CSS}
     const X = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const W = s => String(s == null ? '' : s).split('\n').map(ln => ln.split(/ +/).filter(Boolean).map(w => '<span class="w">' + X(w) + '</span>').join(' ')).join('<br>');
     const s = sfScore(f, rec), its = sfItems(f, rec), ref = o.phRef || {};
-    const YL = sfPng('#FFEB3B'), YL2 = sfPng('#FFF59D'), YL3 = sfPng('#FFF9C4'), OR = sfPng('#FFD8A8'), GR = sfPng('#E6E6E6');
+    /* v032 인증원 색: 머리 남색 #32415C(흰 글자)·칸 머리·점수판 연한 파랑 #DCE6F8/#EDF1FB, 노랑 YL은 현장 점검 포인트에만 */
+    const YL = sfPng('#FFEB3B'), NV = sfPng('#32415C'), YL2 = sfPng('#DCE6F8'), YL3 = sfPng('#EDF1FB'), OR = sfPng('#FFD8A8'), GR = sfPng('#E6E6E6');
     const under = (png, inner) => '<div class="ul"><img class="ub" src="' + png + '"><div class="uc">' + inner + '</div></div>';
     const CG = '<colgroup><col style="width:8%"><col style="width:42%"><col style="width:17%"><col style="width:33%"></colgroup>';
     const rowT = (png, cells) => { const inner = '<tr>' + cells + '</tr>'; return png ? '<tr><td colspan="4" class="wrapc">' + under(png, '<table class="in">' + CG + inner + '</table>') + '</td></tr>' : inner; };
@@ -1662,7 +1689,7 @@ ${SLIDER_CSS}
     const sbc = (lab, big, tail) => '<td>' + lab + '<br><b>' + big + '</b>' + tail + '</td>';
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' + css + '</style></head><body>' +
       '<div class="top">현장점검 앱 ' + X(o.ver) + ' · 출력 ' + X(o.at) + (o.test ? ' · 시험 미리보기' : '') + '</div>' +
-      '<table class="hd"><colgroup><col style="width:20%"><col style="width:36%"><col style="width:18%"><col style="width:26%"></colgroup><tr><td class="tc" colspan="4">' + under(YL, '<div class="t">빵을그리다 자체 직원 현장 점검 결과</div>') + '</td></tr>' +
+      '<table class="hd"><colgroup><col style="width:20%"><col style="width:36%"><col style="width:18%"><col style="width:26%"></colgroup><tr><td class="tc" colspan="4">' + under(NV, '<div class="t" style="color:#fff">빵을그리다 자체 직원 현장 점검 결과</div>') + '</td></tr>' +
       '<tr><td class="k">일지(구역)</td><td class="v" colspan="3">' + W(f.t + ' · ' + f.full) + '</td></tr>' +
       '<tr><td class="k">점검 날짜</td><td class="v">' + X(rec.d) + ' (' + WD[dObj(rec.d).getDay()] + ')</td><td class="k">시작 시각</td><td class="v">' + X(hmOf(rec.at)) + '</td></tr>' +
       '<tr><td class="k">점검자</td><td class="v" colspan="3">' + X(rec.by || o.by || '') + '</td></tr></table>' +

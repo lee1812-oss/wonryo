@@ -122,7 +122,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 <script src="https://lee1812-oss.github.io/visit-log.js" defer></script>
 </head>
 <body>
-<div id="app-top"><button type="button" class="hc-upd" id="app-upd" title="누르면 새 버전으로 다시 열기">🔄 HACCP 현장점검</button><span id="app-ver">v031 · <i class="vy">2026-</i>12-14 09:30</span></div>
+<div id="app-top"><button type="button" class="hc-upd" id="app-upd" title="누르면 새 버전으로 다시 열기">🔄 HACCP 현장점검</button><span id="app-ver">v032 · <i class="vy">2026-</i>12-14 07:55</span></div>
 <div id="app-ld"><div><b>🧾 HACCP 현장점검</b>불러오는 중입니다…</div></div>
 <style>
 /* v011 안드로이드 앱(APK) 내려받기 안내: 브라우저로 열었을 때만 보임 */
@@ -176,7 +176,8 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 })();
 </script>
 <script>
-/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v031 · 2026-12-14 09:30 ══
+/* ══ 빵을그리다 HACCP 현장점검 (별도 앱) v032 · 2026-12-14 07:55 ══
+- v032 (2026-12-14 07:55): 직원 현장 점검 화면·결과지 색을 인증원 색(#2F72D6·#32415C·#EDF1FB, 빨강·파랑 띠)으로. 노랑은 현장 점검 포인트에만(hcheck.js). 이혜영 상무님 12/14 「컬러 인증원 스타일」
 - v031 (2026-12-14 09:30): 직원 현장 점검에 노랑 「현장 점검 포인트」(인증원 심사 지적 포인트)·「인증원 심사 추가 포인트」 항목·빈 점검표 출력(pts.html). 자료 sfpts.js를 hcheck.js보다 먼저 불러옴. 이혜영 상무님 12/14
 - v030 (2026-12-04 16:46): 직원 현장 점검 단추 순서(출력 후 저장 위·크게, 저장만 아래·작게)·화면 열 때 새 버전 확인(hcheck.js). 이 파일은 버전 표시만 바뀜. 이혜영 상무님 12/04 텔레그램
 - v029 (2026-12-04 15:09): 직원 현장 점검 「🖨 출력 후 저장」(hcheck.js, 인쇄 서버 v010 self:1). 이 파일은 버전 표시만 바뀜. 이혜영 상무님 12/04 음성
@@ -210,7 +211,7 @@ html,body{margin:0;height:100%;background:#F1F3F5;color:#111;font-family:Pretend
 window.HCHECK_APP = true;
 (function () {
   'use strict';
-  var APP_VER = 'v031', APP_BUILT = '2026-12-14 09:30';
+  var APP_VER = 'v032', APP_BUILT = '2026-12-14 07:55';
   var ITER = 210000, SHARE_SALT = 'wonryo-share-v1', ACCT_ITER = 600000, LOGIN_ID = '빵을그리다';
   var TE = new TextEncoder(), TD = new TextDecoder();
   /* 기기 저장 키 — 통합재고관리와 같이 쓰는 것(읽기 위주)과 이 앱 것 */

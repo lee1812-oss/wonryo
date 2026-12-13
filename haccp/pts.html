@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&display=swap">
 <style>
-/* 빵을그리다 HACCP 현장점검 · 빈 직원 현장 점검표(노랑 현장 점검 포인트 포함) v031 · 2026-12-14 09:30
+/* 빵을그리다 HACCP 현장점검 · 빈 직원 현장 점검표(노랑 현장 점검 포인트 포함) v032 · 2026-12-14 07:55
    자료 = sfpts.js(window.SF_PTS, hcheck.js와 같은 자료). 주소 ?f=일지id (없으면 12개 모두). 이혜영 상무님 12/14 요청 */
 @page{size:A4 portrait;margin:9mm 9mm 11mm 9mm;@bottom-center{content:counter(page) " / " counter(pages);font:600 9pt Pretendard,sans-serif;color:#222}}
 *{box-sizing:border-box}
@@ -61,12 +61,12 @@ table.it thead{display:table-header-group}
 </style>
 </head>
 <body>
-<div class="bar"><span class="ver">현장점검 앱 v031 · 2026-12-14 09:30 · 빈 직원 현장 점검표</span><b>직원 현장 점검표 (노랑 = 인증원 심사 포인트)</b>
+<div class="bar"><span class="ver">현장점검 앱 v032 · 2026-12-14 07:55 · 빈 직원 현장 점검표</span><b>직원 현장 점검표 (노랑 = 인증원 심사 포인트)</b>
 <select id="fsel" aria-label="일지 고르기"></select>
 <button id="prn">🖨 출력</button><button class="lt" id="back">◀ 앱으로</button></div>
 <div class="help">현장에서 들고 다니며 노랑 칸을 하나씩 확인하는 종이 점검표입니다. 점수는 1~5에 동그라미, 보완할 점은 메모 칸에 적습니다. <span class="nw">HACCP 일지·K-HACCP</span>와는 따로입니다.</div>
 <div id="out"></div>
-<script src="sfpts.js?v=v031"></script>
+<script src="sfpts.js?v=v032"></script>
 <script>
 (function () {
   var S = window.SF_PTS, out = document.getElementById('out'), sel = document.getElementById('fsel');
@@ -83,7 +83,7 @@ table.it thead{display:table-header-group}
   var CG = '<colgroup><col style="width:6%"><col style="width:56%"><col style="width:17%"><col style="width:21%"></colgroup>';
   function sheet(id) {
     var F = S.forms[id], h = '<section class="sheet">';
-    h += '<div class="vtop"><span>빵을그리다 HACCP 현장점검 · 빈 점검표</span><span>v031 · 2026.12.14</span></div><div class="band"></div>';
+    h += '<div class="vtop"><span>빵을그리다 HACCP 현장점검 · 빈 점검표</span><span>v032 · 2026.12.14</span></div><div class="band"></div>';
     h += '<h1>빵을그리다 자체 직원 현장 점검표<small>' + E(F.t) + ' · ' + E(F.full) + '</small></h1>';
     h += '<table class="meta"><tr><td class="k">점검 날짜</td><td class="v tm">&nbsp;&nbsp;&nbsp;&nbsp;년&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;월&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;일</td><td class="k">시작 시각</td><td class="v tm">&nbsp;&nbsp;&nbsp;&nbsp;:&nbsp;&nbsp;&nbsp;&nbsp;</td><td class="k">점검자</td><td class="v"></td></tr></table>';
     h += '<div class="leg"><span><span class="y">노랑</span> = 인증원 심사관이 보는 현장 점검 포인트(□에 확인 표시)</span><span><span class="st">자주 지적</span> = 인증원 2025 평가 지적 상위·실제 지적 사례</span><span class="nw">점수: 5 매우 좋음 · 4 좋음 · 3 보통 · 2 미흡 · 1 매우 미흡</span></div>';
