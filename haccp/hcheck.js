@@ -25,7 +25,8 @@
 (function () {
   if (!window.HCHECK_APP || window.__hck) return;
   window.__hck = true;
-  const VER = 'v030', BUILT = '2026-12-04 16:46';
+  const VER = 'v031', BUILT = '2026-12-14 09:30';
+  /* v031 (2026-12-14) 직원 현장 점검에 「노랑 현장 점검 포인트」(인증원 심사 지적 포인트, 자료 sfpts.js = window.SF_PTS) + 「인증원 심사 추가 포인트」 항목(x_, 새 점검(rec.xv)부터만 점수) + 빈 점검표 출력(pts.html). 일지·K-HACCP 기록은 그대로. 이혜영 상무님 12/14 */
   const BASE15 = (function () { try { const s = document.currentScript; if (s && s.src) return s.src.replace(/[^\/?#]*([?#].*)?$/, ''); } catch (e) {} return ''; })(); /* v015 jsqr.js 같은 폴더에서 */
   /* v013 (2026-12-01 15:28) 주간일지를 K-HACCP 2026-12-01 개정 양식에 맞춤: 청소·소독 3문항(쥐덫 문항 삭제, 키 i1~i3 유지) · 포충등 3(b1~b3 유지) · 보행해충트랩 6곳 새로(g1~g6, 나방·모기·하루살이·기타) · 쥐트랩 4(r1~r4 유지, 위치 영업장 내부·외부) · 관리사항(bmg) 추가 · 인쇄본 새 양식 */
   /* v004 인쇄 서버 주소: 이 주소만으로는 인쇄 불가(통합재고관리 잠금 열쇠를 서버가 공유 저장소에 확인). 프린터 주소는 서버 설정에만 있음 */
@@ -1008,6 +1009,16 @@ ${SLIDER_CSS}
 #hck.ylw .sfintro b{color:#1A1400}
 #hck.ylw .card{border-color:#D4B800}
 #hck.ylw .sflb{border-color:#8D6E00;color:#1A1400;background:#FFF59D}
+/* v031 노랑 현장 점검 포인트 (인증원 심사 지적 포인트) */
+#hck .sfpt{margin:4px 0 10px;background:#FFEB3B;border:2px solid #8D6E00;border-radius:10px;padding:8px 12px 8px 10px;color:#1A1400}
+#hck .sfpt .pth{font-size:16px;font-weight:900;margin-bottom:2px;color:#3A2E00}
+#hck .sfpt ul{margin:0;padding-left:22px}
+#hck .sfpt li{font-size:17px;font-weight:700;line-height:1.45;word-break:keep-all}
+#hck .sfpt .stt{display:inline-block;background:#B42318;color:#fff;border-radius:6px;padding:0 6px;font-size:14px;font-weight:900;margin-right:5px;vertical-align:1px;white-space:nowrap}
+#hck .sfptbar{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#hck .sfptbar button{flex:1 1 230px;min-height:54px;border-radius:12px;border:2px solid #8D6E00;background:#FFEB3B;color:#1A1400;font-size:18px;font-weight:900;font-family:inherit;cursor:pointer;padding:4px 10px}
+#hck .sfptbar button.off{background:#fff}
+#hck .si .q .xtag{display:inline-block;background:#0D1C42;color:#fff;border-radius:6px;padding:0 7px;font-size:14px;font-weight:900;margin-right:6px;vertical-align:2px;white-space:nowrap}
 #hck.ylw .sfr{border-color:#D4B800}
 #hck .sfttl{font-size:23px;font-weight:900;color:#1A1400;line-height:1.3;margin-bottom:4px;word-break:keep-all}
 #hck .sfhead .fttl .ft{font-size:20px}
@@ -1357,7 +1368,26 @@ ${SLIDER_CSS}
   function meSel() { return '<select data-a="me"><option value="">점검자 고르기</option>' + NAMES.map(n => '<option' + (n === me() ? ' selected' : '') + '>' + n + '</option>').join('') + (window.HACCT && HACCT.add ? '<option value="__add">＋ 이름 추가…</option>' : '') + '</select>'; }
   /* 점검 항목: 일지 화면 항목 그대로 */
   const sfItC = {};
-  function sfItems(f) {
+  /* v031 노랑 현장 점검 포인트: 자료는 sfpts.js(window.SF_PTS). 「인증원 심사 추가 포인트」(x_) 항목은 v031 이후 새 점검(rec.xv)에만 붙여 옛 기록 점수는 그대로 */
+  const LS_SPT = 'wonryo_hself_pts';
+  function sfPF(f) { const S = window.SF_PTS; return (f && S && S.forms && S.forms[f.id]) || null; }
+  function sfPts(f, k) { const P = sfPF(f); if (!P) return []; if (/^x_/.test(k)) { const x = (P.x || []).filter(i => i.k === k)[0]; return x ? x.p : []; } return (P.pts || {})[k] || []; }
+  function sfPtOn() { try { return localStorage.getItem(LS_SPT) !== 'off'; } catch (e) { return true; } }
+  function sfXOn(rec) { if (!rec) return true; if (rec.xv) return true; return Object.keys(rec.it || {}).some(k => /^(sc|nt|ph)\|x_/.test(k)); }
+  function sfPtBox(f, k) {
+    const ps = sfPts(f, k); if (!ps.length) return '';
+    return '<div class="sfpt"><div class="pth">현장 점검 포인트 (인증원 심사)</div><ul>' + ps.map(p => '<li>' + (p[0] === '★' ? '<span class="stt">자주 지적</span>' + E(p.slice(1)) : E(p)) + '</li>').join('') + '</ul></div>';
+  }
+  function sfPtUrl(f) { return BASE15 + 'pts.html' + (f ? '?f=' + f.id : ''); }
+  function sfItems(f, rec) {
+    if (!f) return [];
+    const base = sfItemsBase(f);
+    if (!sfXOn(rec)) return base;
+    const P = sfPF(f); if (!P || !P.x || !P.x.length) return base;
+    const ck = f.id + '|x'; if (sfItC[ck]) return sfItC[ck];
+    return (sfItC[ck] = base.concat(P.x.map(x => ({ k: x.k, t: x.t, sec: '인증원 심사 추가 포인트', xi: 1 }))));
+  }
+  function sfItemsBase(f) {
     if (!f) return [];
     if (sfItC[f.id]) return sfItC[f.id];
     const out = [];
@@ -1416,9 +1446,9 @@ ${SLIDER_CSS}
     } catch (e) { return false; }
   }
   function sfAll() { const o = sfDb(); return Object.keys(o.recs).map(k => o.recs[k]).filter(r => r && formOf(r.f)).sort((a, b) => ((b.d || '') + (b.at || '')) > ((a.d || '') + (a.at || '')) ? 1 : -1); }
-  function sfScore(f, rec) { const its = sfItems(f); let sum = 0, n = 0; its.forEach(x => { const e = rec.it['sc|' + x.k]; const v = e ? +e.v : 0; if (v >= 1 && v <= 5) { sum += v; n++; } }); return { sum, n, all: its.length, max: n * 5, pct: n ? Math.round(sum / (n * 5) * 100) : null }; }
+  function sfScore(f, rec) { const its = sfItems(f, rec); let sum = 0, n = 0; its.forEach(x => { const e = rec.it['sc|' + x.k]; const v = e ? +e.v : 0; if (v >= 1 && v <= 5) { sum += v; n++; } }); return { sum, n, all: its.length, max: n * 5, pct: n ? Math.round(sum / (n * 5) * 100) : null }; }
   function sfNote(rec, k) { const e = rec.it['nt|' + k]; return e && e.v ? String(e.v) : ''; }
-  function sfMemoN(f, rec) { let n = 0, ph = 0; sfItems(f).concat([{ k: '_all' }]).forEach(x => { const p = phKeys(rec, x.k).length; ph += p; if (sfNote(rec, x.k) || p) n++; }); return { n, ph }; }
+  function sfMemoN(f, rec) { let n = 0, ph = 0; sfItems(f, rec).concat([{ k: '_all' }]).forEach(x => { const p = phKeys(rec, x.k).length; ph += p; if (sfNote(rec, x.k) || p) n++; }); return { n, ph }; }
   function sfSaved(rec) { return !!(rec && sfGet(sfKey(rec))); }
   function sfCanEdit(rec) { if (!rec || rec.d !== sfToday()) return false; if (!sfSaved(rec)) return true; return !!me() && rec.by === me(); }
   function sfIsOpen(rec, k) { if (SF.open[k] != null) return !!SF.open[k]; const e = rec.it['sc|' + k], v = e ? +e.v : 0; return !!(sfNote(rec, k) || phKeys(rec, k).length || (v >= 1 && v <= 2)); }
@@ -1433,7 +1463,7 @@ ${SLIDER_CSS}
   function sfNew(f) {
     if (!f) return;
     SF.back = view === 'slist' ? 'slist' : 'shome';
-    SF.cur = { d: sfToday(), f: f.id, rid: 'r' + Date.now().toString(36), by: me(), at: nowIso(), it: {}, ts: '' }; SF.open = {};
+    SF.cur = { d: sfToday(), f: f.id, rid: 'r' + Date.now().toString(36), by: me(), at: nowIso(), it: {}, ts: '', xv: 1 }; SF.open = {};
     mode = 'self'; selfView(); box.scrollTop = 0; setTimeout(sfVerCheck, 300);
     if (!me()) setTimeout(() => { const s = box.querySelector('select[data-a="me"]'); if (s) { s.style.outline = '4px solid #C62828'; s.style.outlineOffset = '2px'; } say('먼저 「점검자」에서 이름을 골라 주세요'); }, 300);
   }
@@ -1457,6 +1487,7 @@ ${SLIDER_CSS}
     h += '<div class="meta sfme"><span class="prog">' + md(today) + ' · 점검자</span>' + meSel() + '</div>';
     h += '<button class="qrb" data-a="qr">📷 QR 찍어 직원 현장 점검 <span>일지 옆 QR을 찍으면 그 일지 항목으로</span></button>';
     h += '<button class="sflb" data-a="slist">📒 직원 현장 점검 기록 <span>' + all.length + '건 · 최근순 보기</span></button>';
+    h += '<div class="sfptbar"><button data-a="sptab">🖨 노랑 포인트 점검표 출력 <small>(빈 양식 · 일지 12개)</small></button></div>';
     h += '<h2>점검할 일지(구역)를 고르세요</h2><div class="cards">' + FORMS.map(f => { const n = all.filter(r => r.f === f.id && r.d === today).length; return '<button class="card" data-a="snew" data-f="' + f.id + '"><span class="ct">' + E(f.t) + '</span><span class="cs">' + E(f.full) + '</span><span class="cm"><span class="ap">점검 항목 ' + sfItems(f).length + '개</span><span class="bd ' + (n ? 'ok' : 'todo') + '">' + (n ? '오늘 ' + n + '회 점검' : '오늘 점검 전') + '</span></span></button>'; }).join('') + '</div>';
     h += '</div>';
     box.innerHTML = h; paintSync();
@@ -1490,18 +1521,19 @@ ${SLIDER_CSS}
     const rec = sfRec(); if (!rec) return selfHome();
     const f = formOf(rec.f); if (!f) return selfHome();
     view = 'self'; cur = null; mode = 'self'; ylw(true);
-    const ed = sfCanEdit(rec), saved = sfSaved(rec), its = sfItems(f);
+    const ed = sfCanEdit(rec), saved = sfSaved(rec), its = sfItems(f, rec), pon = sfPtOn();
     let h = topBar(true).replace('data-a="home"', 'data-a="sback"').replace(/<\/div><\/div>$/, '</div>' + sfBoard(f, rec) + '</div>');
     h += '<div class="wrap"><div class="fhead sfhead"><div class="sfttl">🔍 <span class="nw">빵을그리다</span> <span class="nw">자체 직원 현장 점검</span></div><div class="fttl"><div class="ft">' + E(f.t) + (rec.fin && rec.fin.v ? ' <span class="bd ok">✔ 저장됨</span>' : '') + '</div>' + (ed ? '<button class="qrs" data-a="qr">📷 QR 찍기</button>' : '') + '</div>';
     h += '<div class="fs">' + E(f.full) + '</div>';
     h += '<div class="meta"><span class="prog">' + md(rec.d) + ' ' + E(hmOf(rec.at)) + ' 시작' + (saved ? '' : ' · 새 점검') + '</span>' + (ed && !saved ? meSel() : '<span class="prog">점검자 <b>' + E(rec.by || me() || '-') + '</b></span>') + '</div></div>';
     h += '<div class="sfinfo">HACCP 일지와 따로 저장되고 <span class="nw">K-HACCP</span>에는 들어가지 않습니다.<br><span class="nw">5 매우 좋음</span> · <span class="nw">4 좋음</span> · <span class="nw">3 보통</span> · <span class="nw">2 미흡</span> · <span class="nw">1 매우 미흡</span></div>';
+    h += '<div class="sfptbar"><button class="' + (pon ? '' : 'off') + '" data-a="sptog">' + (pon ? '노랑 점검 포인트 숨기기' : '노랑 점검 포인트 보기') + '</button><button data-a="sptab" data-f="' + f.id + '">🖨 이 일지 빈 점검표 출력</button></div>';
     if (!ed) h += '<div class="sfro">🔒 보기만 됩니다 · 수정은 같은 날 점검한 본인만 할 수 있습니다' + (rec.by ? ' (점검자 ' + E(rec.by) + ')' : '') + '</div>';
     let sec = null;
     its.forEach((x, i) => {
       if (x.sec !== sec) { if (sec !== null) h += '</div>'; sec = x.sec; h += '<div class="sec"><div class="sech"><b>' + E(sec) + '</b></div>'; }
       const e = rec.it['sc|' + x.k], v = e ? +e.v : 0, open = sfIsOpen(rec, x.k), nt = sfNote(rec, x.k), pn = phKeys(rec, x.k).length;
-      h += '<div class="si" data-sk="' + E(x.k) + '"><div class="q">' + (x.g ? '<span class="g">' + E(x.g) + '</span>' : '') + E(x.t) + (x.h ? '<small>' + E(x.h) + '</small>' : '') + '</div>';
+      h += '<div class="si' + (x.xi ? ' xi' : '') + '" data-sk="' + E(x.k) + '"><div class="q">' + (x.xi ? '<span class="xtag">추가</span>' : '') + (x.g ? '<span class="g">' + E(x.g) + '</span>' : '') + E(x.t) + (x.h ? '<small>' + E(x.h) + '</small>' : '') + '</div>' + (pon ? sfPtBox(f, x.k) : '');
       h += '<div class="sc">' + [1, 2, 3, 4, 5].map(n => '<button class="s' + n + (v === n ? ' on' : '') + '" data-a="sc" data-k="' + E(x.k) + '" data-v="' + n + '"' + (ed ? '' : ' disabled') + ' aria-label="' + n + '점 ' + SC_TX[n] + '"><b>' + (v === n ? '✔' : '') + n + '</b><span>' + SC_LB[n] + '</span></button>').join('') + '</div>';
       h += '<div class="sfmr"><button class="sfm' + (open ? ' op' : '') + '" data-a="sfo" data-k="' + E(x.k) + '">' + (open ? '▲ 보완 메모 닫기' : '＋ 보완 메모') + '</button>' + (v >= 1 && v <= 2 && !nt && !pn ? '<span class="sfw">보완 내용 적기 권장</span>' : '') + (nt || pn ? '<span class="sfs">' + (nt ? '✏ 글' : '') + (nt && pn ? ' · ' : '') + (pn ? '📷 ' + pn + '장' : '') + '</span>' : '') + (v ? '' : '<span class="sfs gray">점수 안 매김</span>') + '</div>';
       if (open) h += sfMemoBox(rec, x.k, ed);
@@ -1521,6 +1553,7 @@ ${SLIDER_CSS}
   function sfClick(a, b) {
     const rec = sfRec(); if (!rec) return; const f = formOf(rec.f), k = b.dataset.k;
     if (a === 'sphview') { phView(k, rec, sfLab(f, k.split('|')[1])); return; }
+    if (a === 'sptog') { sfGrab(); try { localStorage.setItem(LS_SPT, sfPtOn() ? 'off' : 'on'); } catch (e) {} selfView(); return; }
     if (a === 'sfo') { sfGrab(); SF.open[k] = !sfIsOpen(rec, k); selfView(); if (SF.open[k]) setTimeout(() => { const t = vField('snote', k); if (t) { try { t.focus({ preventScroll: true }); } catch (e) {} } }, 50); return; }
     if (!sfCanEdit(rec)) { say('수정은 같은 날 점검한 본인만 할 수 있습니다'); return; }
     if (!needMe()) return;
@@ -1566,7 +1599,7 @@ ${SLIDER_CSS}
   const LS_SPR = 'wonryo_hself_print';
   function sfLastPrint(rec) { try { return (JSON.parse(localStorage.getItem(LS_SPR) || '{}'))[sfKey(rec)] || ''; } catch (e) { return ''; } }
   function sfSetLastPrint(rec, v) { try { const o = JSON.parse(localStorage.getItem(LS_SPR) || '{}'); o[sfKey(rec)] = v; const ks = Object.keys(o).sort(); ks.slice(0, Math.max(0, ks.length - 200)).forEach(k => delete o[k]); localStorage.setItem(LS_SPR, JSON.stringify(o)); } catch (e) {} }
-  function sfPhList(f, rec) { const out = []; sfItems(f).concat([{ k: '_all' }]).forEach(x => { phKeys(rec, x.k).forEach(k => { const e = rec.it[k], v = e.v; out.push({ rk: x.k, id: v.st === 'ok' && v.id ? v.id : '', zone: sfLab(f, x.k), hm: v.hm || '', by: e.by || '' }); }); }); return out; }
+  function sfPhList(f, rec) { const out = []; sfItems(f, rec).concat([{ k: '_all' }]).forEach(x => { phKeys(rec, x.k).forEach(k => { const e = rec.it[k], v = e.v; out.push({ rk: x.k, id: v.st === 'ok' && v.id ? v.id : '', zone: sfLab(f, x.k), hm: v.hm || '', by: e.by || '' }); }); }); return out; }
   function sfChoose(f, rec, list) {
     return new Promise(done => {
       const up = list.filter(p => p.id).length, wait = list.length - up, pages = Math.ceil(up / PR_PER);
@@ -1589,7 +1622,7 @@ ${SLIDER_CSS}
   function sfPrintHtml(f, rec, o) {
     const X = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const W = s => String(s == null ? '' : s).split('\n').map(ln => ln.split(/ +/).filter(Boolean).map(w => '<span class="w">' + X(w) + '</span>').join(' ')).join('<br>');
-    const s = sfScore(f, rec), its = sfItems(f), ref = o.phRef || {};
+    const s = sfScore(f, rec), its = sfItems(f, rec), ref = o.phRef || {};
     const YL = sfPng('#FFEB3B'), YL2 = sfPng('#FFF59D'), YL3 = sfPng('#FFF9C4'), OR = sfPng('#FFD8A8'), GR = sfPng('#E6E6E6');
     const under = (png, inner) => '<div class="ul"><img class="ub" src="' + png + '"><div class="uc">' + inner + '</div></div>';
     const CG = '<colgroup><col style="width:8%"><col style="width:42%"><col style="width:17%"><col style="width:33%"></colgroup>';
@@ -1612,7 +1645,7 @@ ${SLIDER_CSS}
       '.it .sec{font-weight:bold;font-size:10.5pt;padding:2pt 6pt}' +
       '.it .no{text-align:center}.it .sc{text-align:center;font-weight:bold}.it .sc b{font-size:14pt}' +
       '.it .tag{font-weight:bold;font-size:9.5pt;border:1pt solid #000;padding:0 2pt;white-space:nowrap}' +
-      '.it .h{font-size:9pt}.pn{font-size:9.5pt;font-weight:bold;margin-top:1pt}' +
+      '.it .h{font-size:9pt}.it .pp{font-size:9pt;font-weight:bold;padding:1pt 3pt;margin-top:1pt}.pn{font-size:9.5pt;font-weight:bold;margin-top:1pt}' +
       '.op{width:191.76mm;margin-top:6pt;border:2pt solid #000;table-layout:fixed}.op td{border:1pt solid #000;padding:5pt 8pt;font-size:11.5pt;vertical-align:top}.op .k{width:20%;font-weight:bold}' +
       '.ft{width:191.76mm;margin-top:5pt}.ft td{font-size:10pt;font-weight:bold;text-align:center;border:1pt solid #000;padding:3pt}';
     let rows = rowT(YL2, '<td class="hh">번호</td><td class="hh">항목</td><td class="hh">점수</td><td class="hh">보완 메모</td>').replace(/class="hh"/g, 'style="font-weight:bold;text-align:center"');
@@ -1621,7 +1654,8 @@ ${SLIDER_CSS}
       if (x.sec !== sec) { sec = x.sec; rows += '<tr><td colspan="4" class="wrapc">' + under(GR, '<div class="sec">' + W(sec) + '</div>') + '</td></tr>'; }
       no++;
       const e = rec.it['sc|' + x.k], v = e ? +e.v : 0, bad = v >= 1 && v <= 2, nt = sfNote(rec, x.k), hh = x.h && x.h !== '포획 장치 관리 상태' ? x.h : '';
-      rows += rowT(bad ? OR : '', '<td class="no">' + no + '</td><td>' + (bad ? '<span class="tag">미흡</span> ' : '') + W(x.t) + (hh ? '<div class="h">' + W(hh) + '</div>' : '') + '</td>' +
+      const pp = bad ? sfPts(f, x.k) : []; /* v031 미흡 항목은 노랑 현장 점검 포인트도 같이 */
+      rows += rowT(bad ? OR : '', '<td class="no">' + no + '</td><td>' + (bad ? '<span class="tag">미흡</span> ' : '') + (x.xi ? '<span class="tag">추가</span> ' : '') + W(x.t) + (hh ? '<div class="h">' + W(hh) + '</div>' : '') + (pp.length ? under(YL, '<div class="pp">점검 포인트: ' + pp.map(p => W(p.replace(/^★/, '[자주 지적] '))).join(' / ') + '</div>') : '') + '</td>' +
         '<td class="sc">' + (v ? '<b>' + v + '</b> ' + W(SC_TX[v]) : '- 안 매김') + '</td><td>' + W(nt) + phTxt(x.k) + '</td>');
     });
     const allN = sfNote(rec, '_all');
@@ -1633,7 +1667,7 @@ ${SLIDER_CSS}
       '<tr><td class="k">점검 날짜</td><td class="v">' + X(rec.d) + ' (' + WD[dObj(rec.d).getDay()] + ')</td><td class="k">시작 시각</td><td class="v">' + X(hmOf(rec.at)) + '</td></tr>' +
       '<tr><td class="k">점검자</td><td class="v" colspan="3">' + X(rec.by || o.by || '') + '</td></tr></table>' +
       '<table class="sb"><tr><td class="wrapc">' + under(YL3, '<table class="in"><tr>' + sbc('합계', s.sum, ' / ' + s.max + '점') + sbc('100점 환산', s.pct == null ? '-' : s.pct, '점') + sbc('매긴 항목', s.n, ' / ' + s.all) + '</tr></table>') + '</td></tr></table>' +
-      '<div class="note">※ ' + (s.n < s.all ? '안 매긴 ' + (s.all - s.n) + '개 항목은 합계에서 뺐습니다. ' : '') + '점수: 5 매우 좋음 · 4 좋음 · 3 보통 · 2 미흡 · 1 매우 미흡 · 주황 줄 = 1·2점(미흡)</div>' +
+      '<div class="note">※ ' + (s.n < s.all ? '안 매긴 ' + (s.all - s.n) + '개 항목은 합계에서 뺐습니다. ' : '') + '점수: 5 매우 좋음 · 4 좋음 · 3 보통 · 2 미흡 · 1 매우 미흡 · 주황 줄 = 1·2점(미흡) · 노랑 = 인증원 심사 현장 점검 포인트</div>' +
       '<table class="it">' + CG + rows + '</table>' +
       '<table class="op"><tr><td class="k">전체 의견</td><td>' + (allN ? W(allN) : '-') + phTxt('_all') + '</td></tr></table>' +
       '<table class="ft"><tr><td>HACCP 일지와 별개 · K-HACCP 미반영</td></tr></table></body></html>';
@@ -1915,7 +1949,8 @@ ${SLIDER_CSS}
     if (a === 'slist') { sfGrab(); sfListView(); box.scrollTop = 0; return; }
     if (a === 'sopen') { const r0 = sfGet(b.dataset.k); if (!r0) return; SF.cur = r0; SF.open = {}; SF.back = 'slist'; selfView(); box.scrollTop = 0; setTimeout(sfVerCheck, 300); return; }
     if (a === 'sback') { sfGrab(); if (view === 'self' && SF.back === 'slist') sfListView(); else home(); box.scrollTop = 0; return; }
-    if (view === 'self' && /^(sc|sfo|sph|sphg|sphre|sphdel|sphview|sdone|sprint)$/.test(a)) { sfClick(a, b); return; }
+    if (a === 'sptab') { const pf = formOf(b.dataset.f || ''); try { window.open(sfPtUrl(pf), '_blank'); } catch (e) { location.href = sfPtUrl(pf); } return; } /* v031 노랑 포인트 빈 점검표 */
+    if (view === 'self' && /^(sc|sfo|sph|sphg|sphre|sphdel|sphview|sdone|sprint|sptog)$/.test(a)) { sfClick(a, b); return; }
     if (!cur) return;
     const f = cur, rec = getRec(f, D), k = b.dataset.k;
     if (a === 'set') { if (!needMe()) return; const old = rec.it[k] || {}; rec.it[k] = stamp({ v: b.dataset.v, note: b.dataset.v === 'n' ? (old.note || '') : '' }); const pp = k.match(/^(p\d)\|/); if (pp) touchPerson(rec, pp[1]); put(f, rec); return formView(); }
