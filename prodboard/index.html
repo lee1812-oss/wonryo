@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v001|2026-12-15 08:03-->
+<!--APPVER:v002|2026-12-15 08:09-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -130,6 +130,15 @@ footer{display:flex;align-items:stretch;gap:.55rem}
 #needKey b{font-size:1.3rem;color:var(--navy)}
 #needKey p{font-size:1.02rem;color:var(--ink2);line-height:1.5}
 .leftwrap{position:relative;min-height:0;display:grid}
+#needKey{overflow:auto}
+.lgn{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center}
+.lgn button{font:inherit;font-size:1rem;font-weight:700;min-height:2.8rem;padding:0 .9rem;border-radius:.55rem;border:1.5px solid var(--line);background:#F7F9FD;color:var(--ink);cursor:pointer}
+.lgn button.on{border-color:var(--pri);background:var(--infob);color:var(--info)}
+#lgPw{font:inherit;font-size:1.2rem;height:3rem;border:1.5px solid var(--line);border-radius:.55rem;padding:0 .8rem;text-align:center}
+#lgPw:focus{outline:none;border-color:var(--pri)}
+#lgGo{font:inherit;font-size:1.15rem;font-weight:700;height:3.2rem;border:0;border-radius:.6rem;background:var(--pri);color:#fff;cursor:pointer}
+#lgGo:disabled{opacity:.6}
+.lgmsg{font-size:.95rem;color:var(--bad);min-height:1.2rem}
 /* 좁은 화면·세로 모니터: 위아래로 쌓고 스크롤 */
 body.stack{overflow:auto}
 body.stack #app{height:auto;min-height:100vh}
@@ -195,7 +204,11 @@ body.stack .fs.src{display:none}
           </div>
         </section>
       </div>
-      <div id="needKey"><div class="box"><b>생산 자료에 아직 연결되지 않은 화면입니다</b><p>이 기기(또는 이 창)는 키오스크 생산일지 자료를 읽을 연결 열쇠가 없습니다.<br>조조에게 「생산실 대시보드 연결」이라고 말씀해 주세요.<br>오른쪽 냉동고 온도는 그대로 보입니다.</p></div></div>
+      <div id="needKey"><div class="box"><b>생산 자료 연결 (처음 한 번만)</b><p>HACCP 현장점검 앱과 같은 직원 로그인입니다.<br>이름을 고르고 개인 비밀번호를 넣어 주세요.</p>
+<div class="lgn" id="lgNames"></div>
+<input id="lgPw" type="password" inputmode="numeric" autocomplete="current-password" placeholder="개인 비밀번호">
+<button id="lgGo" type="button">연결하기</button><div class="lgmsg" id="lgMsg"></div>
+<p style="font-size:.85rem">비밀번호는 저장하지 않고, 이 화면에만 연결 표시가 남습니다. 오른쪽 냉동고 온도는 로그인 없이 보입니다.</p></div></div>
     </div>
     <div class="right">
       <section class="fzs" id="fzs"></section>
@@ -207,7 +220,7 @@ body.stack .fs.src{display:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v001',BUILT='2026-12-15 08:03';
+var APP_VER='v002',BUILT='2026-12-15 08:09';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -230,7 +243,18 @@ var LS={};try{LS=window.localStorage}catch(e){LS={getItem:function(){return null
 (function(){var h=location.hash.replace(/^#/,'');if(!h)return;var p={};h.split('&').forEach(function(kv){var i=kv.indexOf('=');if(i>0)p[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1))});
   if(p.sk)LS.setItem('pb_sk',p.sk);if(p.fk)LS.setItem('pb_fk',p.fk);if(p.lv)LS.setItem('pb_lv',p.lv);
   if(p.sk||p.fk||p.lv)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
-var SK=LS.getItem('pb_sk')||'',FK=LS.getItem('pb_fk')||'',LV=LS.getItem('pb_lv')||'';
+var SK=LS.getItem('pb_sk')||'',FK=LS.getItem('pb_fk')||'',LV=LS.getItem('pb_lv')||'',WHO=LS.getItem('pb_who')||'';
+/* 직원 로그인 (HACCP 현장점검 앱과 같은 계정: 이름 + 개인 비밀번호 → 공유 저장소 열쇠) */
+var ACCT_URL='https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec',LG={sel:''};
+function acCall(p){return fetch(ACCT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(function(r){return r.json()})}
+function lgNames(){acCall({action:'acNames'}).then(function(j){var h='';((j&&j.names)||[]).forEach(function(x){if(x.cd)return;h+='<button type="button" data-n="'+esc(x.n)+'">'+esc(x.n)+'</button>'});$('lgNames').innerHTML=h||'이름 목록을 받지 못했습니다';
+  [].forEach.call($('lgNames').querySelectorAll('button'),function(b){b.onclick=function(){LG.sel=b.dataset.n;[].forEach.call($('lgNames').querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)});$('lgPw').focus()}});}).catch(function(){$('lgNames').textContent='인터넷 연결을 확인해 주세요'});}
+function lgGo(){var pw=$('lgPw').value.trim();if(!LG.sel){$('lgMsg').textContent='이름을 먼저 골라 주세요';return}if(!pw){$('lgMsg').textContent='비밀번호를 넣어 주세요';return}
+  $('lgGo').disabled=true;$('lgGo').textContent='연결하는 중…';$('lgMsg').textContent='';
+  acCall({action:'acLogin',name:LG.sel,pw:pw,dev:'생산실 현황판 · '+(/Android|Mobi|iPhone/i.test(navigator.userAgent)?'휴대폰':'PC')}).then(function(j){$('lgGo').disabled=false;$('lgGo').textContent='연결하기';$('lgPw').value='';
+    if(j&&j.ok&&j.sh){LS.setItem('pb_sk',j.sh);LS.setItem('pb_who',j.name||LG.sel);SK=j.sh;WHO=j.name||LG.sel;resetDay();return}
+    $('lgMsg').textContent=(j&&j.noreg)?'아직 비밀번호를 등록하지 않은 이름입니다. HACCP 현장점검 앱에서 먼저 등록해 주세요.':((j&&j.error)||'비밀번호를 다시 확인해 주세요');
+  }).catch(function(){$('lgGo').disabled=false;$('lgGo').textContent='연결하기';$('lgMsg').textContent='인터넷 연결을 확인해 주세요'});}
 window.pbSetKey=function(k){LS.setItem('pb_sk',k);SK=k;resetDay();};
 
 /* ---------- 화면 크기 자동 맞춤 ---------- */
@@ -252,20 +276,20 @@ $('bToday').onclick=function(){D=ymd();FOLLOW=true;resetDay()};
 var ROWS={},lastSrv=0,lastOk=0,loading=false,loadErr='';
 function resetDay(){ROWS={};lastSrv=0;drawDate();render();pull();}
 function pull(){
-  if(!SK){$('needKey').style.display='flex';render();return;}
+  if(!SK){$('needKey').style.display='flex';if(!$('lgNames').innerHTML)lgNames();render();return;}
   $('needKey').style.display='none';
   if(loading)return;loading=true;
   var since=lastSrv?new Date(lastSrv-4*60000).toISOString():new Date(Date.parse(D+'T00:00:00+09:00')-6*3600e3).toISOString();
   fetch(SHARE_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SK,action:'pull',since:since})})
   .then(function(r){return r.json()}).then(function(j){
     loading=false;
-    if(!j||!j.ok){loadErr=(j&&(j.error||j.err||j.msg))||'응답 오류';if(/key|열쇠|auth|권한/i.test(loadErr)){SK='';$('needKey').style.display='flex';}conn();return;}
+    if(!j||!j.ok){loadErr=(j&&(j.error||j.err||j.msg))||'응답 오류';if(/key|열쇠|auth|권한/i.test(loadErr)){SK='';LS.setItem('pb_sk','');$('needKey').style.display='flex';lgNames();}conn();return;}
     (j.rows||[]).forEach(function(r){if(!r||r.kind!=='plog')return;var o=ROWS[r.code];if(!o||String(r.ts)>=String(o.ts))ROWS[r.code]=r;});
     var st=Date.parse(j.serverTime);lastSrv=isNaN(st)?Date.now():st;lastOk=Date.now();loadErr='';conn();render();
   }).catch(function(e){loading=false;loadErr='인터넷 연결 확인';conn();});
 }
 function conn(){var c=$('conn');var bad=!!loadErr||(lastOk&&Date.now()-lastOk>5*60000);c.classList.toggle('err',bad);
-  $('connTx').textContent=bad?(loadErr||'자료 지연')+' · 다시 시도 중':(lastOk?'자료 '+hmOf(new Date(lastOk).toISOString())+' 갱신':'연결 중');}
+  $('connTx').textContent=bad?(loadErr||'자료 지연')+' · 다시 시도 중':(lastOk?'자료 '+hmOf(new Date(lastOk).toISOString())+' 갱신'+(WHO?' · '+WHO:''):'연결 중');}
 
 function N(r){try{var n=JSON.parse(r.note);if(n&&typeof n.n==='string')n=n.n?JSON.parse(n.n):{};return n||{}}catch(e){return {}}}
 function isDel(r){return r.del===true||r.del==='TRUE'||r.del==='true'}
@@ -467,6 +491,7 @@ var dataT=null;
 function loop(){if(document.hidden)return;if(D===ymd()||!lastSrv)pull();fzLoad();conn();}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)loop()});
 
+$('lgGo').onclick=lgGo;$('lgPw').onkeydown=function(e){if(e.key==='Enter')lgGo()};
 $('ver').textContent=APP_VER+' · '+BUILT.slice(5,10).replace('-','/')+' '+BUILT.slice(11)+' 업데이트';
 fit();drawDate();render();camInit();pull();fzLoad();
 setInterval(tick,1000);tick();
