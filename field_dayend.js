@@ -6,7 +6,7 @@
    - 카드에 「조조에게 전달됨 → 사무실 PC 받음 → 처리 중 → K-HACCP 완료/보류 → 이카운트 완료/보류」를 보여 줌(1분마다 확인).
    - 기록·측정값은 건드리지 않는다(읽기 + 요청 한 줄만). 다른 기기는 이 줄을 생산 기록으로 쓰지 않고 넘김(note에 d·l 없음). 이 블록을 지우면 버튼만 사라진다. */
 (function () { if (!window.FIELD_APP || window.__dayEnd) return;
-  const VER = 'v001', BUILT = '2026-12-14 19:01';
+  const VER = 'v001', BUILT = '2026-12-14 19:03';
   const SV = {
     ok: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2E7D32"/><path d="M6.5 12.5l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     warn: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.2L23 21.5H1z" fill="#E65100"/><path d="M12 9v6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.5" fill="#fff"/></svg>',
@@ -18,10 +18,10 @@
   const st = document.createElement('style');
   st.textContent = [
     '#fld .dend{display:flex;align-items:center;gap:16px;width:100%;margin:14px 0 6px;padding:16px 18px;min-height:84px;border-radius:16px;border:0;background:#22396F;color:#fff;text-align:left;cursor:pointer;box-sizing:border-box;font-family:inherit}',
-    '#fld .dend .di{flex:0 0 auto;display:flex}#fld .dend b{display:block;font-size:22px;letter-spacing:-.2px}#fld .dend small{display:block;margin-top:4px;font-size:17px;font-weight:600;color:#E8ECF6;line-height:1.4}',
+    '#fld .dend .di{flex:0 0 auto;display:flex}#fld .dend b{display:block!important;font-size:24px!important;font-weight:800!important;letter-spacing:-.2px;color:#fff!important}#fld .dend small{display:block!important;margin-top:4px;font-size:18px!important;font-weight:600!important;color:#E8ECF6!important;line-height:1.4!important}#fld .dend:active{transform:scale(.99)}',
     '#fld .dend-st{margin:0 0 10px;padding:12px 14px;border:2px solid #CFD6E4;border-radius:14px;background:#fff;color:#1B2433}',
-    '#fld .dend-st h4{margin:0 0 6px;font-size:17px;color:#22396F}#fld .dend-st ol{list-style:none;margin:0;padding:0}',
-    '#fld .dend-st li,#dayend-ov li{display:flex;align-items:flex-start;gap:10px;padding:7px 0;font-size:18px;line-height:1.4;border-top:1px solid #EEF1F6}#fld .dend-st li:first-child{border-top:0}',
+    '#fld .dend-st h4{margin:0 0 6px;font-size:18px!important;color:#22396F!important}#fld .dend-st ol{list-style:none;margin:0;padding:0}',
+    '#fld .dend-st li,#dayend-ov li{display:flex;align-items:flex-start;gap:10px;padding:7px 0;font-size:18px!important;line-height:1.4;color:#1B2433!important;border-top:1px solid #EEF1F6}#fld .dend-st li:first-child{border-top:0}',
     '#fld .dend-st li svg,#dayend-ov li svg{flex:0 0 auto;margin-top:1px}#fld .dend-st li em,#dayend-ov li em{font-style:normal;font-weight:800;margin-right:6px;white-space:nowrap}',
     '#fld .dend-st .tm{color:#455A64;font-weight:600;white-space:nowrap}',
     '#dayend-ov{position:fixed;inset:0;z-index:80;background:rgba(13,28,66,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}',
