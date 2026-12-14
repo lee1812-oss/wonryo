@@ -1,4 +1,45 @@
 
+/* ══ 식품안전나라 소비기한 기준표 FSK_SHELF v001 (2026-12-15 Aside 조조, 이혜영 상무님 「키오스크에서 생산일지에 생산 품목이 선택되면 해당 제품의 식품안전나라 소비기한이 자동으로 입력되고 생산실에서는 수정 변경할 수 있게, 오입력 방지도」) ══
+   - 소비기한 기준은 이 표 한 곳에서만 씀: 생산량 입력 「📅 소비기한」 칸, ECOUNT 입력 제품 소비기한, 생산작업일보(CCP prod) 새 줄, 「오늘 작업 종료」 검사.
+     (전에는 생산량 입력 = 품목제조보고 정규식, ECOUNT = EXP_DAYS 정규식(굴뚝빵·마늘바게트·K1 빠짐), 생산작업일보 = 품목 설정 shelf(모두 비어 늘 빈칸)로 따로 놀았음)
+   - 출처: data\dashboard\shelf_fsk.json (식품안전나라 국내식품 검색, 업체명 「빵을 그리다」 13품목, 2026-12-15 조회). 규칙 개월×30일(6개월=180, 9개월=270, 12개월=360).
+   - none(식품안전나라 미등록 생지 6종) = 자동 입력 안 함·직접 입력, same(배합 2종) = 생산 당일.
+   - 직접 고친 날짜를 기준과 다르게 저장할 때 확인을 받은 값은 이 기기 localStorage 「wonryo_fskman」(날짜|품목 → 날짜)에 남겨 「직접 수정」으로 표시·통과시킴.
+   - 기준이 바뀌면 FSK_SHELF.items만 고치면 됨(조회일 at도 같이). */
+(function () { if (window.FSK) return;
+  const T = window.FSK_SHELF = {"src":"식품안전나라 국내식품 검색(업체명 「빵을 그리다」, 13품목) 2026-12-15 조회","at":"2026-12-15","rule":"개월×30일(기존 기록·K-HACCP와 같은 방식: 6개월=180, 9개월=270, 12개월=360). 생산일+일수","items":[{"fsk":"몽블랑","no":"202205149891","m":9,"codes":["DBA22","DBA2","NP_DBA2","DBAS23"]},{"fsk":"빅몽블랑","no":"2022051498917","m":9,"codes":["DBA_29","DBA_22","NP_DBA_22"]},{"fsk":"빅크로와상","no":"202205149894","m":6,"codes":["DBA44","DBA4"]},{"fsk":"구운크라상 78","no":"2022051498918","m":9,"codes":["DB_585","DAB4"]},{"fsk":"현미찰생지","no":"2022051498915","m":9,"codes":["DB2000"]},{"fsk":"굴뚝빵","no":"2022051498913","m":6,"codes":["DBS31"]},{"fsk":"마늘바게트","no":"2022051498920","m":6,"codes":["SD50"]},{"fsk":"치즈듬뿍 마늘바게트","no":"2022051498921","m":12,"codes":["DBA_12"]},{"fsk":"육쪽마늘빵","no":"202205149898","m":12,"codes":["DBA12","DBA1"]},{"fsk":"구운 쌀 소금빵","no":"2022051498922","m":12,"codes":["DB111"]},{"fsk":"구운 통밀 소금빵","no":"2022051498923","m":12,"codes":["DBG1","DBG1_1"]},{"fsk":"구운냉동 소금빵","no":"2022051498910","m":12,"codes":["DB114","DB100","NP_DB100","DB333"]},{"fsk":"빵을그리다 K1","no":"2022051498919","m":6,"codes":["DB.041"]}],"none":["556SD","GK100","DB_02","DB_03","SD_01_01","DBAS24"],"same":["DB001","DB002"]};
+  const BY = {}; T.items.forEach(x => x.codes.forEach(c => { BY[c] = x; }));
+  const okY = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !isNaN(Date.parse(v + 'T00:00:00Z'));
+  const addD = (ymd, n) => { const t = new Date(String(ymd) + 'T00:00:00Z'); if (isNaN(t)) return ''; t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+  const dd = (a, b) => Math.round((Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / 864e5);
+  const famCodes = code => { const cs = [String(code || '')]; try { const it = prodItem(code); const F = it && prodFamily(it); if (F) [F.B, F.E, F.N].forEach(x => { if (x && x.code && !cs.includes(x.code)) cs.push(x.code); }); } catch (e) {} return cs; };
+  /* 품목 → {k:'std', m, d, fsk, no} / {k:'same', d:0} / {k:'none'} / null(표에 없음) */
+  function look(code) { const cs = famCodes(code);
+    for (const c of cs) if (BY[c]) { const x = BY[c]; return { k: 'std', m: x.m, d: x.m * 30, fsk: x.fsk, no: x.no, key: x.no }; }
+    for (const c of cs) if (T.same.includes(c)) return { k: 'same', d: 0, key: 'same:' + c };
+    for (const c of cs) if (T.none.includes(c)) return { k: 'none', key: 'none:' + c };
+    return null; }
+  /* 생산일 D 기준 값·라벨 */
+  function std(code, D) { const L = look(code); if (!L) return null;
+    if (L.k === 'none') return Object.assign(L, { v: '', label: '식품안전나라 기준 없음 · 직접 입력' });
+    return Object.assign(L, { v: addD(D, L.d), label: L.k === 'same' ? '배합 · 생산 당일' : '식품안전나라 ' + L.m + '개월 자동' }); }
+  /* 오입력 검사: red = 저장 전에 꼭 고칠 것, diff = 기준과 다름(확인 받으면 저장) */
+  function judge(code, D, v) { const out = { red: [], diff: null, std: null }; if (!v) return out;
+    if (!okY(v)) { out.red.push('날짜 형식이 맞지 않습니다'); return out; }
+    const L = std(code, D); out.std = L; const y = +v.slice(0, 4), y0 = +String(D).slice(0, 4);
+    if (y < y0 || y > y0 + 3) out.red.push(y + '년 — 연도를 확인해 주세요');
+    const n = dd(v, D); if (!(L && L.k === 'same') && n <= 0) out.red.push(n < 0 ? '소비기한이 생산일보다 앞입니다' : '소비기한이 생산일과 같은 날입니다');
+    if (L && L.k === 'std' && v !== L.v) { const g = dd(v, L.v); out.diff = { v: L.v, m: L.m, g };
+      if (Math.abs(g) > 30) out.red.push('식품안전나라 기준 ' + L.m + '개월(' + L.v + ')보다 ' + Math.abs(g) + '일 ' + (g > 0 ? '깁니다' : '짧습니다')); }
+    return out; }
+  const MK = 'wonryo_fskman'; const manAll = () => { try { return JSON.parse(localStorage.getItem(MK) || '{}'); } catch (e) { return {}; } };
+  const mkey = (code, D) => { const L = look(code); return D + '|' + (L ? L.key : code); };
+  function setMan(code, D, v) { try { const m = manAll(); Object.keys(m).forEach(k => { if (k.slice(0, 10) < addD(D, -60)) delete m[k]; }); if (v) m[mkey(code, D)] = v; else delete m[mkey(code, D)]; localStorage.setItem(MK, JSON.stringify(m)); } catch (e) {} }
+  const isMan = (code, D, v) => !!v && manAll()[mkey(code, D)] === v;
+  const askTxt = (nm, d) => (nm ? nm + '\n' : '') + '식품안전나라 기준 ' + d.m + '개월(' + d.v + ')과 다릅니다. 이대로 저장할까요?';
+  window.FSK = { VER: 'v001', T, look, std, judge, setMan, isMan, askTxt, addD, dd };
+})();
+
 /* ══ 생산실 전용 앱(field.html) — 생산일지·CCP 현장 입력만 보이게 (2026-10-22 Aside) ══
    field.html이 이 index.html을 그대로 불러와 실행하므로 자료·동기화·저장 방식은 통합 재고관리와 100% 같다.
    index.html 안에서는 window.FIELD_APP이 없어서 아래 블록이 아무 일도 하지 않는다. */
@@ -1801,6 +1842,7 @@
     + '#fld .ec2-go img{height:24px;width:auto;flex:none}#fld .ec2-go span{flex:1}#fld .ec2-go small{display:block;font-size:14px;font-weight:600;color:#44506A}'
     + '#fld .ec2-go em{font-style:normal;font-size:14px;font-weight:800;color:#fff;background:#1D4ED8;border-radius:8px;padding:3px 8px;flex:none}'
     + '#fld .ec2-go em.d{background:#2B8A3E}#fld .ec2-go em.c{background:#E67700}'
+    + '.fsk-x{display:inline-block;margin:0 6px;padding:2px 8px;border-radius:7px;font-size:16px;font-weight:800;color:#fff;white-space:nowrap}.fsk-x.g{background:#2B8A3E}.fsk-x.o{background:#E65100}'
     + '#ec2 .row.hx{flex-wrap:wrap}'
     + '#ec2 .xp{flex-basis:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;padding:8px 10px;border-radius:10px;background:#EEF8F0;border:1px solid #9BD3A8}'
     + '#ec2 .xp.no{background:#FFF4E6;border-color:#F0B37E}#ec2 .xp.semi{background:#F4F5F7;border-color:#D5DAE1}'
@@ -1848,8 +1890,12 @@
     try { const P = prodS(); let best = ''; const take = l => { if (!l || !F.codes.includes(l.code)) return; const e = noteX(l.note); if (e && (!best || e < best)) best = e; };
       (P.log || []).forEach(en => { if (en && en.date === d && en.status !== 'cancel') (en.lines || []).forEach(take); });
       if (!best && P.draft && P.draft.date === d) (P.draft.lines || []).forEach(l => { if (Number(l.qty) > 0) take(l); });
-      if (best) return { v: best, src: '생산량 입력 때 넣은 값' }; } catch (e) {}
+      if (best) return { v: best, src: (window.FSK && FSK.isMan(code, d, best)) ? '직접 수정 (생산량 입력 때 확인)' : '생산량 입력 때 넣은 값' }; } catch (e) {}
+    /* v004 (2026-12-15): 식품안전나라 기준표(FSK_SHELF) 한 곳만 — 품목 설정 shelf·EXP_DAYS는 쓰지 않음 */
+    try { const L = FSK.std(code, d); if (L && L.k === 'std') return { v: L.v, src: L.label, fsk: 1 };
+      if (L && L.k === 'none') return { v: '', src: '식품안전나라 기준이 없는 제품 · 포장 날짜를 직접 골라 주세요', none: 1 }; } catch (e) {}
     if (semiP(code)) return { v: '', src: '' };
+    if (window.FSK) return { v: '', src: '' };
     const its = [F.head].concat(F.codes.map(c => { try { return prodItem(c); } catch (e) { return null; } })).filter(Boolean);
     for (const it of its) { const s = it.shelf; if (s !== '' && s != null && !isNaN(Number(s)) && Number(s) > 0) return { v: addDay(d, Math.round(Number(s))), src: '생산일 + ' + Math.round(Number(s)) + '일 (품목 설정)' }; }
     const nm = String((F.head && F.head.name) || prodName(code));
@@ -1914,18 +1960,21 @@
     if (X && Object.prototype.hasOwnProperty.call(X, c)) return { v: X[c] || '', src: X[c] ? '직접 고름' : '직접 지움', set: 1 };
     const s = savedLine(d, k, c); if (s && 'e' in s) return { v: s.e || '', src: s.e ? (s.es || '저장한 값') : '비운 채 저장함', saved: 1 };
     return Object.assign({ def: 1 }, k === 'p' ? pDef(d, c) : mDef(d, c)); }
-  const xSemi = (k, c) => k === 'p' ? semiP(c) : !!FIFO['mfg:' + c];
+  const xSemi = (k, c) => k === 'p' ? (semiP(c) && (((window.FSK && FSK.look(c)) || {}).k !== 'none')) : !!FIFO['mfg:' + c];   /* v004: 식품안전나라 미등록 생지는 직접 입력(빈칸이면 빈칸으로 셈) */
   function xpHtml(d, k, c) { const x = xOf(d, k, c), v = x.v, semi = xSemi(k, c), n = v ? dDiff(v, d) : null;
     const bad = v && n < 0; const cls = v ? (bad ? ' no' : '') : (semi ? ' semi' : ' no');
     let sub = x.src || '';
     if (v && k === 'p' && !/^생산일/.test(sub)) sub = '생산일 + ' + n + '일' + (sub ? ' · ' + sub : '');
     if (!v && !sub) sub = semi ? '반제품은 비워 둬도 돼요' : (k === 'p' ? '날짜를 골라 주세요' : '포장에 적힌 소비기한을 골라 주세요');
     if (bad) sub = (k === 'p' ? '⚠ 생산일보다 앞 날짜예요' : '⚠ 생산일에 이미 지난 날짜예요') + ' · ' + sub;
+    /* v004: 식품안전나라 기준 라벨(자동/직접 수정)·오입력 빨강 경고 */
+    let chip = '', redH = '', cls2 = cls; if (k === 'p' && v && window.FSK) { try { const J = FSK.judge(c, d, v); if (J.red.length) { redH = '<span class="xs" style="color:#B71C1C;font-weight:800">⚠ ' + esc(J.red.join(' · ')) + '</span>'; cls2 = ' no'; }
+      if (J.diff) { chip = FSK.isMan(c, d, v) ? '<span class="fsk-x o">직접 수정</span>' : '<span class="fsk-x o">기준 ' + J.diff.m + '개월(' + esc(J.diff.v.replace(/-/g, '.')) + ')과 다름 · 저장 때 확인</span>'; } else if (J.std && J.std.k === 'std') chip = '<span class="fsk-x g">' + esc(J.std.label) + '</span>'; } catch (e) {} }
     const A = ' data-k="' + k + '" data-c="' + esc(c) + '"';
-    return '<div class="xp' + cls + '"><span class="xl">📅 소비기한</span><span class="xv">' + (v ? esc(v.replace(/-/g, '.')) + ' (' + wdY(v) + ')' : (semi ? '없음' : '비어 있음')) + '</span><span class="xs">' + esc(sub) + '</span>'
+    return '<div class="xp' + cls2 + '"><span class="xl">📅 소비기한</span><span class="xv">' + (v ? esc(v.replace(/-/g, '.')) + ' (' + wdY(v) + ')' : (semi ? '없음' : '비어 있음')) + '</span>' + chip + '<span class="xs">' + esc(sub) + '</span>' + redH
       + '<label class="xb">날짜 고르기<input type="date" data-e2x="' + k + '" data-c="' + esc(c) + '" value="' + esc(v) + '"></label>'
-      + (x.set ? '<button type="button" class="xb" data-e2="xdef"' + A + '>처음 값으로</button>' : v ? '<button type="button" class="xb" data-e2="xclr"' + A + '>지우기</button>' : '') + '</div>'; }
-  function xMiss(d) { const prod = prodOf(d); let n = 0; Object.entries(prod).forEach(([c, q]) => { if (q > 0 && !xOf(d, 'p', c).v && !semiP(c)) n++; }); rows(d).forEach(r => { if (r.v > 0 && !xOf(d, 'm', r.c).v && !xSemi('m', r.c)) n++; }); return n; }
+      + (x.set ? '<button type="button" class="xb" data-e2="xdef"' + A + '>' + (k === 'p' ? '기준값으로 되돌리기' : '처음 값으로') + '</button>' : v ? '<button type="button" class="xb" data-e2="xclr"' + A + '>지우기</button>' : '') + '</div>'; }
+  function xMiss(d) { const prod = prodOf(d); let n = 0; Object.entries(prod).forEach(([c, q]) => { if (q > 0 && !xOf(d, 'p', c).v && !xSemi('p', c)) n++; }); rows(d).forEach(r => { if (r.v > 0 && !xOf(d, 'm', r.c).v && !xSemi('m', r.c)) n++; }); return n; }
   function oldSave(d) { const q = store().req[d], dr = draft(d); if (!q || q.x === 0 || (dr && dr.fresh)) return false; return ![].concat(q.prod || [], q.cons || []).some(z => 'e' in z); }
 
   /* ── 인쇄: 이정현 과장 「생산·소모 일지」처럼 A4 한 장 (화면에 보이는 값 그대로) ── */
@@ -2109,7 +2158,12 @@
     if (!P.length) { toast('만든 제품을 먼저 넣어 주세요'); return; }
     const C = R.filter(r => r.v > 0).map(r => { const x = xOf(d, 'm', r.c); return { c: r.c, n: r.n, u: r.u, v: r.v, q: toEc(r.u, r.v), std: toEc(r.u, r.usual), e: x.v || '', es: x.v ? x.src || '' : '' }; });
     if (P.some(p => p.e && dDiff(p.e, d) < 0)) { toast('제품 소비기한이 생산일보다 앞이에요 — 날짜를 다시 골라 주세요', 4000); return; }
-    const xm = P.filter(p => !p.e && !semiP(p.c)).length + C.filter(z => !z.e && !xSemi('m', z.c)).length;
+    /* v004 오입력 방지: 연도 오타·생산일과 같은 날은 저장 안 함, 식품안전나라 기준과 다른 날짜는 한 번 확인 → em(직접 수정) */
+    if (window.FSK) { const bads = [], difs = []; P.forEach(p => { if (!p.e) return; const J = FSK.judge(p.c, d, p.e); const red = J.red.filter(x => !/깁니다|짧습니다/.test(x)); if (red.length) bads.push(p.n + ': ' + red[0]); else if (J.diff && !FSK.isMan(p.c, d, p.e)) difs.push({ p, J }); else if (J.diff) { p.em = 1; p.es = '직접 수정'; } });
+      if (bads.length) { toast('⚠ ' + bads[0] + ' — 날짜를 다시 골라 주세요', 5000); return; }
+      if (difs.length) { if (!confirm('식품안전나라 기준과 다른 소비기한이 ' + difs.length + '개 있습니다.\n\n' + difs.map(x => '- ' + x.p.n + ': 입력 ' + x.p.e + ' / 기준 ' + x.J.diff.m + '개월(' + x.J.diff.v + ')' + (Math.abs(x.J.diff.g) > 30 ? ' ⚠ ' + Math.abs(x.J.diff.g) + '일 차이' : '')).join('\n') + '\n\n이대로 저장할까요?')) return;
+        difs.forEach(x => { FSK.setMan(x.p.c, d, x.p.e); x.p.em = 1; x.p.es = '직접 수정'; }); } }
+    const xm = P.filter(p => !p.e && !xSemi('p', p.c)).length + C.filter(z => !z.e && !xSemi('m', z.c)).length;
     const ch = R.filter(r => r.usual > 0 && Math.abs(r.v - r.usual) >= Math.max(1, r.usual * 0.005)).length;
     if (!confirm(D2(d) + ' ECOUNT 생산입고Ⅱ 자료를 저장할까요?\n\n제품 ' + P.length + '개 · 원료 ' + C.length + '개' + (ch ? ' (평소와 다른 원료 ' + ch + '개)' : ' (모두 평소대로)') + '\n소비기한: ' + (xm ? '빈 줄 ' + xm + '개 (비운 채 저장돼요)' : '모두 들어 있어요') + '\n저장하면 조조가 이카운트에 넣어요.')) return;
     const Q = { ts: new Date().toISOString(), who: whoNow(), date: d, prod: P, cons: C, n: C.length, ch, xv: XV, xm };
@@ -2225,7 +2279,7 @@
 (function () {
   if (!window.FIELD_APP || window.__fieldExp) return;
   window.__fieldExp = true;
-  const VER = 'v003', BUILT = '2026-11-11 23:22'; const _vOld = '2026-11-11 23:15';
+  const VER = 'v004', BUILT = '2026-12-15 05:02'; const _vOld = '2026-11-11 23:15';   /* v004 (2026-12-15): 식품안전나라 기준표·직접 수정 확인·오입력 경고 */
   const css = document.createElement('style');
   css.textContent = '#fld .fxe{margin:12px 0;padding:14px 16px;border-radius:16px;border:3px solid #2B8A3E;background:#F1FBF3;color:#1d2a30}'
     + '#fld .fxe.empty{border-color:#D9480F;background:#FFF4E6}'
@@ -2240,6 +2294,10 @@
     + '#fld .fxe-c{display:block;font-size:15px;font-weight:700;color:#2B8A3E;margin-top:2px}#fld .fxe-c.no{color:#B35C00}'
     + '@media (max-width:520px){#fld .fxe-b{grid-template-columns:1fr 1fr}#fld .fxe-v{font-size:32px}}';
   css.textContent += '#fld .fxe-k{margin:8px 0 4px;padding:10px 12px;border-radius:12px;background:#fff;border:2px dashed #2B8A3E;font-size:19px;font-weight:700;color:#1d2a30;line-height:1.5;word-break:keep-all}#fld .fxe-k b{font-weight:900;color:#1B5E20;white-space:nowrap}#fld .fxe-k span{font-size:16px;color:#343a40}#fld .fxe-k.no{border-color:#D9480F;color:#B35C00}';
+  css.textContent += '#fld .fsk-l{display:inline-block;vertical-align:middle;margin-left:10px;padding:3px 10px;border-radius:8px;font-size:17px;font-weight:800;color:#fff;white-space:nowrap;line-height:1.4}#fld .fsk-l.g{background:#2B8A3E}#fld .fsk-l.o{background:#E65100}'
+    + '#fld .fxe.man{border-color:#E65100;background:#FFF8EF}#fld .fsk-red{margin:8px 0;padding:10px 12px;border-radius:12px;background:#FFEBEE;border:2px solid #C62828;color:#B71C1C;font-size:19px;font-weight:800;line-height:1.45;word-break:keep-all}'
+    + '#fld .fsk-sg{margin:10px 0;padding:12px 14px;border-radius:14px;border:3px solid #E65100;background:#FFF8EF;color:#1d2a30}#fld .fsk-sg h4{margin:0 0 6px;font-size:20px;color:#8A3B00}#fld .fsk-sg li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #F3D9BF;font-size:18px;font-weight:700;list-style:none;word-break:keep-all}#fld .fsk-sg ul{margin:0;padding:0}#fld .fsk-sg li span{flex:1 1 auto}#fld .fsk-sg li small{display:block;font-size:17px;font-weight:600;color:#37474F}'
+    + '#fld .fsk-sg button{flex:0 0 auto;min-height:54px;padding:6px 14px;border-radius:12px;border:2px solid #22396F;background:#22396F;color:#fff;font-size:18px;font-weight:800;white-space:nowrap;cursor:pointer;font-family:inherit}#fld .fsk-sg button.all{width:100%;margin-top:8px}';
   document.head.appendChild(css);
 
   const pad = n => String(n).padStart(2, '0');
@@ -2256,16 +2314,11 @@
   const isSemi = it => /배합|소스|생지/.test(nameOf(it));
   /* 같은 제품(박스·낱개·비상품) 묶음 */
   const famOf = code => { const it = prodItem(code) || { code, name: code, unit: '' }; let F = null; try { F = prodFamily(it); } catch (e) {} const us = F ? [F.B, F.E, F.N].filter(Boolean) : [it]; const head = F ? (F.B || F.E || F.N) : it; return { it, F, us, head, codes: us.map(x => x.code) }; };
-  /* 기본 소비기한 일수: 품목 설정(shelf) → 기본 규칙(EXP_DAYS) */
-  const shelfDays = fam => { for (const x of [fam.head].concat(fam.us)) { const v = x && x.shelf; if (v !== '' && v != null && !isNaN(Number(v)) && Number(v) > 0) return { n: Math.round(Number(v)), src: '품목 설정' }; }
-    const nm = nameOf(fam.head) || nameOf(fam.it); if (!nm) return null;
-    /* v003 (2026-11-11 23:22, 사용자가 카톡으로 보낸 「품목제조보고」 BR-PR-2026-01(작성일 2026.05.27) 사진 기준): 보고서 소비기한 개월 × 30일.
-       몽블랑·빅몽블랑·구운크라상78·현미찰생지 9개월, 빅크로와상·굴뚝빵·마늘바게트 6개월, 육쪽마늘빵·치즈듬뿍 마늘바게트·구운냉동/쌀/통밀 소금빵 12개월.
-       (빵을그리다 K1 6개월은 키오스크 품목과 짝을 못 찾아 넣지 않음.) 생지는 보고서에 있는 굴뚝빵·현미찰생지만, 배합·소스는 넣지 않음. */
-    const REPORT = [[/치즈듬뿍/, 12], [/마늘바게트/, 6], [/빅크로와상/, 6], [/몽블랑/, 9], [/크로와상\s*78|크라상\s*78/, 9], [/육쪽/, 12], [/소금빵/, 12], [/굴뚝빵/, 6, 1], [/현미찰/, 9, 1]];
-    if (!/배합|소스/.test(nm)) { const dough = /생지/.test(nm); const rp = REPORT.find(x => x[0].test(nm) && (!dough || x[2])); if (rp) return { n: rp[1] * 30, src: '품목제조보고 ' + rp[1] + '개월' }; }
-    if (isSemi(fam.head) || (/마늘바게트/.test(nm) && !/치즈듬뿍/.test(nm))) return null;
-    try { const r = (typeof EXP_DAYS !== 'undefined' ? EXP_DAYS : []).find(x => x[0].test(nm)); if (r) return { n: r[1], src: '기본 규칙' }; } catch (e) {} return null; };
+  /* 기본 소비기한 일수 — v004 (2026-12-15): 식품안전나라 기준표(FSK_SHELF, 맨 위 블록) 한 곳만 씀. 미등록 생지는 null(직접 입력), 배합은 생산 당일.
+     (v003까지: 품목 설정 shelf → 품목제조보고 정규식 → EXP_DAYS) */
+  const shelfDays = fam => { try { const L = FSK.look((fam.head && fam.head.code) || (fam.it && fam.it.code)) || fam.codes.map(c => FSK.look(c)).find(Boolean);
+      if (!L || L.k === 'none') return null; return { n: L.d, m: L.m, k: L.k, no: L.no, src: L.k === 'same' ? '배합 · 생산 당일' : '식품안전나라 ' + L.m + '개월 자동' }; } catch (e) { return null; } };
+  const noStd = fam => { try { const L = FSK.look((fam.head && fam.head.code) || (fam.it && fam.it.code)); return !!(L && L.k === 'none'); } catch (e) { return false; } };
   const defExp = (fam, D) => { const s = shelfDays(fam); return s ? { v: addD(D, s.n), n: s.n, src: s.src } : { v: '', n: null, src: '' }; };
   /* v002: 다른 블록(전 제품 기준표·품목 카드)에서 같은 기준을 쓰도록 */
   window.__fxeDef = (code, D) => { try { const fam = famOf(code); const s = shelfDays(fam); return { head: fam.head, n: s ? s.n : null, src: s ? s.src : '', v: s && D ? addD(D, s.n) : '', semi: isSemi(fam.head) || isSemi(fam.it) }; } catch (e) { return null; } };
@@ -2276,23 +2329,26 @@
     FLD.xeKey = key; FLD.xeAsk = 0; const had = draftLines(D).map(l => fam.codes.includes(l.code) ? noteExp(l.note) : '').find(Boolean);
     FLD.xe = had || defExp(fam, D).v || ''; FLD.xeNone = 0; return fam; };
 
-  const panel = () => { const D = fldD(), fam = initX(), df = defExp(fam, D), v = FLD.xe, semi = isSemi(fam.head) || isSemi(fam.it);
-    const n = v ? dayDiff(v, D) : null;
-    const head = '<div class="fxe-hd"><span>📅 소비기한</span><small>소비기한 입력 ' + VER + '</small></div>';
-    /* v002 (2026-11-11 사용자 「설정값이 얼마여서 소비기한이 어떻게 된다는 날짜가 같이 나와야 직원들이 눈으로 알 수 있게」): 기준 일수·생산일·계산 날짜를 한 줄로 크게 */
+  const panel = () => { const D = fldD(), fam = initX(), df = defExp(fam, D), v = FLD.xe, ns = noStd(fam), semi = (isSemi(fam.head) || isSemi(fam.it)) && !ns;
+    const code = (fam.head && fam.head.code) || FLD.code, L = FSK.look(code), J = FSK.judge(code, D, v);
+    const n = v ? dayDiff(v, D) : null, man = !!(v && df.v && v !== df.v);
+    const head = '<div class="fxe-hd"><span>📅 소비기한</span><small>소비기한 입력 ' + VER + ' · 식품안전나라 기준 ' + esc(FSK.T.at) + ' 조회</small></div>';
+    /* v002 (2026-11-11): 기준 일수·생산일·계산 날짜를 한 줄로 크게 / v004: 기준 = 식품안전나라 */
     const sd = x => x.slice(2).replace(/-/g, '.');
-    const kline = df.v ? '<div class="fxe-k">📏 기준 <b>' + df.n + '일</b> <span>(약 ' + Math.round(df.n / 30) + '개월 · ' + esc(df.src) + ')</span><br>생산일 <b>' + sd(D) + '</b> + ' + df.n + '일 = <b>' + sd(df.v) + '</b></div>'
-      : (semi ? '' : '<div class="fxe-k no">📏 이 제품은 정해진 소비기한 기준이 없어요 · 포장에 찍을 날짜를 직접 고릅니다</div>');
+    const kline = df.v ? '<div class="fxe-k">📏 기준 <b>' + (df.n ? df.n + '일' : '생산 당일') + '</b> <span>(' + esc(df.n ? '식품안전나라 ' + (L && L.m) + '개월' : '배합') + (L && L.no ? ' · 품목보고번호 ' + esc(L.no) : '') + ')</span><br>생산일 <b>' + sd(D) + '</b> + ' + df.n + '일 = <b>' + sd(df.v) + '</b></div>'
+      : (semi ? '' : '<div class="fxe-k no">📏 ' + (ns ? '식품안전나라에 등록된 기준이 없는 제품이에요' : '정해진 소비기한 기준이 없는 제품이에요') + ' · 포장에 찍을 날짜를 직접 고릅니다</div>');
     if (!v) return '<div class="fxe empty">' + head + kline + '<div class="fxe-v">' + (semi ? '입력 안 함 (반제품)' : '날짜를 골라 주세요') + '</div>'
-      + '<div class="fxe-s">' + (semi ? '생지·배합·소스는 비워 둬도 됩니다. 필요하면 아래 「날짜 고르기」로 넣으세요.' : '이 품목은 정해진 소비기한 일수가 없습니다. 제품 포장에 찍을 소비기한을 「날짜 고르기」로 넣어 주세요.') + '</div>'
-      + '<div class="fxe-b"><label>📅 날짜 고르기<input type="date" data-fxe-date="1" value=""></label>' + (df.v ? '<button type="button" data-fxe="def">처음 값으로</button>' : '') + '</div></div>';
-    const lab = df.v && v === df.v ? '✓ 기준대로 자동 입력됨' : (df.v ? '⚠ 기준(' + sd(df.v) + ')과 다름 · 생산일 + ' + n + '일로 바꿈' : '생산일 + ' + n + '일 · 직접 고름');
-    return '<div class="fxe' + (n < 0 ? ' empty' : '') + '">' + head + kline
-      + '<div class="fxe-v">' + v.replace(/-/g, '.') + '<small>(' + wd(v) + ')</small></div>'
-      + '<div class="fxe-s">' + esc(lab) + (n < 0 ? ' <b style="color:#C92A2A">⚠ 생산일보다 앞 날짜입니다</b>' : '') + '<br>담으면 이카운트 적요에 「' + noteTxt(v) + '」로 들어갑니다.</div>'
+      + '<div class="fxe-s">' + (semi ? '배합·소스는 비워 둬도 됩니다. 필요하면 아래 「날짜 고르기」로 넣으세요.' : '제품 포장에 찍을 소비기한을 「날짜 고르기」로 넣어 주세요. 비우면 「오늘 작업 종료」가 되지 않습니다.') + '</div>'
+      + '<div class="fxe-b"><label>📅 날짜 고르기<input type="date" data-fxe-date="1" value=""></label>' + (df.v ? '<button type="button" data-fxe="def">기준값으로 되돌리기</button>' : '') + '</div></div>';
+    const chip = man ? '<span class="fsk-l o">직접 수정</span>' : (df.v ? '<span class="fsk-l g">' + esc(df.src) + '</span>' : '');
+    const red = J.red.length ? '<div class="fsk-red">⚠ ' + J.red.map(esc).join('<br>⚠ ') + '</div>' : '';
+    const lab = !df.v ? '생산일 + ' + n + '일 · 직접 고름' : !man ? '✓ 식품안전나라 기준대로 자동 입력됨' : (df.n ? '식품안전나라 기준 ' + (L && L.m) + '개월(' + sd(df.v) + ')' : '기준(생산 당일 ' + sd(df.v) + ')') + '과 다름 · 생산일 + ' + n + '일' + (FSK.isMan(code, D, v) ? ' · 확인함' : ' · 담을 때 한 번 더 확인합니다');
+    return '<div class="fxe' + (J.red.length ? ' empty' : man ? ' man' : '') + '">' + head + kline
+      + '<div class="fxe-v">' + v.replace(/-/g, '.') + '<small>(' + wd(v) + ')</small>' + chip + '</div>' + red
+      + '<div class="fxe-s">' + esc(lab) + '<br>담으면 이카운트 적요에 「' + noteTxt(v) + '」로 들어갑니다.</div>'
       + '<div class="fxe-b"><button type="button" data-fxe="-1">◀ 하루 앞으로</button><button type="button" data-fxe="1">하루 뒤로 ▶</button>'
       + '<label>📅 날짜 고르기<input type="date" data-fxe-date="1" value="' + esc(v) + '"></label>'
-      + (df.v && v !== df.v ? '<button type="button" data-fxe="def">처음 값으로</button>' : '<button type="button" data-fxe="clr">지우기</button>') + '</div></div>'; };
+      + (df.v && v !== df.v ? '<button type="button" data-fxe="def">기준값으로 되돌리기</button>' : '<button type="button" data-fxe="clr">지우기</button>') + '</div></div>'; };
 
   const _in = fldQtyInHtml;
   fldQtyInHtml = function () { const h = _in.apply(this, arguments); try { const i = h.lastIndexOf('<div class="fqgo">'); const p = panel(); return i < 0 ? h + p : h.slice(0, i) + p + h.slice(i); } catch (e) { return h; } };
@@ -2305,10 +2361,30 @@
   /* 보낸 생산(이카운트 전표) → 생산작업일보 같은 제품 줄의 소비기한 */
   const sentExpMap = D => { const m = {}; (prodS().log || []).forEach(en => { if (!en || en.date !== D || en.status === 'cancel') return; (en.lines || []).forEach(l => { const e = noteExp(l.note); if (!e) return; const k = famOf(l.code).head.code; if (!m[k] || e < m[k]) m[k] = e; }); }); return m; };
   const syncLog = D => { try { const A = ccpS().logs[D + '|prod']; if (!A || A.apAt) return 0; const m = sentExpMap(D); let ch = 0;
-      (A.rows || []).forEach(r => { if (!r || r.del) return; const e = m[r.key]; if (!e || r.exp === e || (r.m && r.m.exp)) return; r.exp = e; ch++; });
+      (A.rows || []).forEach(r => { if (!r || r.del) return; const e = m[r.key]; if (!e || r.exp === e || (r.m && r.m.exp)) return; r.exp = e; try { if (FSK.isMan(r.key, D, e)) { r.expManual = 1; r.expSrc = 'man'; } else { delete r.expManual; r.expSrc = 'kiosk'; } } catch (er) {} ch++; });
       if (ch) ccpTouch(A); return ch; } catch (e) { return 0; } };
   /* 새로 생기는 생산작업일보 줄도 보낸 소비기한을 먼저 씀 */
   try { const _eo = ccpExpOf; ccpExpOf = function (date, it, x) { try { if (!(x && x.exp) && it) { const e = sentExpMap(date)[famOf(it.code).head.code]; if (e) return e; } } catch (er) {} return _eo.apply(this, arguments); }; } catch (e) {}
+  /* v004 (2026-12-15): 생산작업일보(CCP prod) 새 줄(오늘)은 식품안전나라 기준으로 소비기한 자동 입력(전에는 품목 설정 shelf가 비어 늘 빈칸 → 12/09·12/10·12/14 K-HACCP 보류).
+     이미 있던 줄·지난 날짜는 건드리지 않음. 오늘 빈칸 줄은 생산량 화면 위 「소비기한 제안」 상자에서 작업자가 확인할 때만 저장. */
+  const todayK = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  let fskNew = false;
+  try { const _eo2 = ccpExpOf; ccpExpOf = function (date, it, x) { const e = _eo2.apply(this, arguments); if (e || !fskNew || !it) return e; try { const s = FSK.std(it.code, date); return s && s.v ? s.v : e; } catch (er) { return e; } }; } catch (e) {}
+  try { const _pr = ccpProdRow; ccpProdRow = function (g, x) { let key = '', had = true; try { key = ccpHeadOf(x.code).key; had = (g.rows || []).some(y => y.key === key); } catch (er) {}
+      fskNew = !had && !!g && g.date === todayK() && !g.apAt;
+      try { const ch = _pr.apply(this, arguments); if (fskNew) { const r = (g.rows || []).find(y => y.key === key); if (r && r.exp) r.expSrc = 'fsk'; } return ch; } finally { fskNew = false; } }; } catch (e) {}
+  /* 오늘 생산작업일보에서 소비기한이 빈 줄 → 기준값 제안(저장은 버튼을 누를 때만) */
+  const sugRows = D => { try { const A = ccpS().logs[D + '|prod']; if (!A || A.apAt || A.skip) return { A: null, rows: [] }; const del = new Set(A.del || []);
+      return { A, rows: (A.rows || []).filter(r => r && r.key && !del.has(r.id) && !r.exp && (Number(r.box) || Number(r.ea) || Number(r.np))).map(r => ({ r, s: FSK.std(r.key, D) })) }; } catch (e) { return { A: null, rows: [] }; } };
+  const sugHtml = D => { if (D !== todayK()) return ''; const S1 = sugRows(D); if (!S1.rows.length) return ''; const ok = S1.rows.filter(x => x.s && x.s.v);
+    const sd = x => x.slice(2).replace(/-/g, '.');
+    return '<div class="fsk-sg"><h4>📅 생산작업일보 소비기한 빈칸 ' + S1.rows.length + '개</h4><ul>' + S1.rows.map(x => '<li><span>' + esc(fldShort(x.r.name || x.r.key)) + '<small>' + (x.s && x.s.v ? '제안 ' + sd(x.s.v) + ' (' + esc(x.s.label) + ') · 누르면 저장됩니다' : (x.s && x.s.k === 'none' ? '식품안전나라 기준이 없는 제품 — 품목을 눌러 「📅 소비기한」에서 날짜를 골라 주세요' : '기준이 없는 제품 — 품목을 눌러 날짜를 골라 주세요')) + '</small></span>'
+      + (x.s && x.s.v ? '<button type="button" data-fskok="' + esc(x.r.key) + '">제안대로 저장</button>' : '') + '</li>').join('') + '</ul>'
+      + (ok.length > 1 ? '<button type="button" class="all" data-fskok="*">제안 ' + ok.length + '개 모두 저장</button>' : '') + '</div>'; };
+  const sugSave = (D, key) => { const S1 = sugRows(D); let n = 0; S1.rows.forEach(x => { if (!(x.s && x.s.v) || (key !== '*' && x.r.key !== key)) return; x.r.exp = x.s.v; x.r.expSrc = 'fsk-ok'; n++; });
+    if (n) { try { ccpTouch(S1.A); } catch (e) {} try { save(); } catch (e) {} toast('생산작업일보 소비기한 ' + n + '개를 식품안전나라 기준으로 저장했습니다', 3500); fieldRender(); } };
+  window.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#fld [data-fskok]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); sugSave(fldD(), b.dataset.fskok); }, true);
+  window.__fskSug = { rows: sugRows, html: sugHtml };
 
   window.addEventListener('change', e => { const t = e.target; if (!t || !t.matches || !t.matches('#fld [data-fxe-date]')) return; if (okYmd(t.value)) { FLD.xe = t.value; FLD.xeAsk = 0; fieldRender(); } }, true);
   window.addEventListener('click', e => { const g = e.target.closest && e.target.closest('#fld [data-f="qtygo"], #fld [data-f="qtyedit"], #fld [data-fxe-date]');
@@ -2318,10 +2394,15 @@
       if (k === 'def') FLD.xe = defExp(fam, D).v || ''; else if (k === 'clr') FLD.xe = ''; else FLD.xe = addD(FLD.xe || D, Number(k));
       FLD.xeAsk = 0; fieldRender(); return; }
     /* 「담기」 */
-    const D = fldD(), fam = initX(), v = FLD.xe, semi = isSemi(fam.head) || isSemi(fam.it);
+    const D = fldD(), fam = initX(), v = FLD.xe, semi = (isSemi(fam.head) || isSemi(fam.it)) && !noStd(fam);
     const any = fam.codes.some(c => Number((FLD.qx || {})[c]) > 0);
     if (any && !v && !semi && !FLD.xeAsk) { e.preventDefault(); e.stopImmediatePropagation(); FLD.xeAsk = 1; toast('소비기한이 비어 있어요 — 날짜를 고르거나, 한 번 더 누르면 소비기한 없이 담깁니다', 4500); return; }
     if (any && v && dayDiff(v, D) < 0) { e.preventDefault(); e.stopImmediatePropagation(); toast('소비기한이 생산일보다 앞입니다 — 날짜를 다시 골라 주세요', 4000); return; }
+    /* v004 오입력 방지: 연도 오타·생산일과 같은 날(배합 제외)은 담지 않음, 식품안전나라 기준과 다르면 한 번 확인 → 「직접 수정」 */
+    if (any && v) { const code = (fam.head && fam.head.code) || FLD.code, J = FSK.judge(code, D, v), red = J.red.filter(x => !/깁니다|짧습니다/.test(x));
+      if (red.length) { e.preventDefault(); e.stopImmediatePropagation(); toast('⚠ ' + red[0] + ' — 날짜를 다시 골라 주세요', 4500); return; }
+      if (J.diff) { if (!FSK.isMan(code, D, v)) { if (!confirm(FSK.askTxt(fldShort((fam.head && fam.head.name) || code), J.diff) + (Math.abs(J.diff.g) > 30 ? '\n\n⚠ 기준보다 ' + Math.abs(J.diff.g) + '일 ' + (J.diff.g > 0 ? '깁니다' : '짧습니다') + '. 포장 날짜를 다시 확인해 주세요.' : ''))) { e.preventDefault(); e.stopImmediatePropagation(); return; } FSK.setMan(code, D, v); } }
+      else FSK.setMan(code, D, ''); }
     const codes = fam.codes.slice();
     setTimeout(() => { try { if (applyDraft(codes, D, v) && FLD.step === 'qty') fieldRender(); } catch (er) {} }, 0); }, true);
 
@@ -2329,6 +2410,7 @@
   const paint = () => { try { const root = document.getElementById('fld'); if (!root) return;
       const sm = root.querySelector('.rqbar small'); if (sm && !sm.querySelector('.fxe-ver')) sm.insertAdjacentHTML('beforeend', '<span class="fxe-ver"> · 소비기한 입력 ' + VER + ' · ' + BUILT + '</span>');
       if (FLD.step !== 'qty') return; const D = fldD(), ls = draftLines(D);
+      if (!root.querySelector('.fsk-sg')) { const sg = sugHtml(D); if (sg) { const host = root.querySelector('.fpc-main') || root.querySelector('.fld-body') || root; host.insertAdjacentHTML('afterbegin', sg); } }
       root.querySelectorAll('[data-f="qtyedit"][data-c]').forEach(b => { const row = b.parentElement; if (!row || row.querySelector('.fxe-c')) return; const fam = famOf(b.dataset.c);
         const e = ls.map(l => fam.codes.includes(l.code) && Number(l.qty) > 0 ? noteExp(l.note) : '').find(Boolean); const sp = row.querySelector('span');
         const semi = isSemi(fam.head) || isSemi(fam.it); if (sp) sp.insertAdjacentHTML('beforeend', e ? '<small class="fxe-c">소비기한 ' + e.replace(/-/g, '.') + '</small>' : semi ? '' : '<small class="fxe-c no">소비기한 없음 → 「고치기」로 넣기</small>'); });
@@ -2856,7 +2938,7 @@
    - 윗줄: 화면 폭이 좁으면 단계적으로 줄인다(1 여백 → 2 글자 숨김(아이콘만) → 3 글자 작게 → 4 더 작게 → 5 전체 축소). 줄바꿈이 없어질 때까지.
    - 기록·버튼 동작은 건드리지 않는다. 이 블록을 지우면 예전 모양으로 돌아간다. */
 (function () { if (!window.FIELD_APP) return;
-  const FHX_VER = 'v034', FHX_BUILT = '2026-12-14 22:49'; /* v034 (2026-12-14): 「오늘 작업 종료」 빈칸이 있으면 종료 안 됨 + 첫 화면 「아직 안 쓴 것 N건」 띠 + 지금 채우기 (field_dayend.js v003) */  /* v033 (2026-12-14): 「오늘 작업 종료」 확인 창 = K-HACCP 도구와 같은 기준(생산작업일보 소비기한) + 실제 처리 시각 안내 (field_dayend.js v002) */  /* v032 (2026-12-14): 첫 화면 「오늘 작업 종료」 버튼(field_dayend.js) — 빈칸 확인 후 조조에게 K-HACCP·이카운트 입력 요청, 진행 상황 표시 */   /* v031 (2026-12-14): 생산입고Ⅱ 「＋ 원료 넣기」에 데니시트(SD01) 추가 */   /* v030 (2026-12-11): CCP 일지 「🧹 품목 정리」 — 떠 있으면 안 되는 품목(오븐 제품의 급냉 줄 등)을 직원이 사유를 골라 빼고, 「↩ 다시 넣기」로 되살림(기록·서버 변경 기록 남김) */   /* v029 (2026-12-11): CCP 품목별 흐름 — 같은 날 생지(급냉→금속)와 오븐 제품(오븐→금속)을 같이 만들 때 오븐 제품에 급냉이 뜨지 않게, 생지 급냉 중에도 오븐 제품 금속검출이 「지금 할 차례」로 같이 뜨게 (맨 끝 블록·수기 일지 B) */   /* v028 (2026-12-04): 직원 모드 — 직원 로그인 휴대폰은 생산실·CCP 화면만 (맨 아래 블록) */   /* v027 (2026-12-04): 터치 최우선 블록 기본 꺼짐 — 키오스크 터치 전혀 안 됨 신고, 원인 분리용 */    /* v026 (2026-12-04): 새 판 자동 받기 — 서버 파일이 바뀌면 5분 넘게 안 만지고 첫 화면·단계 화면일 때만 조용히 새로 고침(입력 중엔 안 함). 키오스크가 옛 판으로 남아 12/01 오븐 기준이 안 보이던 문제 */    /* v025 (2026-12-04): 터치 최우선 — 손가락이 닿아 있는 동안 자동 새로 그리기 미루기·놓친 터치 대신 누르기·길게 누르기 메뉴 막기 (맨 끝 블록) + 오븐 가열 한계기준 12/01부터 몽블랑·빅몽블랑 160±3℃ (index.html 기준표·수기 일지 B) */   /* v024 (2026-12-04): CCP QR(field.html)로 처음 여는 휴대폰은 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호) → 통합 재고관리 비밀번호 없이 생산실 앱 열림 (field.html·field_staff.json) */   /* v023 (2026-12-02): 빅크로와상 낱개(DBA4 DB.빅크로와상 1EA) 품목 추가 — 작업 시작·오븐 가열·생산량 입력 */   /* v022 (2026-12-01): 오븐·급냉·금속 일지 위 품목 버튼 어느 것을 눌러도 「✕ 빼기」가 나오게 (예전엔 작업 시작 기록이 있는 품목만, 품목 고른 뒤 빼기 v002) */   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
+  const FHX_VER = 'v035', FHX_BUILT = '2026-12-15 05:02'; /* v034 (2026-12-14): 「오늘 작업 종료」 빈칸이 있으면 종료 안 됨 + 첫 화면 「아직 안 쓴 것 N건」 띠 + 지금 채우기 (field_dayend.js v003) */  /* v033 (2026-12-14): 「오늘 작업 종료」 확인 창 = K-HACCP 도구와 같은 기준(생산작업일보 소비기한) + 실제 처리 시각 안내 (field_dayend.js v002) */  /* v032 (2026-12-14): 첫 화면 「오늘 작업 종료」 버튼(field_dayend.js) — 빈칸 확인 후 조조에게 K-HACCP·이카운트 입력 요청, 진행 상황 표시 */   /* v031 (2026-12-14): 생산입고Ⅱ 「＋ 원료 넣기」에 데니시트(SD01) 추가 */   /* v030 (2026-12-11): CCP 일지 「🧹 품목 정리」 — 떠 있으면 안 되는 품목(오븐 제품의 급냉 줄 등)을 직원이 사유를 골라 빼고, 「↩ 다시 넣기」로 되살림(기록·서버 변경 기록 남김) */   /* v029 (2026-12-11): CCP 품목별 흐름 — 같은 날 생지(급냉→금속)와 오븐 제품(오븐→금속)을 같이 만들 때 오븐 제품에 급냉이 뜨지 않게, 생지 급냉 중에도 오븐 제품 금속검출이 「지금 할 차례」로 같이 뜨게 (맨 끝 블록·수기 일지 B) */   /* v028 (2026-12-04): 직원 모드 — 직원 로그인 휴대폰은 생산실·CCP 화면만 (맨 아래 블록) */   /* v027 (2026-12-04): 터치 최우선 블록 기본 꺼짐 — 키오스크 터치 전혀 안 됨 신고, 원인 분리용 */    /* v026 (2026-12-04): 새 판 자동 받기 — 서버 파일이 바뀌면 5분 넘게 안 만지고 첫 화면·단계 화면일 때만 조용히 새로 고침(입력 중엔 안 함). 키오스크가 옛 판으로 남아 12/01 오븐 기준이 안 보이던 문제 */    /* v025 (2026-12-04): 터치 최우선 — 손가락이 닿아 있는 동안 자동 새로 그리기 미루기·놓친 터치 대신 누르기·길게 누르기 메뉴 막기 (맨 끝 블록) + 오븐 가열 한계기준 12/01부터 몽블랑·빅몽블랑 160±3℃ (index.html 기준표·수기 일지 B) */   /* v024 (2026-12-04): CCP QR(field.html)로 처음 여는 휴대폰은 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호) → 통합 재고관리 비밀번호 없이 생산실 앱 열림 (field.html·field_staff.json) */   /* v023 (2026-12-02): 빅크로와상 낱개(DBA4 DB.빅크로와상 1EA) 품목 추가 — 작업 시작·오븐 가열·생산량 입력 */   /* v022 (2026-12-01): 오븐·급냉·금속 일지 위 품목 버튼 어느 것을 눌러도 「✕ 빼기」가 나오게 (예전엔 작업 시작 기록이 있는 품목만, 품목 고른 뒤 빼기 v002) */   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
   const st = document.createElement('style');
   st.textContent = [
     '#fld .fld-top{flex-wrap:wrap;row-gap:4px}',

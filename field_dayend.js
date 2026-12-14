@@ -17,7 +17,9 @@
         생지 급냉(급냉 전·후 시각·온도, 생지를 만들었는데 급냉 기록 없음), 생산작업일보 생산량(박스·낱개) 빈칸·소비기한(기준 없는 품목은 「직접 입력 필요」)·입수·자릿수·불량.
         이 기기에서 방금 쓴 기록(아직 공유 저장소에 안 올라간 것)도 같이 봄(더 새 것).
      ④ 막혔을 때 공유 저장소에 「종료 막힘」 줄(code dayendblk~날짜~시각, 같은 날 같은 내용은 한 번) → 사무실 PC 감시(khaccp_watch.ps1)가 상무님 텔레그램으로 한 번 알림. */
-  const VER = 'v003', BUILT = '2026-12-14 22:49';
+  /* v004 (2026-12-15, 생산실 앱 v035): 소비기한 기준을 식품안전나라 기준표(window.FSK, field_patch.js 맨 위)와 맞춤 — ① 「기준과 다른 소비기한」을 [확인 필요]로(생산량 입력·ECOUNT 저장 때 「이대로 저장」 확인을 받은 줄 = 직접 수정은 통과)
+     ② 소비기한 빈칸 품목에 식품안전나라 제안 날짜 표시(생산량 화면 「제안대로 저장」), 미등록 생지는 「직접 입력 필요」 ③ 연도 오타(예: 2207년) = [입력 필요]. */
+  const VER = 'v004', BUILT = '2026-12-15 05:02';
   const SV = {
     ok: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2E7D32"/><path d="M6.5 12.5l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     warn: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.2L23 21.5H1z" fill="#E65100"/><path d="M12 9v6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.5" fill="#fff"/></svg>',
@@ -114,17 +116,21 @@
     if (!X || !X.some(r => Number(r.box) || Number(r.ea) || Number(r.np))) return { none: true, held: [], ok: [], blank, all: X || [] };
     const shelf = cfg.shelf || []; const pat = r => shelf.find(p => p.c === r.key) || shelf.find(p => normK(p.n) === normK(r.name));
     const addD = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
-    const held = [], ok = [];
+    const held = [], ok = [], diff = [], manl = [];
     X.forEach(r => { const box = Number(r.box) || 0, ea = Number(r.ea) || 0, np = Number(r.np) || 0; if (!box && !ea && !np) return;
       const nm = short(r.name || r.key), why = []; let exp = r.exp; const pt = pat(r);
-      if (pt && pt.d != null) { const e2 = addD(D, pt.d); if (!exp) exp = e2; else if (exp !== e2) { if (pt.m) { held.push({ key: r.key, nm, why: '소비기한 ' + exp + '이 지난 기록(' + e2 + ')과 다름 — 이혜영 상무님 확인 필요' }); return; } exp = e2; } }
+      let fs = null; try { fs = window.FSK ? FSK.std(r.key, D) : null; } catch (e) {}
+      if (r.exp && fs && fs.k === 'std' && r.exp !== fs.v && !r.expManual && !FSK.isMan(r.key, D, r.exp)) diff.push({ k: fs.key, nm, v: r.exp, s: fs });
+      try { if (r.exp && window.FSK && FSK.judge(r.key, D, r.exp).red.some(x => /연도/.test(x))) why.push('소비기한 연도 확인(' + r.exp + ')'); } catch (e) {}
+      const isM = !!(r.expManual || (window.FSK && FSK.isMan(r.key, D, r.exp))), yr = why.length > 0;   /* v004: 작업자가 「이대로 저장」 확인한 직접 수정 줄은 막지 않음(「소비기한 기준 확인」에 주황으로 표시) */
+      if (pt && pt.d != null) { const e2 = addD(D, pt.d); if (!exp) exp = e2; else if (exp !== e2) { if (isM && !yr) { manl.push({ k: r.key, nm, v: exp, s: fs, e2 }); } else if (pt.m) { held.push({ key: r.key, nm, why: (yr ? why.join(', ') + ' · ' : '') + '소비기한 ' + exp + '이 ' + (fs && fs.k === 'std' ? '식품안전나라 기준 ' + fs.m + '개월(' + e2 + ')' : '지난 기록(' + e2 + ')') + '과 다름 — 날짜를 다시 확인하거나 생산량 화면에서 「이대로 저장」 확인' }); return; } else exp = e2; } }
       const kg = /kg/i.test(r.unit), qty = kg ? box : (box ? box * r.pack : 0) + ea + np, bad = np || Number(r.bad) || 0;
       if (box && !kg && !r.pack) why.push('입수(박스당 개수) 모름');
-      if (!exp) why.push(pt ? '소비기한 빈칸' : '소비기한 직접 입력 필요(소비기한 기준이 없는 품목)'); else if (exp <= D && !/배합|소스/.test(r.name || '')) why.push('소비기한이 생산일 이전');
+      if (!exp) why.push(fs && fs.v ? '소비기한 빈칸 (식품안전나라 ' + fs.m + '개월 제안 ' + fs.v + ' → 생산량 화면 「제안대로 저장」)' : fs && fs.k === 'none' ? '소비기한 직접 입력 필요(식품안전나라 기준이 없는 품목)' : pt ? '소비기한 빈칸' : '소비기한 직접 입력 필요(소비기한 기준이 없는 품목)'); else if (exp <= D && !/배합|소스/.test(r.name || '')) why.push('소비기한이 생산일 이전');
       if (qty > 20000 || box > 2000) why.push('수량 자릿수 확인');
       if (bad > Math.max(qty, 1)) why.push('불량이 생산량보다 많음');
       if (why.length) held.push({ key: r.key, nm, why: why.join(', ') }); else ok.push({ key: r.key, nm }); });
-    return { none: false, held, ok, blank, all: X };
+    return { none: false, held, ok, blank, all: X, diff, manl };
   }
 
   async function pull(force) {
@@ -183,6 +189,13 @@
     mtItems.filter(c => !okKey.has(c)).forEach(c => mtMiss.push(nm(c) + ' 통과 수량(생산량 입력부터)'));
     L.push(ent('오븐 가열 (D1)', 'oven', ovItems.length || ovMiss.length ? ovMiss : null, '품목 ' + ovItems.length + '개 시작·종료까지 입력됨', '오늘 기록 없음'));
     L.push(ent('생산작업일지 (생산량 입력)', 'qty', prodAny ? (P.none && !pMiss.length ? ['생산량 입력이 없습니다'] : pMiss) : null, '품목 ' + P.ok.length + '개 수량·소비기한 확인됨', '오늘 생산 기록 없음'));
+    /* v004: 식품안전나라 기준과 다른 소비기한(생산작업일보 + ECOUNT 저장분) — 직접 수정 확인을 받은 줄은 통과 */
+    { const dl = (P.diff || []).slice(); const ecR = lastOf(rows, 'ec2req~' + D);
+      if (ecR && window.FSK) (inner(ecR).prod || []).forEach(p => { if (!p || !p.e || p.em || /직접 수정/.test(p.es || '')) return; let s = null; try { s = FSK.std(p.c, D); } catch (e) {} if (!s || s.k !== 'std' || p.e === s.v || FSK.isMan(p.c, D, p.e)) return; dl.push({ k: s.key, nm: short(p.n || p.c), v: p.e, s }); });
+      const seen2 = new Set(), sd = x => String(x).slice(2).replace(/-/g, '.');
+      (P.manl || []).forEach(x => dl.push({ k: x.k, nm: x.nm, v: x.v, s: x.s || { m: '?', v: x.e2 }, man: 1 }));
+      const lst = dl.filter(x => { const k = x.k + '|' + x.v; if (seen2.has(k)) return false; seen2.add(k); return true; }).map(x => x.nm + ' ' + sd(x.v) + (x.man ? ' — 직접 수정(작업자 확인함) · 식품안전나라 ' : ' — 식품안전나라 ') + x.s.m + '개월(' + sd(x.s.v) + ')과 다름');
+      if (lst.length) L.push(ent('소비기한 기준 확인', 'qty', lst, '', '', 'warn')); }
     L.push(ent('금속검출 (D3)', 'metal', mtItems.length || mtMiss.length ? mtMiss : null, '품목 ' + mtItems.length + '개 작업 전·제품·작업 후 입력됨', '오늘 기록 없음'));
     /* 급속냉동 (D4): 생지만. 급냉 전·후 시각·온도, 생지를 만들었는데 급냉 기록 없음 */
     { const fr = []; if (fi && !fi.skip) { const del = new Set(fi.del || []); (fi.rows || []).forEach(r => { if (!r.code || del.has(r.id) || !(r.t1 || r.v1 || r.t2 || r.v2)) return; if (D >= '2026-12-01' && !isRaw(r.name || nmOf[r.code])) return; fr.push(r); }); }
