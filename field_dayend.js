@@ -17,7 +17,7 @@
         생지 급냉(급냉 전·후 시각·온도, 생지를 만들었는데 급냉 기록 없음), 생산작업일보 생산량(박스·낱개) 빈칸·소비기한(기준 없는 품목은 「직접 입력 필요」)·입수·자릿수·불량.
         이 기기에서 방금 쓴 기록(아직 공유 저장소에 안 올라간 것)도 같이 봄(더 새 것).
      ④ 막혔을 때 공유 저장소에 「종료 막힘」 줄(code dayendblk~날짜~시각, 같은 날 같은 내용은 한 번) → 사무실 PC 감시(khaccp_watch.ps1)가 상무님 텔레그램으로 한 번 알림. */
-  const VER = 'v003', BUILT = '2026-12-14 22:47';
+  const VER = 'v003', BUILT = '2026-12-14 22:49';
   const SV = {
     ok: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2E7D32"/><path d="M6.5 12.5l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     warn: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.2L23 21.5H1z" fill="#E65100"/><path d="M12 9v6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.5" fill="#fff"/></svg>',
@@ -250,11 +250,14 @@
   }
   function paintMiss() {
     try { if (!FLD.open || FLD.step !== 'home' || !isToday()) return; const box = document.getElementById('fld'); if (!box) return;
-      const html = '<div class="dmiss-wrap">' + missHtml() + '</div>'; const old = box.querySelector('.dmiss-wrap'); if (old) { old.outerHTML = html; return; }
+      const html = '<div class="dmiss-wrap">' + missHtml() + '</div>'; const old = box.querySelector('.dmiss-wrap'); if (old) { old.outerHTML = html; unzoom(); return; }
       const a = box.querySelector('.khsw') || box.querySelector('.fbr') || box.querySelector('.fsf-pk') || box.querySelector('.fsf');
       if (a) a.insertAdjacentHTML('beforebegin', html); else { const m = box.querySelector('.fpc-main') || box.querySelector('.fld-body') || box; m.insertAdjacentHTML('afterbegin', html); }
-    } catch (e) {}
+    } catch (e) {} finally { unzoom(); }
   }
+  /* PC 화면은 본문 전체를 줄여(zoom 0.75 등) 보여 줌 → 띠만 원래 크기(글자 17px·버튼 54px 이상)로 되돌림 */
+  function unzoom() { try { const w = document.querySelector('#fld .dmiss-wrap'); if (!w) return; let z = 1, el = w.parentElement; while (el && el !== document.documentElement) { const v = parseFloat(getComputedStyle(el).zoom); if (v > 0) z *= v; el = el.parentElement; }
+      w.style.zoom = z < 0.98 ? String(Math.min(1.5, 1 / z)) : ''; } catch (e) {} }
   function paint() {
     paintMiss();
     try { if (!FLD.open || FLD.step !== 'home' || !isToday()) return; const box = document.getElementById('fld'); if (!box) return;
