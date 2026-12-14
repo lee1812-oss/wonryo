@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<!--APPVER:v001|2026-12-15 08:03-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>생산실 HACCP 현황판 · 빵을그리다</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 빵을그리다 생산실 HACCP 현황판 v001 — 2026-12-15 조조
+   이혜영 상무님 요청: 키오스크 연결 모니터 크기에 자동 맞춤, 키오스크에 입력된 생산일지·CCP 오늘 현황을 대시보드로,
+   옆에 냉동고·냉장고 웹캠 온도. 색은 한국식품안전관리인증원 계열(주색 #2F72D6, 남색 #32415C, 바탕 #EDF1FB, 맨 위 빨강·파랑 띠).
+   읽기만 한다(공유 저장소 pull·냉동고 list/series). 저장·수정 단추 없음. */
+:root{--pri:#2F72D6;--navy:#32415C;--bg:#EDF1FB;--line:#C9D3E6;--ink:#111827;--ink2:#374151;
+  --ok:#17733A;--okb:#E6F4EA;--warn:#A85400;--warnb:#FFF1DC;--bad:#C62828;--badb:#FDEBEB;--info:#1F5FBF;--infob:#E7F0FD;--idle:#4B5563;--idleb:#EEF1F5}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'IBM Plex Sans KR','Pretendard',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-weight:600;
+  word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;overflow:hidden}
+.num,.mono{font-family:'IBM Plex Mono','Pretendard',monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nw{white-space:nowrap}
+#app{height:100vh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:.55rem;padding:0 .7rem .6rem}
+/* 머리 */
+.stripe{height:.32rem;margin:0 -.7rem;background:linear-gradient(90deg,#E53935 0 50%,var(--pri) 50% 100%)}
+header{display:flex;align-items:center;gap:1rem;background:var(--navy);color:#fff;margin:0 -.7rem;padding:.45rem 1rem}
+.brand{display:flex;align-items:center;gap:.7rem;min-width:0}
+.brand .logo{width:2.3rem;height:2.3rem;border-radius:.5rem;background:#fff;color:var(--navy);display:grid;place-items:center;font-weight:800;font-size:1rem;flex:none}
+.brand h1{font-size:1.45rem;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.brand .ver{font-size:.85rem;font-weight:600;color:#D6E0F5;white-space:nowrap;background:rgba(255,255,255,.12);border-radius:.4rem;padding:.12rem .45rem}
+.hd-mid{display:flex;align-items:center;gap:.4rem;margin-left:auto}
+.dnav{display:flex;align-items:center;gap:.3rem}
+.dnav button{font:inherit;font-size:.95rem;font-weight:700;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:.45rem;height:2.2rem;min-width:2.4rem;padding:0 .6rem;cursor:pointer}
+.dnav button:hover{background:rgba(255,255,255,.26)}
+.dnav .dt{font-size:1.25rem;font-weight:700;padding:0 .5rem;white-space:nowrap}
+.dnav .past{background:#FFB74D;color:#3B2500;border-color:#FFB74D}
+.clock{font-size:2rem;font-weight:700;letter-spacing:.02em;margin-left:.6rem}
+.conn{display:flex;align-items:center;gap:.4rem;font-size:.9rem;color:#E3EAF8;white-space:nowrap;margin-left:.6rem}
+.conn i{width:.7rem;height:.7rem;border-radius:50%;background:#4ADE80;display:inline-block;box-shadow:0 0 0 .18rem rgba(74,222,128,.25)}
+.conn.err i{background:#FBBF24;box-shadow:0 0 0 .18rem rgba(251,191,36,.25)}
+/* 숫자 카드 */
+.kpis{display:grid;grid-template-columns:1.35fr repeat(5,1fr);gap:.55rem}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:.75rem;padding:.5rem .8rem;display:flex;flex-direction:column;justify-content:center;min-width:0;position:relative;overflow:hidden}
+.kpi:before{content:'';position:absolute;left:0;top:0;bottom:0;width:.32rem;background:var(--c,var(--pri))}
+.kpi .k{font-size:.95rem;color:var(--ink2);white-space:nowrap}
+.kpi .v{font-size:2.35rem;font-weight:700;line-height:1.1;color:var(--c,var(--ink));white-space:nowrap}
+.kpi .v small{font-size:1.05rem;font-weight:700;margin-left:.15rem;color:var(--ink2)}
+.kpi .s{font-size:.88rem;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi.total{background:var(--cb,#fff)}
+.kpi.total .v{font-size:1.9rem}
+/* 본문 */
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.48fr);gap:.55rem;min-height:0}
+.left{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.55rem;min-height:0}
+.ccps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem}
+.ccp{background:#fff;border:1px solid var(--line);border-radius:.75rem;padding:.55rem .75rem;display:flex;flex-direction:column;gap:.25rem;min-width:0;border-top:.32rem solid var(--c,var(--line))}
+.ccp .t{display:flex;align-items:center;gap:.45rem}
+.chip{font-size:.75rem;font-weight:700;color:#fff;background:var(--navy);border-radius:.3rem;padding:.08rem .35rem;letter-spacing:.04em}
+.ccp .nm{font-size:1.15rem;font-weight:700;white-space:nowrap}
+.badge{margin-left:auto;font-size:.88rem;font-weight:700;border-radius:999px;padding:.12rem .6rem;white-space:nowrap;color:var(--c);background:var(--cb);border:1px solid var(--c)}
+.ccp .big{display:flex;align-items:baseline;gap:.4rem}
+.ccp .big b{font-size:2rem;font-weight:700;line-height:1.1}
+.ccp .big span{font-size:.95rem;color:var(--ink2)}
+.ccp .last{font-size:.98rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccp .lim{font-size:.82rem;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccp .by{font-size:.82rem;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lower{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);gap:.55rem;min-height:0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:.75rem;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ph{display:flex;align-items:center;gap:.5rem;padding:.45rem .8rem;background:#F5F8FE;border-bottom:1px solid var(--line);font-size:1.08rem;font-weight:700;color:var(--navy);white-space:nowrap}
+.ph small{font-size:.85rem;font-weight:600;color:var(--ink2);margin-left:auto;white-space:nowrap}
+/* 품목 표 */
+.tbl{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column}
+.tr{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.55fr) minmax(0,1fr) minmax(0,.85fr) minmax(0,.85fr) minmax(0,.5fr) minmax(0,.62fr) minmax(0,1.35fr);align-items:center;gap:.4rem;padding:.42rem .7rem;border-bottom:1px solid #E5EAF3}
+.tr.h{font-size:.85rem;color:var(--ink2);font-weight:700;background:#FAFBFE;padding:.32rem .7rem;position:sticky;top:0;z-index:1}
+.tr.b{flex:1 1 0;min-height:3.3rem;max-height:7.5rem}
+.tr>*{min-width:0}
+.tr .pn{font-size:1.08rem;font-weight:700;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tr .pn small{display:block;font-size:.78rem;color:var(--ink2);font-weight:600}
+.cell{font-size:.95rem;line-height:1.2;min-width:0}
+.cell .st{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:top;font-size:.85rem;font-weight:700;border-radius:.35rem;padding:.05rem .4rem;color:var(--c);background:var(--cb);white-space:nowrap}
+.cell .sub{display:block;font-size:.82rem;color:var(--ink2);line-height:1.25;margin-top:.12rem;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cell.na{color:#9AA3B2;font-size:1rem}
+.gantt{position:relative;height:1.6rem;background:repeating-linear-gradient(90deg,#F1F4FA 0,#F1F4FA calc(var(--hw) - 1px),#DCE3EF calc(var(--hw) - 1px),#DCE3EF var(--hw));border-radius:.3rem}
+.gantt .seg{position:absolute;top:.25rem;bottom:.25rem;border-radius:.25rem;min-width:.35rem}
+.gantt .seg.ov{background:#F59E0B}.gantt .seg.fr{background:#38BDF8}.gantt .seg.run{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.45) 0 .3rem,transparent .3rem .6rem)}
+.gantt .dot{position:absolute;top:50%;width:.7rem;height:.7rem;margin:-.35rem 0 0 -.35rem;border-radius:50%;background:#7C3AED;border:2px solid #fff}
+.gantt .now{position:absolute;top:-.15rem;bottom:-.15rem;width:2px;background:#E53935}
+.gaxis{position:relative;height:1rem;font-size:.72rem;color:var(--ink2)}
+.gaxis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.legend{display:flex;gap:.7rem;font-size:.8rem;color:var(--ink2);margin-left:auto}
+.legend i{display:inline-block;width:.8rem;height:.55rem;border-radius:.15rem;margin-right:.25rem;vertical-align:middle}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;color:var(--ink2);font-size:1.1rem;text-align:center;padding:1rem}
+.empty b{font-size:1.3rem;color:var(--navy)}
+/* 최근 기록 */
+.feed{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.fi{display:grid;grid-template-columns:3.6rem minmax(0,1fr);gap:.5rem;padding:.38rem .75rem;border-bottom:1px solid #EEF1F6;align-items:start}
+.fi .tm{font-size:.98rem;font-weight:700;color:var(--navy)}
+.fi .tx{font-size:.95rem;line-height:1.25;min-width:0}
+.fi .tx b{font-weight:700}
+.fi .tx small{display:block;font-size:.8rem;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi.bad{background:#FFF5F5}.fi.bad .tm{color:var(--bad)}
+.fi.chg .tx b{color:var(--warn)}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;border-radius:.3rem;padding:0 .3rem;margin-right:.3rem;color:#fff;background:var(--c,var(--navy));vertical-align:.08rem}
+/* 오른쪽: 냉장·냉동 */
+.right{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.55rem;min-height:0}
+.fzs{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+.fz{background:#fff;border:1px solid var(--line);border-radius:.75rem;padding:.5rem .7rem;display:flex;flex-direction:column;gap:.15rem;min-width:0;border-left:.32rem solid var(--c,var(--line))}
+.fz .t{display:flex;align-items:center;gap:.4rem}
+.fz .nm{font-size:1.1rem;font-weight:700;white-space:nowrap}
+.fz .val{font-size:2.5rem;font-weight:700;line-height:1.05;color:var(--c2,var(--ink))}
+.fz .val small{font-size:1.1rem;margin-left:.1rem}
+.fz .meta{font-size:.82rem;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fz svg{width:100%;height:2.4rem;display:block}
+.fz.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:.6rem;padding:.4rem .7rem}
+.fz.wide .meta{white-space:normal}
+.cam{position:relative;min-height:0;overflow:hidden;background:#0F172A}
+.cam iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#F3F4F6}
+.cam .msg{position:absolute;inset:0;display:grid;place-items:center;color:#CBD5E1;font-size:1rem;text-align:center;padding:1rem}
+/* 아래 줄 */
+footer{display:flex;align-items:stretch;gap:.55rem}
+.fs{background:#fff;border:1px solid var(--line);border-radius:.6rem;padding:.35rem .7rem;display:flex;align-items:center;gap:.5rem;min-width:0;flex:1}
+.fs .k{font-size:.88rem;color:var(--ink2);white-space:nowrap}
+.fs .v{font-size:1rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--c,var(--ink))}
+.fs .dotc{width:.65rem;height:.65rem;border-radius:50%;background:var(--c,#9AA3B2);flex:none}
+.fs.src{flex:1.25}
+/* 열쇠 없음 */
+#needKey{display:none;position:absolute;inset:0;background:rgba(237,241,251,.92);z-index:5;align-items:center;justify-content:center;padding:1rem}
+#needKey .box{background:#fff;border:2px solid var(--pri);border-radius:1rem;padding:1.4rem 1.6rem;max-width:34rem;text-align:center;display:flex;flex-direction:column;gap:.6rem}
+#needKey b{font-size:1.3rem;color:var(--navy)}
+#needKey p{font-size:1.02rem;color:var(--ink2);line-height:1.5}
+.leftwrap{position:relative;min-height:0;display:grid}
+/* 좁은 화면·세로 모니터: 위아래로 쌓고 스크롤 */
+body.stack{overflow:auto}
+body.stack #app{height:auto;min-height:100vh}
+body.stack .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.stack .kpi.total{grid-column:1/-1}
+body.stack main{grid-template-columns:minmax(0,1fr)}
+body.stack .ccps{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.stack .lower{grid-template-columns:minmax(0,1fr)}
+body.stack .tr.b{flex:none;min-height:0}
+body.stack .left,body.stack .right,body.stack .leftwrap{min-width:0}
+body.stack .tbl{overflow:visible}
+body.stack .tr{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr)) .8fr;row-gap:.3rem}
+body.stack .tr .c-ws,body.stack .tr .c-qty{display:none}
+body.stack .tr .c-g{grid-column:1/-1}
+body.stack .tr.b{max-height:none}
+body.stack .feed{max-height:26rem}
+body.stack .cam{height:62vw;min-height:18rem}
+body.stack header{flex-wrap:wrap;row-gap:.3rem}
+body.stack .hd-mid{margin-left:0}
+body.stack footer{flex-wrap:wrap}
+body.stack .fs{flex:1 1 45%}
+body.stack #app{overflow-x:hidden;padding:0 .5rem .5rem}
+body.stack .stripe,body.stack header{margin:0 -.5rem}
+body.stack .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.stack .kpis>*,body.stack .ccps>*,body.stack .fzs>*{min-width:0}
+body.stack .brand .ver{display:none}
+body.stack .clock{font-size:1.25rem;margin-left:auto}
+body.stack .dnav .dt{font-size:1rem;padding:0 .2rem}body.stack .dnav button{min-width:2rem;padding:0 .4rem;font-size:.85rem}body.stack .dnav{gap:.2rem}
+body.stack .conn{display:none}
+body.stack .hd-mid{width:100%}
+body.stack .tr{grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr)) minmax(0,.8fr);font-size:.9rem}
+body.stack .tr.h .c-g{display:none}
+body.stack .fs.src{display:none}
+@media (max-width:620px){body.stack .ccps{grid-template-columns:1fr}body.stack .fzs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div>
+    <div class="stripe"></div>
+    <header>
+      <div class="brand"><div class="logo">빵</div><h1>생산실 HACCP 현황판</h1><span class="ver" id="ver"></span></div>
+      <div class="hd-mid">
+        <div class="dnav"><button id="bPrev" title="전날">◀</button><span class="dt num" id="dt"></span><button id="bNext" title="다음날">▶</button><button id="bToday">오늘</button></div>
+        <span class="clock num" id="clock">--:--:--</span>
+        <span class="conn" id="conn"><i></i><span id="connTx">연결 중</span></span>
+      </div>
+    </header>
+  </div>
+  <section class="kpis" id="kpis"></section>
+  <main>
+    <div class="leftwrap">
+      <div class="left">
+        <section class="ccps" id="ccps"></section>
+        <section class="lower">
+          <div class="panel">
+            <div class="ph">품목별 공정 진행<span class="legend"><span><i style="background:#F59E0B"></i>가열</span><span><i style="background:#38BDF8"></i>급속냉동</span><span><i style="background:#7C3AED;border-radius:50%;width:.6rem"></i>금속검출</span></span></div>
+            <div class="tbl" id="tbl"></div>
+          </div>
+          <div class="panel">
+            <div class="ph">최근 입력 기록<small id="feedN"></small></div>
+            <div class="feed" id="feed"></div>
+          </div>
+        </section>
+      </div>
+      <div id="needKey"><div class="box"><b>생산 자료에 아직 연결되지 않은 화면입니다</b><p>이 기기(또는 이 창)는 키오스크 생산일지 자료를 읽을 연결 열쇠가 없습니다.<br>조조에게 「생산실 대시보드 연결」이라고 말씀해 주세요.<br>오른쪽 냉동고 온도는 그대로 보입니다.</p></div></div>
+    </div>
+    <div class="right">
+      <section class="fzs" id="fzs"></section>
+      <section class="panel cam" id="camBox"><div class="msg" id="camMsg">실시간 카메라를 여는 중…</div></section>
+    </div>
+  </main>
+  <footer id="foot"></footer>
+</div>
+<script>
+(function(){
+'use strict';
+var APP_VER='v001',BUILT='2026-12-15 08:03';
+var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
+var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
+/* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
+var LIM={oven:[['몽블랑',160,3,27,3],['크로와상|크라상',170,3,15,3],['K1',170,3,15,3],['냉동소금빵|밀소금빵',170,3,15,3],['쌀소금빵',170,3,15,3],['통밀소금빵',170,3,15,3]],core:[85,99],mixKg:[10,50],room:24,frz:[60,1440],frzT:[-35,-30]};
+var FZ_NAME={fz3zhf44uj:'냉동고 1',fz32dy8w82:'냉동고 2'},FZ_HIDE={fzfjjxekzv:1},FZ_ORDER=['냉동고 1','냉동고 2'];
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function kd(t){return new Date((t==null?Date.now():t)+9*3600e3)}
+function ymd(t){return kd(t).toISOString().slice(0,10)}
+function hmOf(iso){var t=Date.parse(iso);if(isNaN(t))return '';return kd(t).toISOString().slice(11,16)}
+function mins(s){var m=/^(\d{1,2}):(\d{2})/.exec(String(s||''));return m?(+m[1])*60+(+m[2]):null}
+function num(v){if(v===''||v==null)return null;var n=parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n}
+function short(n){return String(n||'').replace(/^(DB|D)\./,'').replace(/\s+/g,' ').trim()}
+function f1(v){return (Math.round(v*10)/10).toFixed(1)}
+var WK=['일','월','화','수','목','금','토'];
+function addD(d,k){var t=Date.parse(d+'T12:00:00+09:00')+k*864e5;return ymd(t)}
+
+/* ---------- 열쇠: 주소 #sk=·fk=·lv= 로 받으면 이 기기에 저장하고 주소에서 지움 ---------- */
+var LS={};try{LS=window.localStorage}catch(e){LS={getItem:function(){return null},setItem:function(){}}}
+(function(){var h=location.hash.replace(/^#/,'');if(!h)return;var p={};h.split('&').forEach(function(kv){var i=kv.indexOf('=');if(i>0)p[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1))});
+  if(p.sk)LS.setItem('pb_sk',p.sk);if(p.fk)LS.setItem('pb_fk',p.fk);if(p.lv)LS.setItem('pb_lv',p.lv);
+  if(p.sk||p.fk||p.lv)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
+var SK=LS.getItem('pb_sk')||'',FK=LS.getItem('pb_fk')||'',LV=LS.getItem('pb_lv')||'';
+window.pbSetKey=function(k){LS.setItem('pb_sk',k);SK=k;resetDay();};
+
+/* ---------- 화면 크기 자동 맞춤 ---------- */
+function fit(){var w=innerWidth,h=innerHeight,stack=w<900||h>w*1.12;document.body.classList.toggle('stack',stack);
+  var base=stack?Math.max(14,Math.min(22,w/1080*21)):Math.max(9,Math.min(w/1920*20,h/1080*21.5));
+  document.documentElement.style.fontSize=base.toFixed(2)+'px';camFit();}
+addEventListener('resize',fit);
+
+/* ---------- 날짜 ---------- */
+var qd=(location.search.match(/[?&]d=(\d{4}-\d{2}-\d{2})/)||[])[1];
+var D=qd||ymd(),FOLLOW=!qd;
+function drawDate(){var t=new Date(D+'T12:00:00+09:00');$('dt').textContent=D.replace(/-/g,'.')+' ('+WK[t.getUTCDay()]+')';
+  var past=D!==ymd();$('bToday').classList.toggle('past',past);$('bToday').textContent=past?'오늘로':'오늘';$('bNext').disabled=D>=ymd();}
+$('bPrev').onclick=function(){D=addD(D,-1);FOLLOW=false;resetDay()};
+$('bNext').onclick=function(){if(D<ymd()){D=addD(D,1);FOLLOW=D===ymd();resetDay()}};
+$('bToday').onclick=function(){D=ymd();FOLLOW=true;resetDay()};
+
+/* ---------- 자료 받기 (공유 저장소, 읽기만) ---------- */
+var ROWS={},lastSrv=0,lastOk=0,loading=false,loadErr='';
+function resetDay(){ROWS={};lastSrv=0;drawDate();render();pull();}
+function pull(){
+  if(!SK){$('needKey').style.display='flex';render();return;}
+  $('needKey').style.display='none';
+  if(loading)return;loading=true;
+  var since=lastSrv?new Date(lastSrv-4*60000).toISOString():new Date(Date.parse(D+'T00:00:00+09:00')-6*3600e3).toISOString();
+  fetch(SHARE_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SK,action:'pull',since:since})})
+  .then(function(r){return r.json()}).then(function(j){
+    loading=false;
+    if(!j||!j.ok){loadErr=(j&&(j.error||j.err||j.msg))||'응답 오류';if(/key|열쇠|auth|권한/i.test(loadErr)){SK='';$('needKey').style.display='flex';}conn();return;}
+    (j.rows||[]).forEach(function(r){if(!r||r.kind!=='plog')return;var o=ROWS[r.code];if(!o||String(r.ts)>=String(o.ts))ROWS[r.code]=r;});
+    var st=Date.parse(j.serverTime);lastSrv=isNaN(st)?Date.now():st;lastOk=Date.now();loadErr='';conn();render();
+  }).catch(function(e){loading=false;loadErr='인터넷 연결 확인';conn();});
+}
+function conn(){var c=$('conn');var bad=!!loadErr||(lastOk&&Date.now()-lastOk>5*60000);c.classList.toggle('err',bad);
+  $('connTx').textContent=bad?(loadErr||'자료 지연')+' · 다시 시도 중':(lastOk?'자료 '+hmOf(new Date(lastOk).toISOString())+' 갱신':'연결 중');}
+
+function N(r){try{var n=JSON.parse(r.note);if(n&&typeof n.n==='string')n=n.n?JSON.parse(n.n):{};return n||{}}catch(e){return {}}}
+function isDel(r){return r.del===true||r.del==='TRUE'||r.del==='true'}
+
+function ovenLim(name){var n=String(name||'').replace(/\((시작|종료|중간)\)/g,'').replace(/\s/g,''),best=null,bl=0;
+  LIM.oven.forEach(function(a){a[0].split('|').forEach(function(k){var kk=k.replace(/\s/g,'');if(kk&&n.indexOf(kk)>=0&&kk.length>bl){bl=kk.length;best={k:a[0].split('|')[0],t:a[1],tt:a[2],m:a[3],mt:a[4]}}})});return best;}
+function dur(a,b){var x=mins(a),y=mins(b);if(x==null||y==null)return null;var d=y-x;if(d<0)d+=1440;return d}
+function badOf(type,r,sec){var b=[];
+  if(type==='oven'){var L=ovenLim(r.name),t=num(r.temp),m=num(r.min),c=num(r.core);
+    if(L){if(t!=null&&Math.abs(t-L.t)>L.tt)b.push('가열온도 '+L.t+'±'+L.tt+'℃');if(m!=null&&Math.abs(m-L.m)>L.mt)b.push('가열시간 '+L.m+'±'+L.mt+'분');}
+    if(c!=null&&(c<LIM.core[0]||c>LIM.core[1]))b.push('품온 '+LIM.core[0]+'~'+LIM.core[1]+'℃');}
+  else if(type==='freeze'){[r.v1,r.v2].forEach(function(v){var n=num(v);if(n!=null&&(n<LIM.frzT[0]||n>LIM.frzT[1]))b.push('냉동온도 -30~-35℃')});var d=dur(r.t1,r.t2);if(r.t2&&d!=null&&(d<LIM.frz[0]||d>LIM.frz[1]))b.push('시간 1~24시간');}
+  else if(type==='mix'){var kg=num(r.kg),tt=num(r.temp),rm=num(r.room),dd=dur(r.start,r.end);if(kg!=null&&(kg<LIM.mixKg[0]||kg>LIM.mixKg[1]))b.push('배합량 10~50kg');if(tt!=null&&(tt<5||tt>25))b.push('품온 5~25℃');if(rm!=null&&rm>LIM.room)b.push('작업장 24℃ 이하');if(r.end&&dd!=null&&dd>120)b.push('2시간 이내 소진');}
+  else if(type==='metal'){if(sec==='pass'){var de=num(r.det);if(de!=null&&de>0)b.push('금속 검출 '+de+'개');}
+    else{if((r.fe&&r.fe!=='O')||(r.sus&&r.sus!=='O'))b.push('기기 감도 미검출');if(r.kind==='item'){if(r.p&&r.p!=='X')b.push('제품 단독 검출');if((r.fep&&r.fep!=='O')||(r.susp&&r.susp!=='O'))b.push('제품+시편 미검출');}}}
+  return b.filter(function(x,i,a){return a.indexOf(x)===i});}
+
+/* ---------- 오늘 자료 정리 ---------- */
+function model(){
+  var M={items:{},order:[],J:{},qty:null,qtyAt:'',qtyBy:'',hyg:null,ec:{},dayend:null,ev:[]};
+  function item(code,name,ws,by){if(!code||/^mix:/.test(code))return null;var it=M.items[code];if(!it){it=M.items[code]={code:code,name:name||code,ws:null,by:''};M.order.push(code)}if(name&&(!it.name||it.name===code))it.name=name;if(ws&&(!it.ws||ws<it.ws)){it.ws=ws;it.by=by||it.by}return it;}
+  Object.keys(ROWS).forEach(function(code){var r=ROWS[code];
+    if(code.indexOf('pday~ws:'+D+':')===0){if(isDel(r))return;var n=N(r),l=(n.l||[])[0]||[];var it=item(l[0]||code.split(':')[2],l[2],r.ts,r.user);
+      M.ev.push({at:r.ts,tm:hmOf(r.ts),k:'ws',tx:'<span class="tag" style="--c:#2F72D6">시작</span><b>'+esc(short(it.name))+'</b> 작업 시작',who:r.user});return;}
+    if(code.indexOf('ccp~'+D+'|')===0){if(isDel(r))return;var t=code.split('|')[1];if(['oven','freeze','metal','mix'].indexOf(t)<0)return;var n2=N(r);if(n2.skip)return;
+      var del={};(n2.del||[]).forEach(function(x){del[x]=1});n2.rows=(n2.rows||[]).filter(function(x){return !del[x.id]});n2.pass=(n2.pass||[]).filter(function(x){return !del[x.id]});M.J[t]=n2;
+      n2.rows.forEach(function(x){if(x.code&&t!=='mix')item(x.code,x.name);});return;}
+    if(code.indexOf('pday~')===0&&code.indexOf('pday~ws:')!==0&&r.name==='생산(CCP)'){var n3=N(r);if(n3.d!==D||isDel(r))return;if(!M.qtyAt||r.ts>M.qtyAt){M.qtyAt=r.ts;M.qtyBy=r.user;M.qty={};(n3.l||[]).forEach(function(a){M.qty[a[0]]={q:a[1],n:a[2]}})}return;}
+    if(code==='hyg~'+D){M.hyg={n:N(r),ts:r.ts,user:r.user};return;}
+    if(code==='ec2req~'+D){M.ec.req=N(r);M.ec.reqAt=r.ts;M.ev.push({at:r.ts,tm:hmOf(r.ts),k:'ec',tx:'<span class="tag" style="--c:#0E7490">입고</span>ECOUNT 생산입고 입력 요청',who:(N(r).who||r.user)});return;}
+    if(code==='ec2done~'+D){M.ec.done=N(r);M.ec.doneAt=r.ts;M.ev.push({at:r.ts,tm:hmOf(r.ts),k:'ec',tx:'<span class="tag" style="--c:#17733A">입고</span>ECOUNT 생산입고 입력 완료',who:(N(r).who||'')});return;}
+    if(code.indexOf('dayend~'+D+'~')===0&&code.indexOf('~st~')<0){var n4=N(r);if(n4.ver==='test')return;M.dayend={at:r.ts,by:n4.by||r.user};M.ev.push({at:r.ts,tm:hmOf(r.ts),k:'end',tx:'<span class="tag">종료</span>오늘 작업 종료',who:n4.by||r.user});return;}
+    if(code.indexOf('ccpchg~'+D+'~')===0){var e=(JSON.parse(r.note||'{}').e)||{};M.ev.push({at:r.ts,tm:hmOf(r.ts),k:'chg',tx:'<b>'+esc(e.act||'수정')+'</b> '+esc(e.nm||'')+' · '+esc(e.lab||''),who:r.user});return;}
+  });
+  /* CCP 측정 기록 → 최근 기록 */
+  var TN={oven:'가열',freeze:'급속냉동',metal:'금속검출',mix:'크림배합'},TC={oven:'#D97706',freeze:'#0284C7',metal:'#7C3AED',mix:'#0F766E'};
+  Object.keys(M.J).forEach(function(t){var J=M.J[t];
+    J.rows.forEach(function(x){var b=badOf(t,x),tx='',tm=x.time||x.t2||x.t1||x.start||hmOf(x.at);
+      if(t==='oven')tx=esc(short(x.name))+' '+esc(x.tag||'')+' · '+[x.temp?x.temp+'℃':'',num(x.min)!=null?x.min+'분':'',num(x.core)!=null?'품온 '+x.core+'℃':''].filter(Boolean).join(' / ');
+      else if(t==='freeze'){tm=x.t2||x.t1||hmOf(x.at);tx=esc(short(x.name))+' · '+(x.v1?'시작 '+x.v1+'℃':'')+(x.v2?' → 종료 '+x.v2+'℃':' (진행 중)');}
+      else if(t==='metal')tx=x.kind==='item'?esc(short(x.name))+' 제품 확인 · Fe '+(x.fep||'-')+' SUS '+(x.susp||'-')+' 제품 '+(x.p||'-'):(x.kind==='post'?'작업 후':'작업 전')+' 감도 확인 · Fe '+(x.fe||'-')+' SUS '+(x.sus||'-');
+      else if(t==='mix'){tm=x.end||x.start||hmOf(x.at);tx=esc(x.name||'배합')+' · '+[x.kg?x.kg+'kg':'',x.temp?'품온 '+x.temp+'℃':'',x.room?'작업장 '+x.room+'℃':''].filter(Boolean).join(' / ');}
+      M.ev.push({at:x.mt||x.at||J.ts,tm:tm,k:'ccp',bad:b,tx:'<span class="tag" style="--c:'+TC[t]+'">'+TN[t]+'</span>'+tx+(b.length?' <b style="color:var(--bad)">· 이탈: '+esc(b.join(', '))+'</b>':''),who:x.sg||J.by});});
+    (J.pass||[]).forEach(function(x){var b=badOf('metal',x,'pass');M.ev.push({at:x.mt||x.at||J.ts,tm:hmOf(x.at||J.ts),k:'ccp',bad:b,tx:'<span class="tag" style="--c:#7C3AED">금속검출</span>'+esc(short(x.name))+' 통과 '+esc(x.passed||'-')+'개 · 검출 '+esc(x.det||'0')+'개'+(b.length?' <b style="color:var(--bad)">· 이탈</b>':''),who:J.by});});
+  });
+  if(M.qtyAt)M.ev.push({at:M.qtyAt,tm:hmOf(M.qtyAt),k:'qty',tx:'<span class="tag" style="--c:#17733A">생산량</span>'+Object.keys(M.qty||{}).length+'개 품목 생산량 저장',who:M.qtyBy});
+  if(M.hyg)M.ev.push({at:M.hyg.ts,tm:hmOf(M.hyg.ts),k:'hyg',tx:'<span class="tag" style="--c:#475569">위생</span>일반위생 및 공정점검표 입력',who:M.hyg.user});
+  M.ev.sort(function(a,b){var x=String(b.tm||'').localeCompare(String(a.tm||''));return x||String(b.at).localeCompare(String(a.at))});
+  /* 품목별 단계 */
+  M.order.forEach(function(c){var it=M.items[c],nm=it.name||'';
+    it.dough=/생지/.test(nm);it.lim=ovenLim(nm);
+    it.req=it.ws?(it.dough?['freeze','metal']:(it.lim?['oven','metal']:['metal'])):[];
+    function rowsOf(t){var J=M.J[t];return J?J.rows.filter(function(x){return x.code===c}):[]}
+    it.ov=rowsOf('oven');it.fr=rowsOf('freeze');it.mt=rowsOf('metal').filter(function(x){return x.kind==='item'});
+    it.pass=M.J.metal?(M.J.metal.pass||[]).filter(function(x){return x.code===c}):[];
+    it.bad=[].concat.apply([],it.ov.map(function(x){return badOf('oven',x)}).concat(it.fr.map(function(x){return badOf('freeze',x)}),it.mt.map(function(x){return badOf('metal',x)}),it.pass.map(function(x){return badOf('metal',x,'pass')})));
+    it.q=M.qty&&M.qty[c]?M.qty[c].q:null;it.qnp=M.qty&&M.qty['NP_'+c]?M.qty['NP_'+c].q:null;
+  });
+  return M;
+}
+
+/* ---------- 그리기 ---------- */
+var C={ok:['var(--ok)','var(--okb)'],warn:['var(--warn)','var(--warnb)'],bad:['var(--bad)','var(--badb)'],info:['var(--info)','var(--infob)'],idle:['var(--idle)','var(--idleb)']};
+function cs(k){return '--c:'+C[k][0]+';--cb:'+C[k][1]}
+var FZ={devs:[],now:0,ser:{},serAt:{},err:''};
+function fzState(d){var s=d.st||'',now=FZ.now||Date.now();
+  if(!d.seen||now-d.seen>10*60000||s==='끊김')return ['idle','신호 끊김'];
+  if(s==='제상')return ['info','제상 중'];
+  if(s==='못읽음'&&d.v!=null&&d.vt&&d.seen-d.vt<5*60000)return d.v>d.limit?fzOver(d):['ok','정상'];
+  if(s==='못읽음'||d.v==null)return ['warn','숫자 못 읽음'];
+  if(s==='높음')return fzOver(d);
+  return d.v>d.limit?fzOver(d):['ok','정상'];}
+function fzOver(d){var m=d.overMin||0;if(d.v!=null&&d.v>d.limit+6)return ['bad','확인 필요'];if(m>60)return ['bad','확인 필요 '+m+'분'];return ['warn','일시 상승 '+m+'분'];}
+function fzList(){var o=[];FZ.devs.forEach(function(d){if(FZ_HIDE[d.id])return;d.label=FZ_NAME[d.id]||(d.name==='corridor'?'냉동고 2':d.name);o.push(d)});o.sort(function(a,b){return FZ_ORDER.indexOf(a.label)-FZ_ORDER.indexOf(b.label)});return o;}
+
+function render(){
+  var M=model(),today=D===ymd();
+  /* 숫자 카드 */
+  var nStart=M.order.filter(function(c){return M.items[c].ws}).length;
+  var meas=0,bad=0;Object.keys(M.J).forEach(function(t){var J=M.J[t];meas+=J.rows.length+(J.pass||[]).length;J.rows.forEach(function(x){if(badOf(t,x).length)bad++});(J.pass||[]).forEach(function(x){if(badOf('metal',x,'pass').length)bad++})});
+  var wait=[];M.order.forEach(function(c){var it=M.items[c];it.req.forEach(function(s){var has=s==='oven'?it.ov.length:s==='freeze'?it.fr.length:(it.mt.length||it.pass.length);if(!has)wait.push(short(it.name)+' '+({oven:'가열',freeze:'급냉',metal:'금속'}[s]))})});
+  var fl=fzList(),fzBad=0,fzWarn=0,fzOk=0;fl.forEach(function(d){var s=fzState(d)[0];if(s==='bad')fzBad++;else if(s==='warn'||s==='idle')fzWarn++;else fzOk++});
+  var tot=bad||fzBad?['bad',bad?'한계기준 이탈 확인':'냉동고 온도 확인']:wait.length&&nStart?['warn','입력 대기 있음']:nStart?['ok','정상 진행 중']:['idle',today?'작업 시작 전':'기록 없음'];
+  var totSub=bad?'이탈 '+bad+'건 · 개선조치 확인':fzBad?'기준보다 따뜻한 냉동고 '+fzBad+'대':wait.length&&nStart?wait.length+'건 · '+wait.slice(0,2).join(', '):nStart?'CCP 기록 기준 이내':(today?'키오스크에서 작업을 시작하면 바로 보입니다':'이 날짜에 입력된 생산 기록이 없습니다');
+  var qN=M.qty?Object.keys(M.qty).filter(function(k){return k.indexOf('NP_')!==0}).length:0;
+  var k='';
+  k+='<div class="kpi total" style="'+cs(tot[0])+'"><div class="k">종합 상태</div><div class="v">'+esc(tot[1])+'</div><div class="s">'+esc(totSub)+'</div></div>';
+  k+='<div class="kpi" style="--c:var(--pri)"><div class="k">작업 시작 품목</div><div class="v num">'+nStart+'<small>품목</small></div><div class="s">'+(M.order.length>nStart?'기록만 있는 품목 '+(M.order.length-nStart)+'개 포함 표시':'키오스크 「작업 시작」 기준')+'</div></div>';
+  k+='<div class="kpi" style="--c:var(--navy)"><div class="k">CCP 측정 기록</div><div class="v num">'+meas+'<small>회</small></div><div class="s">가열 '+(M.J.oven?M.J.oven.rows.length:0)+' · 급냉 '+(M.J.freeze?M.J.freeze.rows.length:0)+' · 금속 '+(M.J.metal?M.J.metal.rows.length+(M.J.metal.pass||[]).length:0)+' · 배합 '+(M.J.mix?M.J.mix.rows.length:0)+'</div></div>';
+  k+='<div class="kpi" style="'+cs(bad?'bad':'ok')+'"><div class="k">한계기준 이탈</div><div class="v num">'+bad+'<small>건</small></div><div class="s">'+(bad?'개선조치 기록 확인 필요':'모든 측정값 기준 이내')+'</div></div>';
+  k+='<div class="kpi" style="'+cs(wait.length?'warn':'ok')+'"><div class="k">입력 대기 단계</div><div class="v num">'+wait.length+'<small>건</small></div><div class="s">'+(wait.length?esc(wait.slice(0,3).join(', ')):'빠진 CCP 단계 없음')+'</div></div>';
+  var fzT=fl.length?(fzBad?'bad':fzWarn?'warn':'ok'):'idle';
+  k+='<div class="kpi" style="'+cs(fzT)+'"><div class="k">냉장·냉동 온도</div><div class="v num">'+fzOk+'<small>/ '+fl.length+'대 정상</small></div><div class="s">'+(fl.length?(fzBad?'기준 넘음 '+fzBad+'대':fzWarn?'확인 '+fzWarn+'대 (제상·판독·신호)':'모두 기준 이내'):'온도 자료 받는 중')+' · 냉장고 카메라 연결 전</div></div>';
+  $('kpis').innerHTML=k;
+
+  /* CCP 4칸 */
+  var defs=[{t:'oven',nm:'가열(오븐)',lim:limTxt('oven',M)},{t:'mix',nm:'크림배합',lim:'배합 10~50kg · 품온 5~25℃ · 작업장 24℃ 이하 · 2시간 내 소진'},{t:'freeze',nm:'급속냉동',lim:'-30~-35℃ · 1~24시간 (생지만)'},{t:'metal',nm:'금속검출',lim:'Fe·SUS 시편 O · 제품 단독 X · 통과 제품 검출 0'}];
+  var h='';
+  defs.forEach(function(df){var J=M.J[df.t],rows=J?J.rows:[],pass=J?(J.pass||[]):[],n=rows.length+pass.length,b=0;
+    rows.forEach(function(x){if(badOf(df.t,x).length)b++});pass.forEach(function(x){if(badOf('metal',x,'pass').length)b++});
+    var need=M.order.some(function(c){return M.items[c].req.indexOf(df.t)>=0});
+    var run=df.t==='oven'&&M.order.some(function(c){var o=M.items[c].ov;return o.length&&!o.some(function(x){return x.tag==='종료'})})||df.t==='freeze'&&rows.some(function(x){return x.v1&&!x.v2});
+    var st=b?['bad','이탈 '+b+'건']:n?(run?['info','진행 중']:['ok','기준 이내']):need?['warn','기록 대기']:['idle',df.t==='mix'?'기록 없음':'오늘 해당 없음'];
+    var last='';if(n){var lr=rows.slice().sort(function(a,b2){return String(b2.mt||b2.at).localeCompare(String(a.mt||a.at))})[0];
+      if(lr){if(df.t==='oven')last=(lr.time||'')+' '+short(lr.name)+' '+(lr.tag||'')+' · '+[lr.temp&&lr.temp+'℃',num(lr.min)!=null&&lr.min+'분',num(lr.core)!=null&&'품온 '+lr.core+'℃'].filter(Boolean).join(' / ');
+        else if(df.t==='freeze')last=short(lr.name)+' · '+(lr.v1?lr.t1+' '+lr.v1+'℃':'')+(lr.v2?' → '+lr.t2+' '+lr.v2+'℃':' 진행 중');
+        else if(df.t==='mix')last=(lr.start||'')+'~'+(lr.end||'')+' '+(lr.name||'')+' '+[lr.kg&&lr.kg+'kg',lr.temp&&lr.temp+'℃'].filter(Boolean).join(' ');
+        else last=(lr.time||'')+' '+(lr.kind==='item'?short(lr.name)+' 제품 확인':lr.kind==='post'?'작업 후 감도':'작업 전 감도')+' · Fe '+(lr.kind==='item'?lr.fep:lr.fe||'-')+' SUS '+(lr.kind==='item'?lr.susp:lr.sus||'-');}
+      else if(pass.length)last='통과 '+pass.map(function(x){return short(x.name)+' '+x.passed+'개'}).join(', ');}
+    var by=J?('작성 '+(J.by||'-')+(J.ok?' · 승인 '+J.ok:' · 승인 전')):'';
+    h+='<div class="ccp" style="'+cs(st[0])+'"><div class="t"><span class="chip">CCP</span><span class="nm">'+df.nm+'</span><span class="badge">'+st[1]+'</span></div>'+
+      '<div class="big"><b class="num">'+n+'</b><span>회 측정</span></div><div class="last">'+(last?esc(last):'<span style="color:#9AA3B2">아직 기록 없음</span>')+'</div><div class="lim">기준 '+esc(df.lim)+'</div>'+(by?'<div class="by">'+esc(by)+'</div>':'')+'</div>';});
+  $('ccps').innerHTML=h;
+
+  /* 품목 표 + 공정 시간표 */
+  var t0=7*60,t1=19*60,nowM=mins(kd().toISOString().slice(11,16));
+  M.order.forEach(function(c){var it=M.items[c];[].concat(it.ov.map(function(x){return x.time}),it.fr.map(function(x){return x.t1}),it.fr.map(function(x){return x.t2}),it.mt.map(function(x){return x.time}),[it.ws?hmOf(it.ws):null]).forEach(function(s){var m=mins(s);if(m!=null){if(m<t0)t0=Math.floor(m/60)*60;if(m>t1)t1=Math.ceil(m/60)*60}})});
+  if(today&&nowM>t1)t1=Math.min(1440,Math.ceil((nowM+1)/60)*60);
+  var span=t1-t0,hw=(100*60/span);function px(m){return Math.max(0,Math.min(100,(m-t0)/span*100))}
+  var tb='<div class="tr h"><span>품목</span><span class="c-ws">시작</span><span>가열</span><span>급속냉동</span><span>금속검출</span><span class="c-qty">생산량</span><span>상태</span><span class="c-g"><div class="gaxis">';
+  var stp=span>600?240:span>360?180:120;for(var m=Math.ceil(t0/stp)*stp;m<=t1;m+=stp)tb+='<span style="left:'+px(m)+'%">'+(m/60)+'시</span>';tb+='</div></span></div>';
+  if(!M.order.length)tb+='<div class="empty"><b>'+(today?'아직 오늘 작업 시작 기록이 없습니다':'이 날짜에는 생산 기록이 없습니다')+'</b>'+(today?'키오스크 생산일지에서 「작업 시작」을 누르면 여기에 바로 나타납니다.<br><span style="font-size:.95rem">위 ◀ 단추로 전날 기록을 볼 수 있습니다.</span>':'')+'</div>';
+  M.order.forEach(function(c){var it=M.items[c];
+    function cell(kind){var r=kind==='oven'?it.ov:kind==='freeze'?it.fr:it.mt,req=it.req.indexOf(kind)>=0;
+      if(kind==='metal'&&!r.length&&it.pass.length)r=it.pass;
+      if(!r.length)return req?'<div class="cell"><span class="st" style="'+cs('warn')+'">기록 대기</span></div>':'<div class="cell na">–</div>';
+      var b=[];r.forEach(function(x){b=b.concat(badOf(kind,x,x.passed!=null?'pass':''))});
+      if(kind==='oven'){var e=r.filter(function(x){return x.tag==='종료'}).pop(),s=r.filter(function(x){return x.tag==='시작'})[0]||r[0],z=e||r[r.length-1];
+        return '<div class="cell"><span class="st" style="'+cs(b.length?'bad':e?'ok':'info')+'">'+(b.length?'이탈':e?'완료 '+esc(e.time):'가열 중 '+esc(s.time||''))+'</span><span class="sub">'+esc([z.temp&&z.temp+'℃',num(z.min)!=null&&z.min+'분',num(z.core)!=null&&'품온 '+z.core+'℃'].filter(Boolean).join(' · ')||'측정 '+r.length+'회')+'</span></div>';}
+      if(kind==='freeze'){var f=r[r.length-1];return '<div class="cell"><span class="st" style="'+cs(b.length?'bad':f.v2?'ok':'info')+'">'+(b.length?'이탈':f.v2?'완료 '+esc(f.t2):'급냉 중 '+esc(f.t1||''))+'</span><span class="sub">'+esc((f.v1?f.v1+'℃':'')+(f.v2?' → '+f.v2+'℃':''))+'</span></div>';}
+      var ps=it.pass[0];return '<div class="cell"><span class="st" style="'+cs(b.length?'bad':ps?'ok':'info')+'">'+(b.length?'이탈':ps?'완료':'확인 중')+'</span><span class="sub">'+esc(ps?'통과 '+ps.passed+'개 · 검출 '+(ps.det||0):(r[0].time||''))+'</span></div>';}
+    var anyBad=it.bad.length,missing=it.req.filter(function(s){return s==='oven'?!it.ov.length:s==='freeze'?!it.fr.length:!(it.mt.length||it.pass.length)}).length;
+    var running=it.ov.length&&!it.ov.some(function(x){return x.tag==='종료'})||it.fr.some(function(x){return x.v1&&!x.v2});
+    var st=anyBad?['bad','이탈']:running?['info','진행 중']:missing?['warn','입력 대기']:(it.ws&&it.q==null)?['warn','생산량 대기']:it.ws?['ok','완료']:['idle','기록만'];
+    var g='<div class="gantt" style="--hw:'+hw+'%">';
+    var os=it.ov.filter(function(x){return x.tag==='시작'})[0],oe=it.ov.filter(function(x){return x.tag==='종료'}).pop();
+    if(os||oe){var a=mins((os||oe).time),z=oe?mins(oe.time):(today?nowM:a+10);if(a!=null&&z!=null)g+='<span class="seg ov'+(oe?'':' run')+'" style="left:'+px(a)+'%;width:'+Math.max(.6,px(z)-px(a))+'%"></span>';}
+    it.fr.forEach(function(x){var a=mins(x.t1),z=x.t2?mins(x.t2):(today?nowM:a+10);if(a!=null&&z!=null){if(z<a)z=t1;g+='<span class="seg fr'+(x.t2?'':' run')+'" style="left:'+px(a)+'%;width:'+Math.max(.6,px(z)-px(a))+'%"></span>'}});
+    it.mt.forEach(function(x){var a=mins(x.time);if(a!=null)g+='<span class="dot" style="left:'+px(a)+'%"></span>'});
+    if(today&&nowM>=t0&&nowM<=t1)g+='<span class="now" style="left:'+px(nowM)+'%"></span>';g+='</div>';
+    tb+='<div class="tr b"><div class="pn">'+esc(short(it.name))+(it.dough?'<small>생지 · 급냉→금속</small>':it.lim?'<small>오븐 '+it.lim.t+'±'+it.lim.tt+'℃ · '+it.lim.m+'±'+it.lim.mt+'분</small>':'')+'</div>'+
+      '<div class="cell c-ws num">'+(it.ws?esc(hmOf(it.ws))+'<span class="sub">'+esc(it.by||'')+'</span>':'–')+'</div>'+cell('oven')+cell('freeze')+cell('metal')+
+      '<div class="cell c-qty num">'+(it.q!=null?'<b style="font-size:1.15rem">'+esc(it.q)+'</b>'+(it.qnp?'<span class="sub">비상품 '+esc(it.qnp)+'</span>':''):'<span style="color:#9AA3B2">–</span>')+'</div>'+
+      '<div class="cell"><span class="st" style="'+cs(st[0])+'">'+st[1]+'</span></div><div class="c-g">'+g+'</div></div>';});
+  $('tbl').innerHTML=tb;
+
+  /* 최근 기록 */
+  var fh='';M.ev.slice(0,30).forEach(function(e){fh+='<div class="fi'+(e.bad&&e.bad.length?' bad':'')+(e.k==='chg'?' chg':'')+'"><span class="tm num">'+esc(e.tm||'')+'</span><div class="tx">'+e.tx+(e.who?'<small>'+esc(e.who)+'</small>':'')+'</div></div>'});
+  $('feed').innerHTML=fh||'<div class="empty" style="font-size:1rem">'+(today?'오늘 입력된 기록이 아직 없습니다':'기록 없음')+'</div>';
+  $('feedN').textContent=M.ev.length?'총 '+M.ev.length+'건 · 최신순':'';
+
+  /* 냉장·냉동 */
+  var zh='';
+  fl.forEach(function(d){var s=fzState(d),show=d.v!=null&&(s[0]==='ok'||s[0]==='bad'||s[0]==='warn'&&s[1].indexOf('일시')===0),old=!show&&d.v!=null&&s[1]!=='신호 끊김';
+    var meta=s[1]==='신호 끊김'?(d.seen?hmOf(new Date(d.seen).toISOString())+'부터 신호 없음':'신호 없음'):s[1]==='숫자 못 읽음'?(d.vt?'회색 = '+hmOf(new Date(d.vt).toISOString())+' 마지막 값':'숫자 판독 중'):s[1]==='제상 중'?'회색 = 제상 전 값 · 성에 녹이는 중':hmOf(new Date(d.vt).toISOString())+' 측정';
+    zh+='<div class="fz" style="'+cs(s[0])+';--c2:'+(s[0]==='bad'?'var(--bad)':'var(--ink)')+'"><div class="t"><span class="nm">'+esc(d.label)+'</span><span class="badge">'+esc(s[1])+'</span></div>'+
+      '<div class="val num"'+(old?' style="color:#9AA3B2"':'')+'>'+(show||old?f1(d.v):'—')+'<small>℃</small></div><div class="meta">'+esc(meta)+' · 기준 '+d.limit+'℃ 이하</div>'+spark(d)+'</div>';});
+  if(!fl.length)zh+='<div class="fz wide" style="'+cs('idle')+'"><span class="nm">냉동고</span><span class="meta">'+(FK?(FZ.err||'온도 자료 받는 중…'):'냉동고 온도 열쇠가 없어 표시하지 못합니다')+'</span></div>';
+  zh+='<div class="fz wide" style="'+cs('idle')+'"><span class="nm">냉장고</span><span class="badge">연결 전</span><span class="meta">냉장고 웹캠이 아직 설치되지 않았습니다. 카메라를 달면 이 칸에 같은 방식으로 나옵니다.</span></div>';
+  $('fzs').innerHTML=zh;
+
+  /* 아래 줄 */
+  var ec=M.ec.done?['ok','입력 완료 '+hmOf(M.ec.doneAt)]:M.ec.req?['info','입력 요청됨 '+hmOf(M.ec.reqAt)]:M.qty?['warn','생산량 저장됨 · 요청 전']:['idle','기록 없음'];
+  var hy=M.hyg?['ok','입력됨 '+hmOf(M.hyg.ts)+' · '+(M.hyg.user||'')]:['idle',today?'아직 입력 전':'기록 없음'];
+  var qy=M.qty?['ok',qN+'개 품목 · '+hmOf(M.qtyAt)]:nStart?['warn','아직 저장 전']:['idle','기록 없음'];
+  var de=M.dayend?['ok','종료 '+hmOf(M.dayend.at)+' · '+(M.dayend.by||'')]:['idle',today?'작업 중':'기록 없음'];
+  function fs(lab,s,cls){return '<div class="fs'+(cls?' '+cls:'')+'" style="'+cs(s[0])+'"><span class="dotc"></span><span class="k">'+lab+'</span><span class="v">'+esc(s[1])+'</span></div>'}
+  $('foot').innerHTML=fs('일반위생 점검표',hy)+fs('생산량 입력',qy)+fs('ECOUNT 생산입고',ec)+fs('오늘 작업 종료',de)+
+    '<div class="fs src" style="--c:var(--ink2)"><span class="k">자료</span><span class="v" style="font-weight:600;font-size:.88rem">키오스크 생산일지·CCP (자동 '+(today?'45초':'')+'갱신) · 냉동고 1분</span></div>';
+}
+function limTxt(t,M){var seen={},a=[];M.order.forEach(function(c){var L=M.items[c].lim;if(L&&!seen[L.k]){seen[L.k]=1;a.push(L.k+' '+L.t+'±'+L.tt+'℃ '+L.m+'±'+L.mt+'분')}});
+  return (a.length?a.join(' · '):'제품별 160~170℃')+' · 품온 85~99℃';}
+function spark(d){var p=(FZ.ser[d.id]||[]).filter(function(x){return x[1]!=null&&x[1]<0&&x[1]>-40});if(p.length<2)return '<svg></svg>';
+  var W=300,H=48,t1=FZ.now||Date.now(),t0=t1-6*3600e3,lo=d.limit,hi=d.limit;p.forEach(function(x){lo=Math.min(lo,x[1]);hi=Math.max(hi,x[1])});lo=Math.floor(lo-1);hi=Math.ceil(hi+1);
+  var X=function(t){return 3+(W-6)*(t-t0)/(t1-t0)},Y=function(v){return 3+(H-6)*(hi-v)/(hi-lo)};
+  var ln=p.map(function(x,i){return (i?'L':'M')+X(x[0]).toFixed(1)+' '+Y(x[1]).toFixed(1)}).join(' ');
+  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-label="최근 6시간"><line x1="3" x2="'+(W-3)+'" y1="'+Y(d.limit).toFixed(1)+'" y2="'+Y(d.limit).toFixed(1)+'" stroke="#C62828" stroke-width="1.5" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/><path d="'+ln+'" fill="none" stroke="#32415C" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';}
+
+/* ---------- 냉동고 (읽기만) ---------- */
+function fzApi(b){b.key=FK;return fetch(FZ_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
+function fzLoad(){if(!FK){render();return;}
+  fzApi({a:'list'}).then(function(r){if(!r||!r.ok){FZ.err=r&&r.err==='key'?'냉동고 열쇠가 맞지 않습니다':'냉동고 서버 응답 없음';render();return;}
+    FZ.err='';FZ.now=r.now||Date.now();FZ.devs=r.devs||[];render();
+    fzList().forEach(function(d){if(FZ.serAt[d.id]&&Date.now()-FZ.serAt[d.id]<5*60000)return;FZ.serAt[d.id]=Date.now();
+      fzApi({a:'series',dev:d.id,hours:6}).then(function(s){if(s&&s.ok){FZ.ser[d.id]=s.pts||[];render()}}).catch(function(){})});
+  }).catch(function(){FZ.err='인터넷 연결 확인';render();});}
+
+/* ---------- 실시간 카메라 (냉동고 지킴이 live.html 보기 전용) ---------- */
+var camF=null,CAM_W=660;
+function camInit(){var box=$('camBox');if(!LV){$('camMsg').textContent='실시간 카메라 주소가 없습니다';return;}
+  camF=document.createElement('iframe');camF.title='냉동고 실시간 카메라';camF.setAttribute('allow','autoplay; fullscreen');camF.src=LV;box.appendChild(camF);
+  camF.onload=function(){$('camMsg').style.display='none'};camFit();}
+function camFit(){if(!camF)return;var box=$('camBox'),w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;var s=w/CAM_W;camF.style.width=CAM_W+'px';camF.style.height=Math.ceil(h/s)+'px';camF.style.transform='scale('+s+')';}
+
+/* ---------- 시계·주기 ---------- */
+function tick(){var k=kd().toISOString();$('clock').textContent=k.slice(11,19);
+  if(FOLLOW&&D!==ymd()){D=ymd();resetDay();}}
+var dataT=null;
+function loop(){if(document.hidden)return;if(D===ymd()||!lastSrv)pull();fzLoad();conn();}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)loop()});
+
+$('ver').textContent=APP_VER+' · '+BUILT.slice(5,10).replace('-','/')+' '+BUILT.slice(11)+' 업데이트';
+fit();drawDate();render();camInit();pull();fzLoad();
+setInterval(tick,1000);tick();
+setInterval(loop,45000);
+setInterval(function(){if(!document.hidden&&D===ymd())render()},60000);
+})();
+</script>
+</body>
+</html>
