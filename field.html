@@ -55,7 +55,7 @@ window.FIELD_APP = true;
    - 로그인하면 서버가 준 공유 열쇠로 field_staff.json(잠긴 묶음)을 열어 이 기기를 생산실 앱에 「로그인 유지」 상태로 만든다 → 통합 재고관리 비밀번호는 직원에게 알려 주지 않는다.
    - 이미 생산실 앱에 로그인된 기기(생산실 키오스크·태블릿·사무실 PC)와 예전에 통합 재고관리 아이디로 로그인했던 기기는 예전 그대로 연다.
    - 관리자가 그 직원을 지우거나 비밀번호를 초기화하면(서버 acChk = gone) 다음에 열 때 이 기기의 생산실 열쇠도 지운다. */
-var FIELD_STAFF_VER = 'v031', FIELD_STAFF_BUILT = '2026-12-14 18:00'; /* v031: 원료 넣기에 데니시트 추가 */   /* v030: CCP 일지 「🧹 품목 정리」(잘못 들어간 품목 빼기·다시 넣기, 사유·기록) */   /* v029: CCP 품목별 흐름(생지 급냉 중에도 오븐 제품 금속검출이 같이 뜸, 급냉은 생지만) */   /* v028: 직원 로그인 기기 = 직원 모드(생산실·CCP 화면만, field_patch.js 맨 아래·index.html 머리 블록) */
+var FIELD_STAFF_VER = 'v032', FIELD_STAFF_BUILT = '2026-12-14 19:01'; /* v032: 첫 화면 「오늘 작업 종료」 버튼(빈칸 확인 → 조조에게 K-HACCP·이카운트 입력 요청, 진행 상황 표시, field_dayend.js) */   /* v031: 원료 넣기에 데니시트 추가 */   /* v030: CCP 일지 「🧹 품목 정리」(잘못 들어간 품목 빼기·다시 넣기, 사유·기록) */   /* v029: CCP 품목별 흐름(생지 급냉 중에도 오븐 제품 금속검출이 같이 뜸, 급냉은 생지만) */   /* v028: 직원 로그인 기기 = 직원 모드(생산실·CCP 화면만, field_patch.js 맨 아래·index.html 머리 블록) */
 var ACCT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec';
 var MAIN_LSK = 'wonryo_lock_v1', MAIN_SSK = 'wonryo_sess_v1', MAIN_IDK = 'wonryo_login_id', MAIN_REMID = 'wonryo_login_remid', MAIN_PREF = 'wonryo_login_pref', LOGIN_ID = '빵을그리다';
 var TOKK = 'wonryo_hck_tok', NAMESK = 'wonryo_hck_names', DEVK = 'wr_devid_v278', STAFFK = 'wonryo_field_staff', ADMK = 'wonryo_field_admin';
@@ -217,9 +217,12 @@ function start() {
       .catch(function () { return caches.match('./field_orders.js').then(function (r) { return r ? r.text() : ''; }); }).catch(function () { return ''; }),
     /* 2026-11-30 일반위생관리 및 공정점검표 v001: 첫 화면 큰 버튼 → K-HACCP 일일일지(P0070) 양식, 모두 양호·창고 온도 기록 (field_hygiene.js, 실패해도 앱은 그대로 열림) */
     fetch('field_hygiene.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
-      .catch(function () { return caches.match('./field_hygiene.js').then(function (r) { return r ? r.text() : ''; }); }).catch(function () { return ''; })])
+      .catch(function () { return caches.match('./field_hygiene.js').then(function (r) { return r ? r.text() : ''; }); }).catch(function () { return ''; }),
+    /* 2026-12-14 오늘 작업 종료 v001: 첫 화면 「오늘 작업 종료」 → 빈칸 확인 → 조조(사무실 PC)에게 K-HACCP·이카운트 입력 요청, 진행 상황 표시 (field_dayend.js, 실패해도 앱은 그대로 열림) */
+    fetch('field_dayend.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .catch(function () { return caches.match('./field_dayend.js').then(function (r) { return r ? r.text() : ''; }); }).catch(function () { return ''; })])
     .then(function (a) {
-      var t = a[0], patch = a[1] + "\n" + a[2] + "\n" + (a[4] || '') + "\n" + (a[5] || '') + "\n" + (a[6] || '') + "\n" + (a[7] || '');
+      var t = a[0], patch = a[1] + "\n" + a[2] + "\n" + (a[4] || '') + "\n" + (a[5] || '') + "\n" + (a[6] || '') + "\n" + (a[7] || '') + "\n" + (a[8] || '');
       var s = t.indexOf('<script type="text/plain" id="app-code">'); var e = s < 0 ? -1 : t.indexOf('</' + 'script>', s);
       if (s < 0 || e < 0) throw 0;
       t = t.slice(0, e) + '\n' + patch + '\n' + t.slice(e);
