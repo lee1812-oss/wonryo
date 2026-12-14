@@ -384,3 +384,5 @@
 - 공유: plog 「dayend~날짜~시각」(요청, note n={d,by,miss,ver}) · 「dayend~날짜~st~시각」(상태, 사무실 PC 감시 프로그램이 올림, n={req,stage,kh,ec,msg,next}). 이카운트 완료는 ec2done 줄로도 표시.
 - 사무실 PC: dashboard\khaccp_watch.ps1(2분)이 받음 표시 + K-HACCP 요청(dayend:true, 3분 대기 없이) + dayend_req.json, 조조가 쓴 dayend_status.json을 공유 저장소로 올림. 처리는 Aside 루틴 No.37(khaccp_auto.js, dayend면 오늘 일지 전체 대조).
 - 이 블록을 지우려면 field.html의 field_dayend.js 불러오기 줄과 a[8]을 빼면 됨(앱은 그대로 열림).
+
+- v033 (2026-12-14 21:45): 확인 창이 K-HACCP 도구(kcRun)와 같은 자료를 봄 — 생산작업일지는 ECOUNT 입력(ec2req)이 아니라 CCP 생산작업일보(S.ccp.logs[날짜|prod]) 소비기한·수량·입수 기준(지난 기록 기준 일수 prod_pattern은 사무실 PC가 dayendcfg~날짜 줄로 올림), 금속 통과 수량은 그 품목 생산작업일지가 먼저. 「바로 입력」 문구 → 실제 처리 시각(dayendcfg~날짜 = dayend_cfg.json, 기본 매시 15·45분·이카운트 월~토 18:40) 안내.
