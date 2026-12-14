@@ -19,7 +19,7 @@
      ④ 막혔을 때 공유 저장소에 「종료 막힘」 줄(code dayendblk~날짜~시각, 같은 날 같은 내용은 한 번) → 사무실 PC 감시(khaccp_watch.ps1)가 상무님 텔레그램으로 한 번 알림. */
   /* v004 (2026-12-15, 생산실 앱 v035): 소비기한 기준을 식품안전나라 기준표(window.FSK, field_patch.js 맨 위)와 맞춤 — ① 「기준과 다른 소비기한」을 [확인 필요]로(생산량 입력·ECOUNT 저장 때 「이대로 저장」 확인을 받은 줄 = 직접 수정은 통과)
      ② 소비기한 빈칸 품목에 식품안전나라 제안 날짜 표시(생산량 화면 「제안대로 저장」), 미등록 생지는 「직접 입력 필요」 ③ 연도 오타(예: 2207년) = [입력 필요]. */
-  const VER = 'v004', BUILT = '2026-12-15 05:02';
+  const VER = 'v005', BUILT = '2026-12-15 05:52';   /* v005 (생산실 앱 v036): 품목제조보고 전 제품·원료 생지 문구 */
   const SV = {
     ok: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2E7D32"/><path d="M6.5 12.5l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     warn: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.2L23 21.5H1z" fill="#E65100"/><path d="M12 9v6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.5" fill="#fff"/></svg>',
@@ -126,7 +126,7 @@
       if (pt && pt.d != null) { const e2 = addD(D, pt.d); if (!exp) exp = e2; else if (exp !== e2) { if (isM && !yr) { manl.push({ k: r.key, nm, v: exp, s: fs, e2 }); } else if (pt.m) { held.push({ key: r.key, nm, why: (yr ? why.join(', ') + ' · ' : '') + '소비기한 ' + exp + '이 ' + (fs && fs.k === 'std' ? '식품안전나라 기준 ' + fs.m + '개월(' + e2 + ')' : '지난 기록(' + e2 + ')') + '과 다름 — 날짜를 다시 확인하거나 생산량 화면에서 「이대로 저장」 확인' }); return; } else exp = e2; } }
       const kg = /kg/i.test(r.unit), qty = kg ? box : (box ? box * r.pack : 0) + ea + np, bad = np || Number(r.bad) || 0;
       if (box && !kg && !r.pack) why.push('입수(박스당 개수) 모름');
-      if (!exp) why.push(fs && fs.v ? '소비기한 빈칸 (식품안전나라 ' + fs.m + '개월 제안 ' + fs.v + ' → 생산량 화면 「제안대로 저장」)' : fs && fs.k === 'none' ? '소비기한 직접 입력 필요(식품안전나라 기준이 없는 품목)' : pt ? '소비기한 빈칸' : '소비기한 직접 입력 필요(소비기한 기준이 없는 품목)'); else if (exp <= D && !/배합|소스/.test(r.name || '')) why.push('소비기한이 생산일 이전');
+      if (!exp) why.push(fs && fs.v ? '소비기한 빈칸 (식품안전나라 ' + fs.m + '개월 제안 ' + fs.v + ' → 생산량 화면 「제안대로 저장」)' : fs && fs.k === 'none' ? '소비기한 직접 입력 필요(' + (fs.sub === 'unrep' ? '품목제조보고 전 제품 — 이혜영 상무님 확인' : fs.sub === 'dough' ? '몽블랑·빅몽블랑 원료 생지, 사내 사용기한' : '식품안전나라 기준이 없는 품목') + ')' : pt ? '소비기한 빈칸' : '소비기한 직접 입력 필요(소비기한 기준이 없는 품목)'); else if (exp <= D && !/배합|소스/.test(r.name || '')) why.push('소비기한이 생산일 이전');
       if (qty > 20000 || box > 2000) why.push('수량 자릿수 확인');
       if (bad > Math.max(qty, 1)) why.push('불량이 생산량보다 많음');
       if (why.length) held.push({ key: r.key, nm, why: why.join(', ') }); else ok.push({ key: r.key, nm }); });
