@@ -10,7 +10,14 @@
        소비기한·수량·입수를 검사(소비기한이 비면 지난 기록 기준 일수로 채울 수 있는 품목만 통과), 금속 통과 수량은 그 품목 생산작업일지가 먼저 들어가야 채워짐을 함께 표시.
        (12/14 확인 창은 「빠진 곳 없음」이었는데 18:47 자동 반영이 구운 밀소금빵 BOX 소비기한 빈칸으로 보류·금속 실패 — ec2req에는 소비기한이 있었지만 도구는 생산작업일보를 봄)
      ② 「바로 입력」 문구 → 실제 처리 시각(사무실 PC가 올리는 dayendcfg~날짜 줄 = dayend_cfg.json, 없으면 기본 매시 15·45분·이카운트 18:40) 기준으로 안내. */
-  const VER = 'v002', BUILT = '2026-12-14 21:45';
+  /* v003 (2026-12-14 23시, 이혜영 상무님 「키오스크에서 최종 저장 반영할 때 미작성 부분들은 미리 알림을 해서 작성이 되어야 종료가 되도록」):
+     ① 「빈칸 있는 채로 보내기」 없앰 — [입력 필요]·[확인 필요]가 하나라도 있으면 종료 신호를 보내지 않음. 항목마다 「지금 채우기」로 그 입력 화면에 바로 감.
+     ② 첫 화면 맨 위 「아직 안 쓴 것 N건」 띠(같은 검사 함수, 0건이면 초록 「빠진 것 없음」), 누르면 목록이 열림.
+     ③ 검사 = K-HACCP 작성 도구(khaccp_ccp_write.js kcPlan)와 같은 기준: 오븐 품목별 시작·종료 줄·빈칸·2시간 측정 줄, 금속 품목별 작업 전·후 줄·공정품 줄 빈칸·통과 수량,
+        생지 급냉(급냉 전·후 시각·온도, 생지를 만들었는데 급냉 기록 없음), 생산작업일보 생산량(박스·낱개) 빈칸·소비기한(기준 없는 품목은 「직접 입력 필요」)·입수·자릿수·불량.
+        이 기기에서 방금 쓴 기록(아직 공유 저장소에 안 올라간 것)도 같이 봄(더 새 것).
+     ④ 막혔을 때 공유 저장소에 「종료 막힘」 줄(code dayendblk~날짜~시각, 같은 날 같은 내용은 한 번) → 사무실 PC 감시(khaccp_watch.ps1)가 상무님 텔레그램으로 한 번 알림. */
+  const VER = 'v003', BUILT = '2026-12-14 22:47';
   const SV = {
     ok: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2E7D32"/><path d="M6.5 12.5l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     warn: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.2L23 21.5H1z" fill="#E65100"/><path d="M12 9v6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.5" fill="#fff"/></svg>',
@@ -37,7 +44,24 @@
     '#dayend-ov .note.w{background:#FFF3E0;color:#8A3B00;border:2px solid #E65100}#dayend-ov .note.g{background:#E8F5E9;color:#1B5E20;border:2px solid #2E7D32}',
     '#dayend-ov .btns{display:flex;gap:12px;flex-wrap:wrap}#dayend-ov .btns button{flex:1 1 240px;min-height:60px;border-radius:14px;font-size:20px;font-weight:800;cursor:pointer;font-family:inherit}',
     '#dayend-ov .b1{background:#22396F;color:#fff;border:0}#dayend-ov .b2{background:#fff;color:#22396F;border:2px solid #22396F}#dayend-ov .b3{background:#fff;color:#B23C00;border:2px solid #E65100}',
-    '#dayend-ov .ld{padding:30px 0;text-align:center;font-size:20px;font-weight:700;color:#22396F}'
+    '#dayend-ov .ld{padding:30px 0;text-align:center;font-size:20px;font-weight:700;color:#22396F}',
+    /* v003: 첫 화면 맨 위 「아직 안 쓴 것」 띠 + 확인 창 「지금 채우기」 */
+    '#fld .dmiss{margin:0 0 12px;border-radius:16px;overflow:hidden;box-sizing:border-box}',
+    '#fld .dmiss>button.dm-h{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 16px;border:0;cursor:pointer;text-align:left;font-family:inherit;box-sizing:border-box}',
+    '#fld .dmiss.r{border:3px solid #C62828;background:#FFEBEE}#fld .dmiss.r>button.dm-h{background:#FFEBEE;color:#8E0000}',
+    '#fld .dmiss.o{border:3px solid #E65100;background:#FFF3E0}#fld .dmiss.o>button.dm-h{background:#FFF3E0;color:#8A3B00}',
+    '#fld .dmiss.g{border:3px solid #2E7D32;background:#E8F5E9}#fld .dmiss.g>button.dm-h{background:#E8F5E9;color:#1B5E20}',
+    '#fld .dmiss.n{border:2px solid #CFD6E4;background:#fff}#fld .dmiss.n>button.dm-h{background:#fff;color:#37474F}',
+    '#fld .dmiss .dm-l{flex:0 0 auto;font-size:17px!important;font-weight:800!important;color:#fff!important;border-radius:8px;padding:4px 10px;white-space:nowrap}',
+    '#fld .dmiss.r .dm-l{background:#C62828}#fld .dmiss.o .dm-l{background:#E65100}#fld .dmiss.g .dm-l{background:#2E7D32}#fld .dmiss.n .dm-l{background:#607D8B}',
+    '#fld .dmiss .dm-t{flex:1 1 auto;font-size:21px!important;font-weight:800!important;line-height:1.3;word-break:keep-all;color:inherit!important}#fld .dmiss .dm-t small{display:block;font-size:17px!important;font-weight:600!important;margin-top:2px;color:#37474F!important}',
+    '#fld .dmiss .dm-a{flex:0 0 auto;font-size:17px!important;font-weight:800!important;white-space:nowrap;color:inherit!important}',
+    '#fld .dmiss .dm-b{background:#fff;padding:4px 12px 12px;border-top:2px solid rgba(0,0,0,.08)}',
+    '#fld .dmiss li,#dayend-ov li{list-style:none}#fld .dmiss ul{margin:0;padding:0}',
+    '#fld .dmiss .dm-b li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #EEF1F6;font-size:18px!important;line-height:1.4;color:#1B2433!important}#fld .dmiss .dm-b li:first-child{border-top:0}',
+    '#fld .dmiss .dm-b li .t,#dayend-ov li .t{flex:1 1 auto;word-break:keep-all}#fld .dmiss .dm-b li .t small{display:block;font-size:17px!important;font-weight:600!important;color:#37474F!important;margin-top:2px}#fld .dmiss .dm-b li em{font-style:normal;font-weight:800;margin-right:6px;white-space:nowrap}',
+    '#fld .dfix,#dayend-ov .dfix{flex:0 0 auto;min-height:54px;min-width:128px;padding:6px 14px;border-radius:12px;border:2px solid #22396F;background:#22396F;color:#fff!important;font-size:18px!important;font-weight:800!important;cursor:pointer;font-family:inherit;white-space:nowrap}',
+    '#dayend-ov li{align-items:center}#dayend-ov .note.r{background:#FFEBEE;color:#8E0000;border:2px solid #C62828}'
   ].join('');
   document.head.appendChild(st);
 
@@ -69,11 +93,13 @@
 
   /* 생산작업일지(K-HACCP) 점검 — 사무실 PC K-HACCP 도구(khaccp_ccp_write.js kcRead·kcPlan)와 같은 자료·같은 기준
      자료: CCP 「생산작업일보」(이 기기 S.ccp.logs[날짜|prod], 공유 저장소에 더 새 것이 있으면 그것). 일보가 없거나 수량이 다 비었을 때만 날짜별 생산 + ECOUNT 입력 소비기한으로 대신 만듦.
-     기준: 소비기한 빈칸(지난 기록 기준 일수가 있는 품목은 사무실이 채움), 기준이 섞인 품목의 다른 소비기한, 생산일 이전 소비기한, 입수 모름, 자릿수·불량 수량 */
+     기준: 소비기한 빈칸(지난 기록 기준 일수가 있는 품목은 사무실이 채움, 기준이 없는 품목은 「직접 입력 필요」), 기준이 섞인 품목의 다른 소비기한, 생산일 이전 소비기한, 입수 모름, 자릿수·불량 수량 */
   const normK = s => String(s || '').replace(/\s+/g, '').replace(/^D[B]?\./, '').replace(/\(.*?\)$/, '');
+  /* 같은 일지의 이 기기 사본과 공유 저장소 사본 중 더 새 것 */
+  function logOf(rows, D, kind) { let g = null; try { g = ((S.ccp && S.ccp.logs) || {})[D + '|' + kind] || null; } catch (e) {}
+    const sv = lastOf(rows, 'ccp~' + D + '|' + kind); if (sv) { const n = inner(sv); if (n && (!g || (n.ts && (!g.ts || n.ts > g.ts)))) g = n; } return g; }
   function prodCheck(rows, D, cfg) {
-    let L = {}; try { L = (S.ccp && S.ccp.logs) || {}; } catch (e) {}
-    let g = L[D + '|prod'] || null; const sv = lastOf(rows, 'ccp~' + D + '|prod'); if (sv) { const n = inner(sv); if (n && (!g || (n.ts && (!g.ts || n.ts > g.ts)))) g = n; }
+    const g = logOf(rows, D, 'prod');
     let by = {}; try { by = (ccpProdByDate() || {})[D] || {}; } catch (e) {}
     const itOf = c => { try { return prodItem(c); } catch (e) { return null; } };
     const packOf = (c, n) => { let p = 0; try { const x = itOf(c); p = (x && prodPack(x)) || 0; } catch (e) {} if (!p) { const m = /(\d+)\s*EA/i.exec(n || ''); p = m ? +m[1] : 0; } return p; };
@@ -84,20 +110,21 @@
     const empty = !X || !X.some(r => Number(r.box) || Number(r.ea) || Number(r.np));
     if (empty && Object.keys(by).length) { const ec = lastOf(rows, 'ec2req~' + D); const ex = {}; if (ec) (inner(ec).prod || []).forEach(p => { if (p && p.c) ex[p.c] = p.e || ''; });
       X = Object.values(by).map(x => ({ key: x.code, name: x.name, box: String(x.ec || ''), ea: '', np: '', exp: ex[x.code] || x.exp || '', unit: kgOf(x.code) ? 'kg' : '', pack: packOf(x.code, x.name) })); }
-    if (!X || !X.some(r => Number(r.box) || Number(r.ea) || Number(r.np))) return { none: true, held: [], ok: [] };
+    const blank = (X || []).filter(r => r.key && !(Number(r.box) || Number(r.ea) || Number(r.np))).map(r => ({ key: r.key, nm: short(r.name || r.key), name: r.name || '' }));   /* 일보에 줄은 있는데 박스·낱개가 빈 품목 */
+    if (!X || !X.some(r => Number(r.box) || Number(r.ea) || Number(r.np))) return { none: true, held: [], ok: [], blank, all: X || [] };
     const shelf = cfg.shelf || []; const pat = r => shelf.find(p => p.c === r.key) || shelf.find(p => normK(p.n) === normK(r.name));
     const addD = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
     const held = [], ok = [];
     X.forEach(r => { const box = Number(r.box) || 0, ea = Number(r.ea) || 0, np = Number(r.np) || 0; if (!box && !ea && !np) return;
       const nm = short(r.name || r.key), why = []; let exp = r.exp; const pt = pat(r);
-      if (pt && pt.d != null) { const e2 = addD(D, pt.d); if (!exp) exp = e2; else if (exp !== e2) { if (pt.m) { held.push({ key: r.key, nm, why: '소비기한 ' + exp + '이 지난 기록(' + e2 + ')과 다름 — 상무님 확인 필요' }); return; } exp = e2; } }
+      if (pt && pt.d != null) { const e2 = addD(D, pt.d); if (!exp) exp = e2; else if (exp !== e2) { if (pt.m) { held.push({ key: r.key, nm, why: '소비기한 ' + exp + '이 지난 기록(' + e2 + ')과 다름 — 이혜영 상무님 확인 필요' }); return; } exp = e2; } }
       const kg = /kg/i.test(r.unit), qty = kg ? box : (box ? box * r.pack : 0) + ea + np, bad = np || Number(r.bad) || 0;
       if (box && !kg && !r.pack) why.push('입수(박스당 개수) 모름');
-      if (!exp) why.push('소비기한 빈칸'); else if (exp <= D && !/배합|소스/.test(r.name || '')) why.push('소비기한이 생산일 이전');
+      if (!exp) why.push(pt ? '소비기한 빈칸' : '소비기한 직접 입력 필요(소비기한 기준이 없는 품목)'); else if (exp <= D && !/배합|소스/.test(r.name || '')) why.push('소비기한이 생산일 이전');
       if (qty > 20000 || box > 2000) why.push('수량 자릿수 확인');
       if (bad > Math.max(qty, 1)) why.push('불량이 생산량보다 많음');
       if (why.length) held.push({ key: r.key, nm, why: why.join(', ') }); else ok.push({ key: r.key, nm }); });
-    return { none: false, held, ok };
+    return { none: false, held, ok, blank, all: X };
   }
 
   async function pull(force) {
@@ -109,42 +136,73 @@
   }
   const lastOf = (rows, code) => rows.filter(r => r.code === code).sort((a, b) => a.ts < b.ts ? -1 : 1).pop();
 
-  /* 오늘 기록 점검 (사무실 PC 감시 프로그램과 같은 기준) */
+  /* 오늘 기록 점검 — K-HACCP 작성 도구(kcPlan)와 같은 기준. 항목마다 go = 「지금 채우기」로 갈 화면, list = 빠진 것 하나하나 */
+  const tmin = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+  const isRaw = n => /생지/.test(n || '') && !/분할|데니쉬/.test(n || '');   /* 12/01부터 급속냉동 CCP는 생지만 */
   function check(rows, D) {
     const L = [];
-    const ov = lastOf(rows, 'ccp~' + D + '|oven'), oi = ov ? inner(ov) : null;
-    if (!oi || oi.skip || !(oi.items || []).length) L.push({ k: 'none', t: '오븐 가열 (D1)', s: '오늘 기록 없음' });
-    else { const del = oi.del || []; const rs = (oi.rows || []).filter(r => del.indexOf(r.id) < 0); const miss = [];
-      (oi.items || []).forEach(c => { if (!rs.some(r => r.code === c && r.tag === '종료' && r.time)) { const n = (rs.find(r => r.code === c) || {}).name || c; miss.push(short(n)); } });
-      L.push(miss.length ? { k: 'bad', t: '오븐 가열 (D1)', s: '종료 기록 없음: ' + miss.join(', ') } : { k: 'ok', t: '오븐 가열 (D1)', s: '품목 ' + oi.items.length + '개 종료까지 입력됨' }); }
-    const cfg = cfgOf(rows), P = prodCheck(rows, D, cfg); const heldKey = new Set(P.held.map(h => h.key)), okKey = new Set(P.ok.map(h => h.key));
-    if (P.none) L.push({ k: 'bad', t: '생산작업일지 (K-HACCP)', s: '생산량 입력이 없습니다 — 「생산량 입력」을 먼저 해 주세요' });
-    else if (P.held.length) L.push({ k: 'bad', t: '생산작업일지 (K-HACCP)', s: P.held.map(h => h.nm + ' ' + h.why).join(' / ') + ' — 「생산량 입력」(생산작업일보) 화면에서 채워 주세요' });
-    else L.push({ k: 'ok', t: '생산작업일지 (K-HACCP)', s: '품목 ' + P.ok.length + '개 수량·소비기한 확인됨' });
-    const mt = lastOf(rows, 'ccp~' + D + '|metal'), mi = mt ? inner(mt) : null;
-    if (!mi || mi.skip) L.push({ k: 'none', t: '금속검출 (D3)', s: '오늘 기록 없음' });
-    else { const del = mi.del || []; const rs = (mi.rows || []).filter(r => del.indexOf(r.id) < 0); const items = mi.items || []; const miss = [];
-      const posts = rs.filter(r => r.kind === 'post' && r.time);
-      items.forEach(c => { const n = short((rs.find(r => r.code === c && r.name && r.kind === 'item') || {}).name || c);
-        if (!rs.some(r => r.kind === 'item' && r.code === c && r.time)) miss.push(n + ' 제품 확인');
-        else if (rs.some(r => r.kind === 'pre' && r.code === c) && !posts.some(r => !r.code || r.code === c)) miss.push(n + ' 작업 후 점검');
-        /* 금속 통과 수량은 K-HACCP 생산작업일지 생산량에서 채워짐 → 그 품목 생산작업일지가 막히면 금속도 못 씀 */
-        if (heldKey.has(c)) miss.push(n + ' 통과 수량(위 생산작업일지부터)'); else if (!P.none && !okKey.has(c) && !heldKey.has(c) && !/^mix:/.test(c)) miss.push(n + ' 생산량 없음(통과 수량 못 채움)'); });
-      if (!posts.length && !miss.some(x => /작업 후/.test(x))) miss.push('작업 후 점검');
-      L.push(miss.length ? { k: 'bad', t: '금속검출 (D3)', s: '빠진 줄: ' + miss.join(', ') } : { k: 'ok', t: '금속검출 (D3)', s: '작업 전·제품·작업 후 입력됨' }); }
-    const fz = lastOf(rows, 'ccp~' + D + '|freeze'), fi = fz ? inner(fz) : null;
-    if (fi && !fi.skip) { const del = fi.del || []; const fr = (fi.rows || []).filter(r => r.code && del.indexOf(r.id) < 0 && (r.t1 || r.v1 || r.t2 || r.v2));
-      if (fr.length) { const open = fr.filter(r => !r.t2 || !r.v2); L.push(open.length ? { k: 'bad', t: '급속냉동 (D4)', s: '급냉 후 시각·온도 없음: ' + [...new Set(open.map(r => short(r.name || r.code)))].join(', ') } : { k: 'ok', t: '급속냉동 (D4)', s: fr.length + '줄 급냉 후까지 입력됨' }); } }
-    const ec = lastOf(rows, 'ec2req~' + D);
-    if (!ec) L.push({ k: 'bad', t: 'ECOUNT 입력 (생산입고Ⅱ)', s: '아직 저장 안 함 — 생산량·원료 사용량·소비기한을 저장해 주세요' });
-    else { const n = inner(ec); const prod = n.prod || [], cons = n.cons || []; const noE = prod.filter(p => !p.e).map(p => short(p.n || p.c));
-      if (!prod.length) L.push({ k: 'bad', t: 'ECOUNT 입력 (생산입고Ⅱ)', s: '만든 제품이 비어 있음' });
-      else if (noE.length) L.push({ k: 'bad', t: 'ECOUNT 입력 (생산입고Ⅱ)', s: '소비기한 빈칸(이카운트 적요): ' + noE.join(', ') });
-      else if (!cons.length) L.push({ k: 'warn', t: 'ECOUNT 입력 (생산입고Ⅱ)', s: '원료 사용량이 없음 — 조조는 배합표로 채우지 않고 보류합니다' });
-      else L.push({ k: 'ok', t: 'ECOUNT 입력 (생산입고Ⅱ)', s: hm(ec.ts) + ' 저장 · 제품 ' + prod.length + '개 · 원료 ' + cons.length + '줄' }); }
-    if (!who()) L.push({ k: 'warn', t: '작업자', s: '작업자를 먼저 골라 주세요' });
+    const ent = (t, go, list, okTxt, noneTxt, k) => list == null ? { k: 'none', t, go, list: [], s: noneTxt } : list.length ? { k: k || 'bad', t, go, list, s: list.join(' / ') } : { k: 'ok', t, go, list: [], s: okTxt };
+    const oi = logOf(rows, D, 'oven'), mi = logOf(rows, D, 'metal'), fi = logOf(rows, D, 'freeze');
+    const cfg = cfgOf(rows), P = prodCheck(rows, D, cfg);
+    const nmOf = {}; (P.all || []).forEach(r => { if (r.key) nmOf[r.key] = r.name; }); const nm = c => short(nmOf[c] || c);
+    /* 오븐 (D1): 품목마다 시작·종료 줄, 모든 칸(시각·온도·시간·중심온도), 시작~종료 사이 2시간마다 측정 줄 */
+    const ovItems = [], ovMiss = [];
+    if (oi && !oi.skip) { const del = new Set(oi.del || []); const by = {};
+      (oi.rows || []).forEach(r => { if (del.has(r.id) || !r.code) return; if (!(r.time || r.temp || r.min || r.core)) return; (by[r.code] = by[r.code] || []).push(r); });
+      [...new Set([...(oi.items || []), ...Object.keys(by)])].forEach(c => { const rs = by[c] || []; if (rs[0] && rs[0].name) nmOf[c] = nmOf[c] || rs[0].name; ovItems.push(c); const w = [];
+        if (!rs.some(r => r.tag === '시작')) w.push('시작 줄 없음'); if (!rs.some(r => r.tag === '종료')) w.push('종료 줄 없음');
+        if (rs.some(r => !r.time || !r.temp || !r.min || !r.core)) w.push('빈칸 있음');
+        const s0 = rs.find(r => r.tag === '시작'), e0 = rs.find(r => r.tag === '종료'), S1 = s0 && tmin(s0.time), E1 = e0 && tmin(e0.time);
+        if (S1 != null && E1 != null && E1 > S1) { const mids = rs.filter(r => r.tag !== '시작' && r.tag !== '종료').map(r => tmin(r.time)).filter(x => x != null); const mm = [];
+          for (let t = S1 + 120; t < E1; t += 120) if (!mids.some(m => Math.abs(m - t) <= 30)) mm.push(String(Math.floor(t / 60) % 24).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'));
+          if (mm.length) w.push('2시간 측정 줄 빠짐(' + mm.join(', ') + ')'); }
+        if (w.length) ovMiss.push(nm(c) + ' ' + w.join(', ')); }); }
+    /* 금속검출 (D3): 품목마다 작업 전·제품 확인(공정품)·작업 후 줄 */
+    const mtItems = [], mtMiss = [];
+    if (mi && !mi.skip) { const del = new Set(mi.del || []); const rs = (mi.rows || []).filter(r => !del.has(r.id));
+      const noc = k => rs.find(r => r.kind === k && !r.code && r.time) || rs.find(r => r.kind === k && !r.code);
+      [...new Set([...(mi.items || []), ...rs.filter(r => r.kind === 'item' && r.code).map(r => r.code)])].filter(c => !/^mix:/.test(c)).forEach((c, ix) => { mtItems.push(c);
+        const it = rs.find(r => r.kind === 'item' && r.code === c && r.time) || rs.find(r => r.kind === 'item' && r.code === c); if (it && it.name) nmOf[c] = nmOf[c] || it.name;
+        const pre = rs.find(r => r.kind === 'pre' && r.code === c) || (ix === 0 ? noc('pre') : rs.find(r => r.kind === 'pre' && !r.code && r.time));
+        const post = rs.find(r => r.kind === 'post' && r.code === c) || (ix === 0 ? noc('post') : rs.find(r => r.kind === 'post' && !r.code && r.time)); const w = [];
+        if (!pre || !pre.time || !pre.fe || !pre.sus) w.push('작업 전 점검');
+        if (!it || !it.time || !it.fe || !it.sus || !it.p || !it.fep || !it.susp) w.push('제품 확인(공정품) 줄');
+        if (rs.filter(r => r.kind === 'item' && r.code === c && r.time).length > 1) w.push('제품 확인 줄이 여러 개(1줄만 남기기)');
+        if (!post || !post.time || !post.fe || !post.sus) w.push('작업 후 점검');
+        if (w.length) mtMiss.push(nm(c) + ' ' + w.join(', ')); }); }
+    /* 오븐 제품은 오븐 → 금속으로 끝: 한쪽만 있으면 다른 쪽이 빠진 것 */
+    if (!ovItems.length && mtItems.length) ovMiss.push('오븐 기록 없음 (금속검출한 품목: ' + mtItems.map(nm).join(', ') + ')');
+    if (ovItems.length && !mtItems.length) mtMiss.push('금속검출 기록 없음 (오븐 품목: ' + ovItems.map(nm).join(', ') + ')');
+    /* 생산작업일지 (K-HACCP) = 생산량 입력 */
+    const heldKey = new Set(P.held.map(h => h.key)), okKey = new Set(P.ok.map(h => h.key)); const worked = [...new Set([...ovItems, ...mtItems])];
+    const pMiss = P.held.map(h => h.nm + ' ' + h.why); const seen = new Set();
+    const blankAdd = (c, n) => { if (okKey.has(c) || heldKey.has(c) || seen.has(c)) return; seen.add(c); pMiss.push(n + ' 생산량(박스·낱개) 빈칸'); };
+    worked.forEach(c => blankAdd(c, nm(c))); P.blank.forEach(b => blankAdd(b.key, b.nm));
+    const prodAny = worked.length || (P.all || []).length;
+    /* 금속 통과 수량 = K-HACCP 생산작업일지 생산량 → 생산작업일지가 막힌 품목은 금속도 못 씀(같이 표시) */
+    mtItems.filter(c => !okKey.has(c)).forEach(c => mtMiss.push(nm(c) + ' 통과 수량(생산량 입력부터)'));
+    L.push(ent('오븐 가열 (D1)', 'oven', ovItems.length || ovMiss.length ? ovMiss : null, '품목 ' + ovItems.length + '개 시작·종료까지 입력됨', '오늘 기록 없음'));
+    L.push(ent('생산작업일지 (생산량 입력)', 'qty', prodAny ? (P.none && !pMiss.length ? ['생산량 입력이 없습니다'] : pMiss) : null, '품목 ' + P.ok.length + '개 수량·소비기한 확인됨', '오늘 생산 기록 없음'));
+    L.push(ent('금속검출 (D3)', 'metal', mtItems.length || mtMiss.length ? mtMiss : null, '품목 ' + mtItems.length + '개 작업 전·제품·작업 후 입력됨', '오늘 기록 없음'));
+    /* 급속냉동 (D4): 생지만. 급냉 전·후 시각·온도, 생지를 만들었는데 급냉 기록 없음 */
+    { const fr = []; if (fi && !fi.skip) { const del = new Set(fi.del || []); (fi.rows || []).forEach(r => { if (!r.code || del.has(r.id) || !(r.t1 || r.v1 || r.t2 || r.v2)) return; if (D >= '2026-12-01' && !isRaw(r.name || nmOf[r.code])) return; fr.push(r); }); }
+      const miss = []; fr.forEach(r => { const w = []; if (!r.t1 || !r.v1) w.push('급냉 전 시각·온도'); if (!r.t2 || !r.v2) w.push('급냉 후 시각·온도'); if (w.length) miss.push(short(r.name || nmOf[r.code] || r.code) + ' ' + w.join(', ')); });
+      const rawMade = (P.all || []).filter(r => r.key && isRaw(r.name) && (Number(r.box) || Number(r.ea) || Number(r.np))).map(r => r.key);
+      rawMade.forEach(c => { if (!fr.some(r => r.code === c)) miss.push(nm(c) + ' 급냉 기록 없음'); });
+      if (fr.length || rawMade.length) L.push(ent('급속냉동 (D4 · 생지)', 'freeze', miss, fr.length + '줄 급냉 후까지 입력됨')); }
+    /* ECOUNT 입력 (생산입고Ⅱ) */
+    const ec = lastOf(rows, 'ec2req~' + D); const ET = 'ECOUNT 입력 (생산입고Ⅱ)';
+    if (!ec) L.push(ent(ET, 'ec', prodAny ? ['아직 저장 안 함 — 생산량·원료 사용량·소비기한 저장'] : null, '', '오늘 생산 없음'));
+    else { const n = inner(ec); const prod = n.prod || [], cons = n.cons || []; const noE = prod.filter(p => !p.e).map(p => short(p.n || p.c) + ' 소비기한 빈칸');
+      if (!prod.length) L.push(ent(ET, 'ec', ['만든 제품이 비어 있음']));
+      else if (noE.length) L.push(ent(ET, 'ec', noE));
+      else if (!cons.length) L.push(ent(ET, 'ec', ['원료 사용량이 없음(조조는 배합표로 채우지 않음)'], '', '', 'warn'));
+      else L.push(ent(ET, 'ec', [], hm(ec.ts) + ' 저장 · 제품 ' + prod.length + '개 · 원료 ' + cons.length + '줄')); }
+    if (!who()) L.push(ent('작업자', 'who', ['작업자(서명)를 먼저 골라 주세요'], '', '', 'warn'));
     return L;
   }
+  const blocking = L => L.filter(x => x.k === 'bad' || x.k === 'warn');
+  const missCount = L => blocking(L).reduce((a, x) => a + Math.max(1, (x.list || []).length), 0);
 
   /* 진행 상태: 요청 줄 + 사무실 PC·조조가 남긴 상태 줄 + ec2done */
   function status(rows, D) {
@@ -178,7 +236,27 @@
     return hm(S2.req.ts) + ' 보냄 · ' + (fin ? '처리 끝 (아래 결과 확인)' : '진행 상황은 아래에서 확인') + ' · 더 고쳤으면 다시 누르세요'; };
   const cardHtml = S2 => '<button type="button" class="dend" data-dend="1"><span class="di">' + SV.flag + '</span><span><b>오늘 작업 종료</b><small>' + E(cardSub(S2)) + '</small></span></button>' + stHtml(S2);
 
+  /* v003: 첫 화면 맨 위 「아직 안 쓴 것 N건」 띠 (같은 검사 함수, 누르면 목록 + 「지금 채우기」) */
+  let missOpen = false;
+  const LAB = { ok: ['완료', '#1B5E20'], bad: ['입력 필요', '#B71C1C'], warn: ['확인 필요', '#8A3B00'], none: ['오늘 없음', '#455A64'] };
+  const liHtml = (x, fix) => '<li>' + SV[x.k] + '<span class="t"><em style="color:' + LAB[x.k][1] + '">[' + LAB[x.k][0] + ']</em>' + E(x.t) + '<small>' + E(x.s) + '</small></span>' + (fix && (x.k === 'bad' || x.k === 'warn') && x.go ? '<button type="button" class="dfix" data-dfix="' + E(x.go) + '">지금 채우기</button>' : '') + '</li>';
+  function missHtml() {
+    if (!R.at) return '<div class="dmiss n"><button type="button" class="dm-h" data-dmiss="1"><span class="dm-l">확인 중</span><span class="dm-t">아직 안 쓴 것 확인 중…</span></button></div>';
+    const L = check(R.rows || [], D0()), B = blocking(L), n = missCount(L);
+    if (!B.length) return '<div class="dmiss g"><button type="button" class="dm-h" data-dmiss="1"><span class="dm-l">완료</span><span class="dm-t">빠진 것 없음<small>오늘 기록이 모두 채워졌습니다. 다 끝났으면 아래 「오늘 작업 종료」를 눌러 주세요</small></span><span class="dm-a">' + (missOpen ? '접기 ▲' : '보기 ▼') + '</span></button>' + (missOpen ? '<div class="dm-b"><ul>' + L.map(x => liHtml(x, false)).join('') + '</ul></div>' : '') + '</div>';
+    const red = B.some(x => x.k === 'bad');
+    return '<div class="dmiss ' + (red ? 'r' : 'o') + '"><button type="button" class="dm-h" data-dmiss="1"><span class="dm-l">' + (red ? '입력 필요' : '확인 필요') + '</span><span class="dm-t">아직 안 쓴 것 ' + n + '건<small>' + E(B.map(x => x.t.replace(/\s*\(.*\)$/, '')).join(' · ')) + ' — 다 채워야 「오늘 작업 종료」가 됩니다</small></span><span class="dm-a">' + (missOpen ? '접기 ▲' : '눌러서 보기 ▼') + '</span></button>'
+      + (missOpen ? '<div class="dm-b"><ul>' + B.map(x => liHtml(x, true)).join('') + '</ul></div>' : '') + '</div>';
+  }
+  function paintMiss() {
+    try { if (!FLD.open || FLD.step !== 'home' || !isToday()) return; const box = document.getElementById('fld'); if (!box) return;
+      const html = '<div class="dmiss-wrap">' + missHtml() + '</div>'; const old = box.querySelector('.dmiss-wrap'); if (old) { old.outerHTML = html; return; }
+      const a = box.querySelector('.khsw') || box.querySelector('.fbr') || box.querySelector('.fsf-pk') || box.querySelector('.fsf');
+      if (a) a.insertAdjacentHTML('beforebegin', html); else { const m = box.querySelector('.fpc-main') || box.querySelector('.fld-body') || box; m.insertAdjacentHTML('afterbegin', html); }
+    } catch (e) {}
+  }
   function paint() {
+    paintMiss();
     try { if (!FLD.open || FLD.step !== 'home' || !isToday()) return; const box = document.getElementById('fld'); if (!box) return;
       const S2 = status(R.rows || [], D0()); const html = '<div class="dend-wrap">' + cardHtml(S2) + '</div>';
       const old = box.querySelector('.dend-wrap'); if (old) { old.outerHTML = html; return; }
@@ -188,39 +266,66 @@
   }
   function schedule() { clearTimeout(timer); timer = setTimeout(async () => { try { if (FLD.open && FLD.step === 'home' && isToday() && !document.hidden) { await pull(true); paint(); } } catch (e) {} schedule(); }, 60000); }
 
+  /* 「지금 채우기」: 그 입력 화면으로 바로 (앱의 원래 버튼 동작을 그대로 씀) */
+  function go(t) {
+    ovClose(); missOpen = false;
+    const box = document.getElementById('fld'); if (!box) return;
+    const tap = (attr, val) => { const b = document.createElement('button'); b.type = 'button'; b.style.display = 'none'; b.setAttribute(attr, val); box.appendChild(b); try { b.click(); } finally { b.remove(); } };
+    try {
+      if (t === 'ec') { if (FLD.step !== 'home') { FLD.step = 'home'; fieldRender(); } const b = box.querySelector('[data-e2go]'); if (b) b.click(); else toast('첫 화면의 「ECOUNT 입력」을 눌러 주세요', 3500); return; }
+      if (t === 'who') { const b = box.querySelector('.fld-top [data-f="who"]'); if (b) { b.click(); return; } FLD.step = 'who'; fieldRender(); return; }
+      tap('data-fgo', t);   /* oven·metal·freeze = CCP 단계, qty = 생산량 입력(생산작업일보·소비기한) */
+      try { box.scrollTop = 0; window.scrollTo(0, 0); } catch (e) {}
+    } catch (e) { toast('화면을 열지 못했습니다 — 첫 화면에서 해당 단계를 눌러 주세요', 3500); }
+  }
+
   /* 확인 창 */
   function ov(html) { let o = document.getElementById('dayend-ov'); if (!o) { o = document.createElement('div'); o.id = 'dayend-ov'; document.body.appendChild(o); o.addEventListener('click', onOv, true); } o.innerHTML = '<div class="box">' + html + '</div>'; }
   function ovClose() { const o = document.getElementById('dayend-ov'); if (o) o.remove(); }
-  async function openCheck() {
+  /* 막혔을 때 사무실에 한 줄(같은 날 같은 내용은 한 번) → 사무실 PC 감시가 이혜영 상무님 텔레그램으로 알림 */
+  async function recordBlock(D, L) {
+    const miss = blocking(L).flatMap(x => (x.list.length ? x.list : [x.s]).map(s => x.t + ': ' + s)).slice(0, 20); const sig = D + '|' + miss.join('|');
+    let done = []; try { done = JSON.parse(localStorage.getItem('wonryo_dayendblk') || '[]'); } catch (e) {}
+    if (done.includes(sig)) return;
+    const ts = new Date().toISOString(), by = who();
+    const row = { ts, week: '', code: 'dayendblk~' + D + '~' + ts, name: '오늘 작업 종료 막힘', kind: 'plog', note: JSON.stringify({ x: 'dayendblk', n: JSON.stringify({ d: D, by, miss, n: missCount(L), ver: VER }) }) };
+    try { const sh = shareCfg(); await shareApi({ rows: [row], user: (S.settings && S.settings.reporter) || '', device: sh.device });
+      localStorage.setItem('wonryo_dayendblk', JSON.stringify(done.filter(s => s.slice(0, 10) >= D).concat(sig).slice(-30))); } catch (e) {}
+  }
+  async function openCheck(opt) {
+    const dry = !!(opt && opt.dry);   /* dry = 시험용(막힘 기록을 남기지 않음) */
     const D = D0(); if (!isToday()) { toast('지난 날짜는 조조에게 말로 요청해 주세요'); return; }
     ov('<div class="ld">오늘 기록을 다시 확인하고 있습니다…</div>');
     await pull(true);
     if (R.err && !(R.rows || []).length) { ov('<h3>인터넷 연결을 확인해 주세요</h3><p class="sub">공유 저장소를 읽지 못했습니다: ' + E(R.err) + '</p><div class="btns"><button type="button" class="b2" data-dx="close">닫기</button></div>'); return; }
-    const L = check(R.rows || [], D), cfg = cfgOf(R.rows || []); const bad = L.filter(x => x.k === 'bad' || x.k === 'warn');
-    let h = '<h3>오늘 작업 종료 전 확인</h3><p class="sub">' + D.slice(5).replace('-', '월 ') + '일 · 작업자 ' + E(who() || '선택 안 함') + ' · 사무실 PC와 같은 기준으로 확인했습니다</p><ul>';
-    const lab = { ok: ['완료', '#1B5E20'], bad: ['입력 필요', '#B71C1C'], warn: ['확인', '#8A3B00'], none: ['오늘 없음', '#455A64'] };
-    L.forEach(x => { h += '<li>' + SV[x.k] + '<span class="t"><em style="color:' + lab[x.k][1] + '">[' + lab[x.k][0] + ']</em>' + E(x.t) + '<small>' + E(x.s) + '</small></span></li>'; });
+    const L = check(R.rows || [], D), cfg = cfgOf(R.rows || []); const B = blocking(L), n = missCount(L);
+    let h = '<h3>' + (B.length ? '아직 작업 종료를 할 수 없습니다' : '오늘 작업 종료 전 확인') + '</h3><p class="sub">' + D.slice(5).replace('-', '월 ') + '일 · 작업자 ' + E(who() || '선택 안 함') + ' · 사무실 PC와 같은 기준으로 확인했습니다</p><ul>';
+    L.forEach(x => { h += liHtml(x, true); });
     h += '</ul>';
-    if (bad.length) h += '<div class="note w">입력 필요가 ' + bad.length + '개 있습니다. 빈칸이 있는 일지는 조조가 K-HACCP·이카운트에 옮기지 않고 「보류」로 알려 드립니다. 먼저 채우고 보내 주세요.<br>보내면 사무실 PC가 2분 안에 받고, ' + E(whenTxt(cfg)) + '.</div><div class="btns"><button type="button" class="b1" data-dx="close">돌아가서 채우기</button><button type="button" class="b3" data-dx="send">빈칸 있는 채로 보내기</button></div>';
+    if (B.length) h += '<div class="note r">아직 안 쓴 것이 ' + n + '건 있습니다. 「지금 채우기」를 눌러 모두 채운 뒤 다시 「오늘 작업 종료」를 눌러 주세요.<br>모두 [완료] 또는 [오늘 없음]이 되어야 종료됩니다. 빠진 내용은 이혜영 상무님께도 알려집니다.</div><div class="btns"><button type="button" class="b1" data-dx="close">닫고 채우기</button></div>';
     else h += '<div class="note g">빠진 곳이 없습니다. 보내면 사무실 PC가 2분 안에 받고, ' + E(whenTxt(cfg)) + '.</div><div class="btns"><button type="button" class="b1" data-dx="send">오늘 작업 종료 보내기</button><button type="button" class="b2" data-dx="close">취소</button></div>';
-    ov(h); ovClose.L = L;
+    ov(h); ovClose.L = L; missOpen = false; paint();
+    if (B.length && !dry) recordBlock(D, L);
   }
   async function send() {
-    const D = D0(); const L = ovClose.L || []; const ts = new Date().toISOString(); const by = who();
-    const miss = L.filter(x => x.k === 'bad' || x.k === 'warn').map(x => x.t + ': ' + x.s).slice(0, 12);
-    const row = { ts, week: '', code: 'dayend~' + D + '~' + ts, name: '오늘 작업 종료', kind: 'plog', note: JSON.stringify({ x: 'dayend', n: JSON.stringify({ d: D, by, miss, ver: VER }) }) };
+    const D = D0(); await pull(true); const L = check(R.rows || [], D);
+    if (blocking(L).length) { openCheck(); return; }   /* 그 사이 빈칸이 생겼으면 보내지 않음 */
+    const ts = new Date().toISOString(); const by = who();
+    const row = { ts, week: '', code: 'dayend~' + D + '~' + ts, name: '오늘 작업 종료', kind: 'plog', note: JSON.stringify({ x: 'dayend', n: JSON.stringify({ d: D, by, miss: [], ver: VER }) }) };
     ov('<div class="ld">조조에게 보내는 중…</div>');
     try { const sh = shareCfg(); await shareApi({ rows: [row], user: (S.settings && S.settings.reporter) || '', device: sh.device });
       try { const l = JSON.parse(localStorage.getItem('wonryo_dayend') || '[]').filter(x => x.d >= D).concat({ d: D, ts, by }).slice(-20); localStorage.setItem('wonryo_dayend', JSON.stringify(l)); } catch (e) {}
       ovClose(); toast('보냈습니다. ' + whenTxt(cfgOf(R.rows)), 3500); await pull(true); paint();
     } catch (x) { ov('<h3>보내지 못했습니다</h3><p class="sub">' + E((x && x.message) || x) + '<br>인터넷 연결을 확인하고 다시 눌러 주세요.</p><div class="btns"><button type="button" class="b2" data-dx="close">닫기</button></div>'); }
   }
-  function onOv(e) { const b = e.target.closest && e.target.closest('[data-dx]'); if (!b) return; e.preventDefault(); e.stopPropagation(); if (b.dataset.dx === 'close') ovClose(); else if (b.dataset.dx === 'send') send(); }
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#fld [data-dend]'); if (!b) return; e.preventDefault(); e.stopPropagation(); openCheck(); }, true);
+  function onOv(e) { const f = e.target.closest && e.target.closest('[data-dfix]'); if (f) { e.preventDefault(); e.stopPropagation(); go(f.dataset.dfix); return; }
+    const b = e.target.closest && e.target.closest('[data-dx]'); if (!b) return; e.preventDefault(); e.stopPropagation(); if (b.dataset.dx === 'close') ovClose(); else if (b.dataset.dx === 'send') send(); }
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#fld [data-dend], #fld [data-dmiss], #fld [data-dfix]'); if (!t) return; e.preventDefault(); e.stopPropagation();
+    if (t.dataset.dend) openCheck(); else if (t.dataset.dmiss) { missOpen = !missOpen; paintMiss(); if (missOpen) pull(true).then(paintMiss); } else go(t.dataset.dfix); }, true);
 
   const tag = () => { try { const sm = document.querySelector('#fld .rqbar small'); if (sm && !sm.querySelector('.dend-ver')) sm.insertAdjacentHTML('beforeend', '<span class="dend-ver"> · 오늘 작업 종료 ' + VER + ' · ' + BUILT + '</span>'); } catch (e) {} };
   const _r = fieldRender; fieldRender = function () { const r = _r.apply(this, arguments); try { tag(); if (FLD.open && FLD.step === 'home' && isToday()) { paint(); pull(false).then(paint); } } catch (e) {} return r; };
-  window.__dayEnd = { VER, BUILT, pull, check, status, open: openCheck, _R: () => R };
+  window.__dayEnd = { VER, BUILT, pull, check, status, blocking, missCount, open: openCheck, go, _R: () => R };
   schedule();
   try { if (typeof FLD !== 'undefined' && FLD.open) fieldRender(); } catch (e) {}
 })();
