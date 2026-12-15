@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v006|2026-12-15 09:49-->
+<!--APPVER:v007|2026-12-15 10:15-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -121,6 +121,18 @@ main{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,3fr) minmax(0,.
 .fz .fbar i{flex:1;height:.5rem;border-radius:.1rem;background:#1C2A44}
 .fz svg.sp{display:block;width:100%;height:2rem;padding:0 .4rem .3rem}
 .fz.mini .fb{padding:.3rem .6rem}
+/* v007: 냉동고 카드 안에 현황판(컨트롤 패널) 실시간 사진 */
+.fz:not(.mini){display:flex;flex-direction:column;flex:1;min-height:0}
+.fz .fb2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;padding:.4rem .6rem .25rem;flex:1;min-height:0}
+.fz .pan{position:relative;border-radius:.55rem;overflow:hidden;background:#000;border:1.5px solid #1E3A5F;min-height:4.6rem;box-shadow:inset 0 0 1rem rgba(0,0,0,.6)}
+.fz .pan canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fz .pan .pl{position:absolute;left:.3rem;bottom:.3rem;font-size:.68rem;font-weight:800;background:rgba(5,8,15,.75);color:#7DF9FF;padding:.05rem .4rem;border-radius:.3rem;white-space:nowrap}
+.fz .pan .pl.old{color:#FBBF24}
+.fz .pan .pm{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);font-size:.8rem;text-align:center;padding:.4rem;line-height:1.35}
+.fz .rd{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:.25rem;min-width:0}
+.fz .rd .fv{font-size:1.6rem;white-space:nowrap}
+.fz .rd .fm{font-size:.72rem}
+#camHide{position:fixed;left:-4000px;top:0;width:720px;height:1000px;border:0;opacity:0;pointer-events:none}
 .cam{flex:1;min-height:6rem}
 .cam iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#0B1220}
 .cam .msg{position:absolute;inset:2rem 0 0 0;display:grid;place-items:center;color:var(--ink2);font-size:.95rem;text-align:center;padding:1rem}
@@ -212,8 +224,8 @@ body.stack .gauge{flex:none}
         <p style="font-size:.85rem">비밀번호는 저장하지 않고, 이 화면에만 연결 표시가 남습니다. 냉동고 온도는 로그인 없이 보입니다.</p></div></div>
     </div>
     <div class="col">
-      <div id="fzs" class="col" style="flex:none"></div>
-      <section class="card cam" id="camBox"><div class="ch" style="--c:#0E7490"><span>실시간 웹캠</span><span class="st" style="--c:var(--ink2)">보기 전용</span></div><div class="camin" id="camIn"></div><div class="msg" id="camMsg">실시간 카메라를 여는 중…</div></section>
+      <div id="fzs" class="col" style="flex:1;min-height:0"></div>
+      
     </div>
   </main>
   <section class="bottom">
@@ -224,7 +236,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v006',BUILT='2026-12-15 09:49';
+var APP_VER='v007',BUILT='2026-12-15 10:15';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -620,10 +632,12 @@ function drawFz(R){var h='';
     var bars='';for(var i=0;i<12;i++){var tv=d.limit-8+i*1.5,on=d.v!=null&&d.v>=tv;var bc=tv>d.limit+3?'#EF4444':tv>d.limit?'#F59E0B':'#22C55E';bars+='<i style="'+(on&&show?'background:'+bc+';box-shadow:0 0 .35rem '+bc:'')+'"></i>'}
     var meta=s[1]==='신호 끊김'?(d.seen?hmT(d.seen)+'부터 신호 없음':'신호 없음'):!d.vt?'측정값 없음':old?(hmT(d.vt)+' 마지막 값'):hmT(d.vt)+' 측정';
     h+='<section class="card fz"><div class="ch" style="--c:#0E7490"><span>'+e(d.label)+'</span><span class="st'+(k==='wait'||k==='bad'?' blink':'')+'" style="--c:'+c+'"><i></i>'+e(s[1])+'</span></div>'+
-      '<div class="fb"><div class="fv seg7" style="--c2:'+(old?'#64748B':k==='bad'?'#EF4444':'#7DF9FF')+'">'+(show?f1(d.v):'--.-')+'<small>℃</small></div><div class="fm">'+e(meta)+'<br>기준 '+d.limit+'℃ 이하</div></div><div class="fbar">'+bars+'</div>'+sparkD(d)+'</section>';});
-  if(!R.fl.length)h+='<section class="card fz mini"><div class="ch"><span>냉동고</span></div><div class="fb"><div class="fm" style="text-align:left">'+e(FK?(FZ.err||'온도 자료 받는 중…'):'냉동고 온도 열쇠 없음')+'</div></div></section>';
+      '<div class="fb2">'+panBox(d.id)+'<div class="rd"><div class="fv seg7" style="--c2:'+(old?'#64748B':k==='bad'?'#EF4444':'#7DF9FF')+'">'+(show?f1(d.v):'--.-')+'<small>℃</small></div><div class="fm">'+e(meta)+'<br>기준 '+d.limit+'℃ 이하</div></div></div><div class="fbar">'+bars+'</div>'+sparkD(d)+'</section>';});
+  if(!R.fl.length){var pids=Object.keys(PAN).sort(function(a,b){return FZ_ORDER.indexOf(FZ_NAME[a]||PAN[a].nm)-FZ_ORDER.indexOf(FZ_NAME[b]||PAN[b].nm)});
+    pids.forEach(function(id){var P=PAN[id];h+='<section class="card fz"><div class="ch" style="--c:#0E7490"><span>'+e(FZ_NAME[id]||P.nm||'냉동고')+'</span><span class="st" style="--c:var(--ink2)"><i></i>'+e(P.chip||'실시간')+'</span></div><div class="fb2">'+panBox(id)+'<div class="rd"><div class="fv seg7">'+e(P.val||'--.-')+'<small>℃</small></div><div class="fm">카메라 판독값<br>'+e(FK?(FZ.err||'온도 기록 받는 중…'):'온도 기록은 연결 후')+'</div></div></div></section>'});
+    if(!pids.length)h+='<section class="card fz mini"><div class="ch"><span>냉동고</span></div><div class="fb"><div class="fm" style="text-align:left">'+e(FK?(FZ.err||'온도 자료 받는 중…'):'냉동고 현황판 카메라를 여는 중…')+'</div></div></section>';}
   h+='<section class="card fz mini"><div class="ch" style="--c:#334155"><span>냉장고</span><span class="st" style="--c:#64748B"><i></i>연결 전</span></div><div class="fb"><div class="fm" style="text-align:left">냉장고 웹캠이 아직 없습니다. 카메라를 달면 이 자리에 나옵니다.</div></div></section>';
-  $('fzs').innerHTML=h;}
+  $('fzs').innerHTML=h;lastFzR=R;Object.keys(PAN).forEach(panDraw);}
 
 /* ---------- 머리 LED 줄 ---------- */
 function drawLeds(R){
@@ -661,11 +675,27 @@ function drawItems(R){var M=R.M,h='';
 function render(){var R=compute();drawLeds(R);drawGauges(R);drawFlow(R);drawFz(R);drawItems(R);}
 
 /* ---------- 실시간 카메라 ---------- */
-var camF=null,CAM_W=660;
-function camInit(){if(!LV){$('camMsg').textContent='실시간 카메라 주소가 없습니다';return;}
-  camF=document.createElement('iframe');camF.title='냉동고 실시간 카메라';camF.setAttribute('allow','autoplay; fullscreen');camF.src=LV;$('camIn').appendChild(camF);
-  camF.onload=function(){$('camMsg').style.display='none'};camFit();}
-function camFit(){if(!camF)return;var box=$('camIn'),w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;var s=w/CAM_W;camF.style.width=CAM_W+'px';camF.style.height=Math.ceil(h/s)+'px';camF.style.transform='scale('+s+')';}
+var camF=null,PAN={},lastFzR=null,PANURL='https://lee1812-oss.github.io/drawbread/freezer/live.html?v=035&ro=1';
+/* v007: 「실시간 웹캠」 칸을 없애고, 냉동고 지킴이 실시간 화면(live.html)을 화면 밖에 숨겨 두고
+   각 냉동고의 노란 숫자 칸(현황판 온도 표시) 둘레만 잘라 냉동고 카드 안에 그림. 카메라 연결 수는 예전과 같음(1개 창). */
+function camInit(){camF=document.createElement('iframe');camF.id='camHide';camF.title='냉동고 현황판 카메라(숨김)';camF.setAttribute('aria-hidden','true');camF.tabIndex=-1;camF.src=PANURL;document.body.appendChild(camF);setInterval(panTick,1000);}
+function panBox(id){return '<div class="pan"><canvas id="pc_'+id+'"></canvas><div class="pm" id="pm_'+id+'">현황판 카메라 연결 중…</div><span class="pl" id="pl_'+id+'" style="display:none"></span></div>';}
+function panTick(){var d;try{d=camF&&camF.contentDocument}catch(x){d=null}if(!d)return;var add=0;
+  d.querySelectorAll('.tile[data-id]').forEach(function(t){var id=t.getAttribute('data-id'),P=PAN[id];if(!P){P=PAN[id]={};add=1}
+    var nm=t.querySelector('.nm');P.nm=nm?nm.textContent:'';var c=d.getElementById('c_'+id);P.chip=c?c.textContent:'';var v=d.getElementById('v_'+id);P.val=v?String(v.childNodes[0]&&v.childNodes[0].nodeValue||'').trim():'';
+    var b=d.getElementById('b_'+id);P.roi=b&&b.style.display==='block'&&/%$/.test(b.style.left)?{nx:parseFloat(b.style.left)/100,ny:parseFloat(b.style.top)/100,nw:parseFloat(b.style.width)/100,nh:parseFloat(b.style.height)/100}:null;
+    var im=d.getElementById('i_'+id),src=im&&im.getAttribute('src');if(src&&src!==P.src){P.src=src;P.at=Date.now();var I=new Image();I.onload=function(){P.img=I;panDraw(id)};I.src=src;}else panDraw(id);});
+  if(add&&lastFzR&&!lastFzR.fl.length)drawFz(lastFzR);}
+function panDraw(id){var P=PAN[id],cv=$('pc_'+id),pm=$('pm_'+id),pl=$('pl_'+id);if(!P||!cv)return;
+  if(!P.img){if(pm)pm.textContent=P.chip&&/끊|없/.test(P.chip)?'현황판 카메라 '+P.chip:'현황판 카메라 연결 중…';return;}
+  var W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;var dpr=Math.min(2,window.devicePixelRatio||1);if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  var I=P.img,iw=I.naturalWidth,ih=I.naturalHeight,r=P.roi,ar=W/H,sx,sy,sw,sh;
+  if(r&&r.nw>0){var cx=(r.nx+r.nw/2)*iw,cy=(r.ny+r.nh/2)*ih;sw=r.nw*iw*1.9;sh=sw/ar;if(sh<r.nh*ih*1.9){sh=r.nh*ih*1.9;sw=sh*ar;}if(sw>iw){sw=iw;sh=sw/ar}if(sh>ih){sh=ih;sw=sh*ar}sx=Math.max(0,Math.min(iw-sw,cx-sw/2));sy=Math.max(0,Math.min(ih-sh,cy-sh/2));}
+  else{sw=iw;sh=iw/ar;if(sh>ih){sh=ih;sw=ih*ar}sx=(iw-sw)/2;sy=(ih-sh)/2;}
+  var g=cv.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(I,sx,sy,sw,sh,0,0,cv.width,cv.height);
+  if(r&&r.nw>0){var k=cv.width/sw;g.strokeStyle='rgba(255,212,0,.85)';g.lineWidth=2*dpr;g.strokeRect((r.nx*iw-sx)*k,(r.ny*ih-sy)*k,r.nw*iw*k,r.nh*ih*k);}
+  if(pm)pm.style.display='none';if(pl){var s=Math.round((Date.now()-(P.at||0))/1000);pl.style.display='';pl.className='pl'+(s>30?' old':'');pl.textContent=s>30?'화면 멈춤 · '+(s<120?s+'초':Math.round(s/60)+'분')+' 전':'현황판 실시간';}}
+function camFit(){}
 
 /* ---------- 시계·주기 ---------- */
 function tick(){$('clock').textContent=kd().toISOString().slice(11,19);if(FOLLOW&&D!==ymd()){D=ymd();resetDay();}}
