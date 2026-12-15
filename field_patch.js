@@ -2568,7 +2568,11 @@
   const mm = t => { const m = /^(\d{2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
   const hm = n => { n = ((n % 1440) + 1440) % 1440; return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); };
   /* 2026-11-11 v002 (사용자 「작업 전 점검 → 작업 후 점검을 누르면 작업 전 + 5분이 제품 확인(작업중) 시간으로 자동」): 작업 후보다 늦으면 작업 후 시각으로 맞춤 */
-  const autoT = (pre, post) => { const a = mm(pre) + 5, c = post ? mm(post) : null; return hm(c != null && a > c ? c : a); };
+  /* 2026-12-15 v037 (사용자 「작업 전 점검 시각이 반영되고 자동으로 2분~3분 뒤에 작업중 시간이 반영되도록, 테스트는 보통 2분~3분이면 끝나」):
+     + 5분 → 작업 전 + 2~3분. 품목·작업 전 시각마다 2분 또는 3분으로 정해지고(gapOf), 화면에 미리 「자동 HH:MM」으로 보임.
+     작업 전을 저장하면 그 시각이 되는 순간 제품 확인(작업중) 줄이 자동 저장됨(아래 v037 대기열·tick). 작업 후 저장 때 함께 저장하는 v002 방식도 그대로 남음. */
+  const gapOf = (pre, code) => { let s = mm(pre) || 0; String(code || '').split('').forEach(ch => { s += ch.charCodeAt(0); }); return 2 + (s % 2); };
+  const autoT = (pre, post, code) => { const a = mm(pre) + gapOf(pre, code), c = post ? mm(post) : null; return hm(c != null && a > c ? c : a); };
   const say = (m, ms) => { try { toast(m, ms); } catch (e) { alert(m); } };
   const F_TP = [['fe', 'Fe 2.5mm 테스트피스', 'O'], ['sus', 'STS 3.5mm 테스트피스', 'O']];
   const F_IT = [['fe', 'Fe 테스트피스만', 'O'], ['sus', 'STS 테스트피스만', 'O'], ['p', '제품만 통과', 'X'], ['fep', '제품 + Fe', 'O'], ['susp', '제품 + STS', 'O']];
@@ -2583,7 +2587,7 @@
   const cur = () => { const ps = prods(); if (!ps.length) return null; let p = ps.find(x => x.code === SEL); if (!p) p = ps.find(x => !doneOf(x.code)) || ps[0]; SEL = p.code; return p; };
 
   /* 줄 쓰기 (ccpSet = 통합재고관리와 같은 저장 길) */
-  function writeRow(kind, p, time, vals) {
+  function writeRow(kind, p, time, vals, extra) {
     const wk = fldWk(); if (!wk) { say('먼저 작업자(서명)를 고르세요'); FLD.back = 'type'; FLD.step = 'who'; fieldRender(); return false; }
     const date = fldD(), at = new Date().toISOString(); const x = rowsFor(p.code), g = x.g;
     let r = kind === 'pre' ? x.pre : kind === 'post' ? x.post : (x.item || x.tmpl);
@@ -2600,6 +2604,7 @@
     Object.keys(vals).forEach(f => ccpSet(date + '|' + T + '|rows|' + i + '|' + f, vals[f]));
     if (old && old !== time) { g.hist = (g.hist || []).slice(-99); g.hist.push({ at, by: wk, f: fldShort(p.name) + ' ' + (kind === 'pre' ? '작업 전' : kind === 'post' ? '작업 후' : '제품 확인') + ' 시각 수정', from: old, to: time, ap: g.apBy || '' }); }
     r.sg = wk; r.at = r.at || at; r.mt = at; delete r.src;
+    if (kind === 'item') { if (extra && extra.auto) r.auto = extra.auto; else delete r.auto; }   /* v037: 자동 저장 표시(작업 전 + 2~3분), 사람이 고치면 지움 */
     /* 보기 좋게: 품목 순서대로 작업 전 · 제품 · 작업 후 */
     try { const order = prods().map(z => z.code); const key = z => { const o = order.indexOf(z.code); const k = z.kind === 'pre' ? 0 : z.kind === 'item' ? 1 : 2; return (o < 0 ? 99 : o) * 10 + k + (z.code ? 0 : 900); };
       g.rows.sort((a, b) => key(a) - key(b) || (mm(a.time) || 0) - (mm(b.time) || 0)); } catch (e) {}
@@ -2641,21 +2646,50 @@
     const x = rowsFor(p.code); const nm = fldShort(p.name);
     if (kind === 'item' && !(x.pre && x.pre.time)) { say('먼저 🟢 작업 전 점검 시각을 저장하세요'); return; }
     if (kind === 'post' && !(x.pre && x.pre.time)) { say('먼저 🟢 작업 전 점검 시각을 저장하세요'); return; }
-    const autoItem = kind === 'post' && !(x.item && x.item.time); /* v002: 제품 확인이 아직 없으면 작업 후 저장 때 작업 전 + 5분으로 함께 저장 */
+    const autoItem = kind === 'post' && !(x.item && x.item.time); /* v002: 제품 확인이 아직 없으면 작업 후 저장 때 작업 전 + 2~3분(v037)으로 함께 저장 */
     const row = kind === 'pre' ? x.pre : kind === 'post' ? x.post : x.item; const has = !!(row && row.time);
     const fields = kind === 'item' ? F_IT : F_TP; const vals = {}; fields.forEach(z => { vals[z[0]] = has && row[z[0]] ? row[z[0]] : z[2]; });
     const ttl = kind === 'pre' ? '🟢 작업 전 점검' : kind === 'post' ? '🏁 작업 후 점검' : '⏱ 제품 확인(작업중)';
     const ref = '<div style="margin:0 0 8px;padding:8px 12px;border-radius:10px;background:#E7F0FF;border:2px solid #A5C8FF;font-weight:700">' + esc(nm) + ' — 🟢 ' + esc((x.pre && x.pre.time) || '—') + ' → ⏱ ' + esc((x.item && x.item.time) || '—') + ' → 🏁 ' + esc((x.post && x.post.time) || '—') + '</div>';
-    const ref2 = autoItem ? ref + '<div style="margin:-2px 0 8px;padding:8px 12px;border-radius:10px;background:#D3F9D8;border:2px solid #8CE99A;color:#1B5E20;font-weight:800">⏱ 제품 확인(작업중)은 작업 전 + 5분 「' + esc(autoT(x.pre.time, '')) + '」으로 함께 저장돼요</div>' : ref;
+    const NOTE = '<div style="margin:-2px 0 8px;padding:8px 12px;border-radius:10px;background:#D3F9D8;border:2px solid #8CE99A;color:#1B5E20;font-weight:800">';
+    const preAuto = kind === 'pre' && !(x.item && x.item.time);
+    const ref2 = autoItem ? ref + NOTE + '⏱ 제품 확인(작업중)은 작업 전 + ' + gapOf(x.pre.time, p.code) + '분 「' + esc(autoT(x.pre.time, '', p.code)) + '」으로 함께 저장돼요</div>'
+      : preAuto ? ref + NOTE + '⏱ 저장하면 2~3분 뒤 제품 확인(작업중) 시각이 자동으로 들어가요 (테스트 끝나는 시각)</div>' : ref;
     let def = has ? row.time : fldHM();
     pick({ title: ttl + (has ? ' 시각 고치기' : ' 시각'), sub: nm, time: def, old: has ? row.time : '', ref: ref2, fields, vals,
       okText: kind === 'item' ? '정상: Fe·STS 검출 · 제품만 통과 · 제품+Fe·STS 검출 (K-HACCP와 같음)' : '정상: Fe·STS 테스트피스 검출',
-      doneText: nm + ' ' + ttl.replace(/^\S+\s/, '') + ' {t} 저장' + (autoItem ? ' · 제품 확인 ' + autoT(x.pre.time, '') + ' 자동 저장' : ''),
-      check: t => { const n = mm(t), a = x.pre && x.pre.id !== (row && row.id) ? mm(x.pre.time) : null, b = x.item && x.item.id !== (row && row.id) ? mm(x.item.time) : null, c = x.post && x.post.id !== (row && row.id) ? mm(x.post.time) : null;
+      doneText: nm + ' ' + ttl.replace(/^\S+\s/, '') + ' {t} 저장' + (autoItem ? ' · 제품 확인 ' + autoT(x.pre.time, '', p.code) + ' 자동 저장' : preAuto ? ' · 2~3분 뒤 제품 확인 자동' : ''),
+      check: t => { const n = mm(t), a = x.pre && x.pre.id !== (row && row.id) ? mm(x.pre.time) : null, b = x.item && x.item.id !== (row && row.id) && !(kind === 'pre' && x.item.auto) ? mm(x.item.time) : null, c = x.post && x.post.id !== (row && row.id) ? mm(x.post.time) : null;
         if (kind === 'pre' && ((b != null && n > b) || (c != null && n > c))) return '작업 전 점검은 제품 확인·작업 후보다 빨라야 해요';
         if (kind === 'item' && ((a != null && n < a) || (c != null && n > c))) return '제품 확인은 작업 전과 작업 후 사이여야 해요';
         if (kind === 'post' && ((a != null && n < a) || (b != null && n < b))) return '작업 후 점검은 작업 전·제품 확인보다 늦어야 해요'; return ''; },
-      save: (t, v) => { if (autoItem) { const iv = {}; F_IT.forEach(z => { iv[z[0]] = z[2]; }); if (!writeRow('item', p, autoT(x.pre.time, t), iv)) return false; } return writeRow(kind, p, t, v); } }); }
+      save: (t, v) => { if (autoItem) { const iv = {}; F_IT.forEach(z => { iv[z[0]] = z[2]; }); if (!writeRow('item', p, autoT(x.pre.time, t, p.code), iv, { auto: 'pre+' + gapOf(x.pre.time, p.code) })) return false; }
+        const ok = writeRow(kind, p, t, v); if (ok && kind === 'pre') { try { afterPre(p, t); } catch (e) {} } return ok; } }); }
+
+  /* v037: 작업 전 저장 뒤 → 작업 전 + 2~3분이 되면 제품 확인(작업중) 자동 저장.
+     작업 전을 누른 기기에만 대기열(localStorage)을 두어 키오스크·태블릿이 함께 켜져 있어도 줄이 두 개 생기지 않음. 새로고침해도 이어짐(3시간 지나면 버림).
+     지난 날짜에 넣거나 이미 그 시각이 지났으면 바로 저장. 자동으로 들어간 제품 확인은 작업 전 시각을 고치면 같이 따라감(사람이 고친 제품 확인은 그대로). */
+  const PK = 'fm3_auto_item_v037';
+  const pend = () => { try { return JSON.parse(localStorage.getItem(PK) || '[]'); } catch (e) { return []; } };
+  const pendSet = a => { try { localStorage.setItem(PK, JSON.stringify(a)); } catch (e) {} };
+  const IV = () => { const iv = {}; F_IT.forEach(z => { iv[z[0]] = z[2]; }); return iv; };
+  function afterPre(p, t) {
+    const x = rowsFor(p.code); const at = autoT(t, x.post && x.post.time, p.code), tag = { auto: 'pre+' + gapOf(t, p.code) };
+    if (x.item && x.item.time) { if (x.item.auto && x.item.time !== at) writeRow('item', p, at, {}, tag); return; }
+    const td = today(), nowM = mm(fldHM());
+    if (fldD() !== td || (nowM != null && nowM >= mm(at))) { writeRow('item', p, at, IV(), tag); return; }
+    const a = pend().filter(q => !(q.d === td && q.code === p.code)); a.push({ d: td, code: p.code, at: Date.now() }); pendSet(a); }
+  function tick() {
+    let a = pend(); if (!a.length) return; const td = today(), nowM = mm(fldHM()); let changed = false; const done = [];
+    a = a.filter(q => { const keep = q.d === td && Date.now() - q.at < 3 * 3600e3; if (!keep) changed = true; return keep; });
+    if (a.length && fldD() === td && fldWk()) {
+      a = a.filter(q => { const p = prods().find(z => z.code === q.code); if (!p) return true; const x = rowsFor(q.code);
+        if (!(x.pre && x.pre.time) || (x.item && x.item.time)) { changed = true; return false; }
+        const t = autoT(x.pre.time, x.post && x.post.time, q.code); if (nowM == null || nowM < mm(t)) return true;
+        if (writeRow('item', p, t, IV(), { auto: 'pre+' + gapOf(x.pre.time, q.code) })) { done.push(fldShort(p.name) + ' ' + t); changed = true; return false; } return true; }); }
+    if (changed) pendSet(a);
+    if (done.length) { say('⏱ 제품 확인(작업중) 자동 저장: ' + done.join(', '), 4000); try { if (FLD.open && FLD.type === T) fieldRender(); } catch (e) {} } }
+  setInterval(() => { try { tick(); } catch (e) {} }, 10000);
 
   const card = (k, ico, title, tm, sub, on, now, dis) => '<button type="button" class="ft big' + (on ? ' on' : '') + (now ? ' fnow' : '') + '" data-mt3="' + k + '" style="' + (dis ? 'opacity:.55' : '') + '"><i>' + ico + '</i><b>' + title + '</b><span class="tm' + (tm ? '' : ' ph') + '">' + esc(tm || sub) + '</span><span class="vv">' + esc(tm ? '누르면 시각 고치기' : (dis ? '앞 단계 먼저' : '눌러서 시각 선택')) + '</span>' + (now ? '<span class="fpress">👆 여기를 누르세요</span>' : '') + '</button>';
   function html() { const ps = prods(); const p = cur(); if (!p) return '';
@@ -2663,7 +2697,7 @@
     const nxt = !a ? 'pre' : !c ? 'post' : !b ? 'item' : '';   /* v002: 작업 전 다음은 작업 후 (제품 확인은 자동) */
     let h = '';
     if (ps.length > 1) h += '<div class="fm3-pk" style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px">' + ps.map(q => { const d = doneOf(q.code), on = q.code === p.code; return '<button type="button" data-mt3p="' + esc(q.code) + '" style="min-height:50px;padding:6px 14px;border-radius:12px;font-weight:800;font-size:1.05em;border:2px solid ' + (on ? '#1C4FD7;background:#FFE066;color:#1F2328' : '#ADB5BD;background:#F1F3F5;color:#343A40') + '">' + (d ? '✓ ' : '') + esc(fldShort(q.name)) + '</button>'; }).join('') + '</div>';
-    h += '<div class="fld-grid fov3 fm3-grid">' + card('pre', '🟢', '작업 전 점검', a, '시간 선택', !!a, nxt === 'pre', false) + '<span class="ar">→</span>' + card('item', '⏱', '제품 확인(작업중)', b, a ? '자동 ' + autoT(a, '') : '시간 선택', !!b, nxt === 'item', !a) + '<span class="ar">→</span>' + card('post', '🏁', '작업 후 점검', c, '작업 끝나고', !!c, nxt === 'post', !a) + '</div>';
+    h += '<div class="fld-grid fov3 fm3-grid">' + card('pre', '🟢', '작업 전 점검', a, '시간 선택', !!a, nxt === 'pre', false) + '<span class="ar">→</span>' + card('item', '⏱', '제품 확인(작업중)', b, a ? '자동 ' + autoT(a, c || '', p.code) : '시간 선택', !!b, nxt === 'item', !a) + '<span class="ar">→</span>' + card('post', '🏁', '작업 후 점검', c, '작업 끝나고', !!c, nxt === 'post', !a) + '</div>';
     if (x.extra > 1) h += '<div style="margin:6px 0;padding:8px 12px;border-radius:10px;background:#FFF3BF;color:#7A4A00;font-weight:700">⚠ ' + esc(fldShort(p.name)) + ' 제품 확인 줄이 ' + x.extra + '개 있어요 — K-HACCP는 품목당 1줄. 아래 「오늘 기록」에서 남는 줄을 지워 주세요</div>';
     if (!nxt && ps.some(q => !doneOf(q.code))) { const q = ps.find(z => !doneOf(z.code)); h += '<div style="margin:6px 0;padding:10px 14px;border-radius:12px;background:#D3F9D8;color:#1B5E20;font-weight:800">✓ ' + esc(fldShort(p.name)) + ' 끝 — 다음 품목 「' + esc(fldShort(q.name)) + '」 버튼을 누르세요</div>'; }
     return h; }
@@ -2684,14 +2718,14 @@
     ev.preventDefault(); ev.stopImmediatePropagation();
     if (b.dataset.mt3p) { SEL = b.dataset.mt3p; return fieldRender(); }
     press(b.dataset.mt3); }, true);
-  window.__fm3 = { rowsFor, writeRow, press, cur };
+  window.__fm3 = { rowsFor, writeRow, press, cur, tick, pend, autoT, gapOf };
   try { fieldRender(); } catch (e) {}
 })();
 
 /* ══ 금속검출 「오늘 기록」 지우기 · 생산량 입력 깜빡임 v003 · 2026-11-11 18:18 (2026-11-11 Aside) ══
    v001 (사용자 「오늘 기록 눌러서 고치기 입력된 값 칸칸에 x 만들어서 삭제할 수 있게」): 줄마다 오른쪽에 빨간 ✕ → 큰 확인 창 → 「지우기」.
    v002 (사용자 「다중선택해서 한번에 지우는 것도」): 「☑ 여러 줄 골라 지우기」를 누르면 줄을 눌러 여러 개 고르고(☐/☑), 「🗑 n줄 지우기」 → 확인 창 → 한 번에 지움.
-     같은 화면에서 작업 전 → 작업 후를 누르면 제품 확인(작업중)이 작업 전 + 5분으로 자동 저장되는 것은 위 「품목마다 작업 전 → 제품 확인 → 작업 후」 블록(v002 표시)에 있음.
+     작업 전을 저장하면 2~3분 뒤 제품 확인(작업중)이 자동 저장되는 것(v037, 옛 v002는 작업 후 때 + 5분)은 위 「품목마다 작업 전 → 제품 확인 → 작업 후」 블록(v002 표시)에 있음.
    v003 (사용자 「금속검출 공정 작업 종료되면 생산량 입력을 할 수 있도록 노랑색으로 깜빡거리면서 강조」): 오늘 금속 품목이 모두 작업 전·제품 확인·작업 후까지 끝났고
      생산량을 아직 이카운트로 안 보냈으면(첫 화면 ④ 완료 기준과 같음: 보낸 건 0 또는 담아 둔 품목 있음) 첫 화면·PC 왼쪽 「④ 생산량 입력」과 금속 화면 아래 「다음 ④ 생산량 입력」 버튼이 노랑으로 깜빡이고, 금속 화면에 노랑 안내 줄.
    - 지우는 방식은 원래 fldDelRow와 같음: g.del에 표시(다른 기기에서도 지워짐), 승인된 일지면 승인을 풀고 수정 기록(hist)에 남김. 화면은 금속검출 페이지에 그대로 머묾.
