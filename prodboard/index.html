@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v006|2026-12-15 09:47-->
+<!--APPVER:v006|2026-12-15 09:49-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -224,7 +224,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v006',BUILT='2026-12-15 09:47';
+var APP_VER='v006',BUILT='2026-12-15 09:49';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -248,7 +248,7 @@ var LS={};try{LS=window.localStorage}catch(e){LS={getItem:function(){return null
   if(p.sk)LS.setItem('pb_sk',p.sk);if(p.fk)LS.setItem('pb_fk',p.fk);if(p.lv)LS.setItem('pb_lv',p.lv);
   if(p.sk||p.fk||p.lv)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
 var SK=LS.getItem('pb_sk')||'',FK=LS.getItem('pb_fk')||'',LV=LS.getItem('pb_lv')||'',WHO=LS.getItem('pb_who')||'';
-if(!LV)LV='https://lee1812-oss.github.io/drawbread/freezer/live.html?v=033&ro=1&embed=1';
+if(!LV)LV='https://lee1812-oss.github.io/drawbread/freezer/live.html?v=035&ro=1&embed=1';
 /* 같은 출처의 업무 대시보드가 안에 띄울 때 열쇠를 넘겨 줌(postMessage, 주소·파일에는 열쇠 없음) */
 window.addEventListener('message',function(ev){if(ev.origin!==location.origin)return;var m=ev.data||{};if(m.type!=='pb-keys')return;var ch=0;if(m.fk&&m.fk!==FK){FK=String(m.fk);LS.setItem('pb_fk',FK);ch|=1}if(m.sk&&m.sk!==SK){SK=String(m.sk);LS.setItem('pb_sk',SK);if(!WHO){WHO='업무 대시보드';LS.setItem('pb_who',WHO)}ch|=2}if(ch&2)resetDay();if(ch&1)fzLoad();});
 var TV=/[?&]tv=1/.test(location.search);if(TV)document.documentElement.classList.add('tv');
