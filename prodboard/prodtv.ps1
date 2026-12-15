@@ -1,4 +1,5 @@
 ﻿# 생산실 관제판 TV 표시 v002 (2026-12-15 조조, 이혜영 상무님 요청 「키오스크 모니터에도 띄워줘」)
+# v003: TV로 옮긴 뒤 창을 최대화(화면 배율이 다른 모니터로 옮기면 오른쪽이 비던 문제).
 # v002: 창 제목을 「…관제판 · 키오스크 2번 화면 tv=1」로 바꿈(「TV 표시」는 방송 도우미 tv_mirror가 자기 창으로 알아서 쓰면 안 됨).
 #       평소엔 관제판을 방송 게시판 위에 두고, 방송 중(제목 「방송중」)과 끝난 뒤 3분은 관제판을 맨 뒤로 내려 방송 화면이 보이게 함.
 # 키오스크 2번 화면(가로 TV)에 생산실 HACCP 관제판(보기 전용)을 띄워 둔다. 세로 생산일지 화면은 건드리지 않는다.
@@ -69,7 +70,7 @@ function OldPB { Find '*관제판*TV 표시*' }
 function Bcast { foreach ($w in [PT]::Wins()) { $p = $w.Value.Split('|', 2); if ($p[0] -like 'Chrome_WidgetWin*' -and $p[1] -match '방송중') { return $true } }; return $false }
 function FindField { Find '빵을그리다 생산실*' }
 function OnTV($h, $b) { $r = New-Object PT+RECT; [PT]::GetWindowRect($h, [ref]$r) | Out-Null; $cx = [int](($r.L + $r.R) / 2); $cy = [int](($r.T + $r.B) / 2); return ($cx -ge $b.X -and $cx -lt ($b.X + $b.Width) -and $cy -ge $b.Y -and $cy -lt ($b.Y + $b.Height)) }
-function Place($h, $tv) { $b = $tv.Bounds; if ([PT]::IsIconic($h)) { [PT]::ShowWindow($h, 4) | Out-Null }; [PT]::SetWindowPos($h, [IntPtr]::Zero, $b.X, $b.Y, $b.Width, $b.Height, 0x14) | Out-Null }
+function Place($h, $tv) { $b = $tv.Bounds; if ([PT]::IsIconic($h)) { [PT]::ShowWindow($h, 4) | Out-Null }; [PT]::SetWindowPos($h, [IntPtr]::Zero, $b.X, $b.Y, $b.Width, $b.Height, 0x14) | Out-Null; Start-Sleep -Milliseconds 400; [PT]::ShowWindow($h, 3) | Out-Null }
 function FieldFront { $f = FindField; if ($f -ne [IntPtr]::Zero) { [PT]::Activate($f); Log '생산실 앱으로 포커스 돌려줌' } }
 
 Log ('start v001 (기다림 ' + $Delay + '초)')
@@ -90,7 +91,7 @@ while ($true) {
           if ($h -ne [IntPtr]::Zero) { Place $h $tv; Start-Sleep -Milliseconds 500; FieldFront } else { Log '경고: 관제판 창을 못 찾음' }
           $Now = $false
         }
-      } elseif (-not (OnTV $h $tv.Bounds) -or [PT]::IsIconic($h)) { Place $h $tv; Log 'TV 화면으로 다시 맞춤' }
+      } elseif (-not (OnTV $h $tv.Bounds) -or [PT]::IsIconic($h)) { Place $h $tv; Log 'TV 화면으로 다시 맞춤'; Start-Sleep -Milliseconds 500; FieldFront }
       if ($h -ne [IntPtr]::Zero) {
         if (Bcast) { $bcEnd = Get-Date }
         $wantTop = ((Get-Date) - $bcEnd).TotalSeconds -gt 180
