@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v021|2026-12-15 22:03-->
+<!--APPVER:v022|2026-12-15 22:28-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -27,6 +27,7 @@ v018(12/15): 금속검출기 머리 위에 경광등(상무님 보내 주신 사
 v019(12/15): 경광등 빛을 급속냉동 표시등처럼 초록 빛줄기가 돌며 퍼지게, 초록 불은 꺼지지 않고 밝기만 출렁(깜빡일 때 빈 공간 없앰).
 v020(12/15): 계량·배합 믹서기 가동 중이면 볼 안 반죽이 소용돌이·덩어리·반죽 고리와 함께 돌고, 거품과 밀가루 가루가 올라오게, 볼이 살짝 떨림.
 v021(12/15): 금속검출기를 ㄷ자(문 모양) 터널로 바꿔 상자가 가운데 구멍을 지나가게, 구멍 입구에 검사 빛 막.
+v022(12/15): 작업 시작한 날은 분할·둥글리기·성형을 공정 흐름에 넣어 「진행 중/작업 완료」로 표시(생지: 계량·배합→분할·둥글리기→성형→급속냉동→금속검출). 생지만 있는 날은 발효·냉각 「금일 공정 없음」.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -292,7 +293,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v021',BUILT='2026-12-15 22:03';
+var APP_VER='v022',BUILT='2026-12-15 22:28';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -670,6 +671,15 @@ function compute(){
   S.shipst=M.ec.done?{st:'ok',lab:'생산입고 완료',val:'ECOUNT '+hmOf(M.ec.doneAt)}:M.ec.req?{st:'run',lab:'입력 요청됨',val:'요청 '+hmOf(M.ec.reqAt)}:M.qty?{st:'wait',lab:'요청 전',val:'생산량 저장됨'}:{st:'none',lab:'기록 없음',val:'ECOUNT 생산입고'};
   /* 흐름(관) 움직임 */
   var hasOven=started.some(function(c){return M.items[c].req.indexOf('oven')>=0}),hasDough=started.some(function(c){return M.items[c].dough});
+  /* v022: 작업 시작한 품목이 있으면 분할·둥글리기와 성형도 그날 공정 흐름에 넣음(생지: 계량·배합→분할·둥글리기→성형→급속냉동→금속검출, 오븐 제품: …→성형→발효→오븐→냉각→금속검출).
+     키오스크에 분할·성형 기록 칸이 없어서, 다음 단계(급냉·오븐) 기록이 들어오면 「작업 완료」, 그 전이면 「진행 중」으로 봄 */
+  if(nStart){var nxt=function(c){var it=M.items[c];return it.dough?it.fr.length>0:(it.ov.length>0||it.pass.length>0)};
+    var allNx=started.every(nxt),nm1=short(M.items[started[0]].name)+(nStart>1?' 외 '+(nStart-1):'');
+    S.divide={st:allNx?'ok':'run',lab:allNx?'작업 완료':'진행 중',val:nm1};
+    S.shape={st:allNx?'ok':'run',lab:allNx?'작업 완료':'진행 중',val:nm1};
+    if(hasOven){var pDone=started.filter(function(c){return !M.items[c].dough}).every(function(c){var it=M.items[c];return it.ov.length>0});S.proof={st:pDone?'ok':'run',lab:pDone?'작업 완료':'진행 중',val:'오븐 제품'};}
+    else S.proof={st:'none',lab:'금일 공정 없음',val:'-'};
+    if(!hasOven)S.cool={st:'none',lab:'금일 공정 없음',val:'-'};}
   var live=today&&nStart&&!M.dayend;
   P.main=live&&!allDone?'run':nStart?'ok':'off';
   P.oven=hasOven?(live&&started.some(function(c){var it=M.items[c];return it.req.indexOf('oven')>=0&&!it.ov.some(function(x){return x.tag==='종료'})})?'run':'ok'):'off';
@@ -828,9 +838,11 @@ function drawItems(R){var M=R.M,h='';
       if(kind==='oven'){var en=r.filter(function(x){return x.tag==='종료'}).pop(),z=en||r[r.length-1];steps.push({k:bad?'bad':en?'ok':'run',t:nm,v:(en?en.time:'가열 중')+(z.temp?' '+z.temp+'℃':'')});}
       else if(kind==='freeze'){var f=r[r.length-1];steps.push({k:bad?'bad':f.v2?'ok':'run',t:nm,v:f.v2?f.t2+' '+f.v2+'℃':'급냉 중'});}
       else steps.push({k:bad?'bad':'run',t:nm,v:'확인 중'});}
+    /* v022: 분할·성형 단계(다음 단계 기록이 있으면 완료) */
+    if(it.ws){var nx2=it.dough?it.fr.length>0:(it.ov.length>0||it.pass.length>0);steps.push({k:nx2?'ok':'run',t:'분할·성형',v:nx2?'완료':'진행 중'});}
     add('oven','가열');add('freeze','급냉');add('metal','금속');
     steps.push({k:it.q!=null?'ok':(it.ws?'wait':'none'),t:'생산량',v:it.q!=null?String(it.q):'대기'});
-    h+='<div class="irow"><div class="nm">'+e(short(it.name))+'<small>'+(it.dough?'생지 · 급냉→금속':it.lim?'오븐 '+it.lim.t+'±'+it.lim.tt+'℃ · '+it.lim.m+'분':'금속검출')+'</small></div><div class="chain">'+
+    h+='<div class="irow"><div class="nm">'+e(short(it.name))+'<small>'+(it.dough?'생지 · 분할→성형→급냉→금속':it.lim?'오븐 '+it.lim.t+'±'+it.lim.tt+'℃ · '+it.lim.m+'분':'금속검출')+'</small></div><div class="chain">'+
       steps.map(function(s,i){return (i?'<span class="ar">▶</span>':'')+'<div class="pill'+(s.k==='run'||s.k==='wait'?' blink':'')+'" style="--c:'+COL[s.k]+'"><i></i><span><b>'+e(s.t)+'</b> '+e(s.v)+'</span></div>'}).join('')+'</div>'+
       '<div class="qty seg7">'+(it.q!=null?e(it.q):'--')+'<small>생산량'+(it.qnp?' · 비상품 '+e(it.qnp):'')+'</small></div></div>';});
   $('ilist').innerHTML=h;$('itemsN').textContent=M.order.length?M.order.length+'품목':'';
