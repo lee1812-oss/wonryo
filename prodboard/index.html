@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v023|2026-12-15 22:35-->
+<!--APPVER:v024|2026-12-15 22:42-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -29,6 +29,7 @@ v020(12/15): 계량·배합 믹서기 가동 중이면 볼 안 반죽이 소용�
 v021(12/15): 금속검출기를 ㄷ자(문 모양) 터널로 바꿔 상자가 가운데 구멍을 지나가게, 구멍 입구에 검사 빛 막.
 v022(12/15): 작업 시작한 날은 분할·둥글리기·성형을 공정 흐름에 넣어 「진행 중/작업 완료」로 표시(생지: 계량·배합→분할·둥글리기→성형→급속냉동→금속검출). 생지만 있는 날은 발효·냉각 「금일 공정 없음」.
 v023(12/15): 분할·둥글리기(호퍼 반죽→조각이 나와 둥글리기 판으로→돌며 동그랗게)와 성형(동그란 반죽이 롤러 통과→모양 잡힌 반죽이 쟁반→뒤쪽 랙 칸으로) 움직임. 발효는 금일 공정 없음이면 불 꺼짐.
+v024(12/15): 공정 사이 관의 점선·동그란 불빛을 방향 화살표로, 성형 컨베이어 양쪽 벨트 같은 색(빈 벨트).
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -294,7 +295,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v023',BUILT='2026-12-15 22:35';
+var APP_VER='v024',BUILT='2026-12-15 22:42';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -541,7 +542,7 @@ var MCH={
    /* v023: 가동 중이면 동그란 반죽이 작업대를 지나 성형 롤러를 통과 → 모양 잡힌 반죽이 쟁반에 놓이고 뒤쪽 랙 칸으로 옮겨짐 */
    if(a){[[92,-34],[118,-34],[92,-10],[118,-10]].forEach(function(p){s+=cub(o,p[0],p[1],0,3,3,76,'#93A4BC')});
      [8,26,44,62].forEach(function(z,zi){s+=cub(o,92,-34,z,29,27,2,'#B8C4D4');if(zi<3)[[0,0],[10,0],[0,12],[10,12]].forEach(function(q){s+=cub(o,96+q[0],-30+q[1],z+2,8,8,3,'#E7BE84')})});}
-   s+=cub(o,10,8,0,104,30,30,'#5B6B86')+cub(o,0,0,30,124,46,8,WHITE)+cub(o,4,22,38,52,20,3,'#F2DDB0');
+   s+=cub(o,10,8,0,104,30,30,'#5B6B86')+cub(o,0,0,30,124,46,8,WHITE)+cub(o,4,22,38,52,20,3,'#334155');
    var DU=4.8,mvA,mvB;
    if(a){var p0=pt(o,2,32,42),p1=pt(o,60,32,42);mvA='M'+p0[0].toFixed(1)+','+p0[1].toFixed(1)+' L'+p1[0].toFixed(1)+','+p1[1].toFixed(1);
      for(var i=0;i<3;i++){var bg=(-i*DU/3).toFixed(2)+'s';
@@ -549,7 +550,7 @@ var MCH={
          '<ellipse cx="0" cy="-3.5" rx="6.4" ry="5.8" fill="#F3D6A4" stroke="#B98A4E" stroke-width=".9"/><circle cx="-1.8" cy="-5" r="1.5" fill="#FFF6E2" opacity=".85"/></g>';}}
    s+=cub(o,60,-4,38,24,54,26,'#E3E9F1');
    if(a){var rl=pt(o,72,50,51);s+='<g transform="translate('+rl[0].toFixed(1)+','+rl[1].toFixed(1)+')"><g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/><circle r="6" fill="#94A3B8" stroke="#475569" stroke-width="1.2"/><path d="M-6,0 L6,0 M0,-6 L0,6" stroke="#475569" stroke-width="1.6"/></g></g>';}
-   s+=cub(o,86,14,38,34,24,3,a?'#334155':'#F2DDB0');
+   s+=cub(o,86,14,38,34,24,3,'#334155');
    if(a){var q0=pt(o,86,28,42),q1=pt(o,104,28,42),q2=pt(o,106,-20,40),q3=pt(o,106,-20,66);
      mvB='M'+q0[0].toFixed(1)+','+q0[1].toFixed(1)+' L'+q1[0].toFixed(1)+','+q1[1].toFixed(1)+' L'+q2[0].toFixed(1)+','+q2[1].toFixed(1)+' L'+q3[0].toFixed(1)+','+q3[1].toFixed(1);
      for(var j=0;j<3;j++){var bj=(-j*DU/3).toFixed(2)+'s';
@@ -732,7 +733,7 @@ function drawFlow(R){lastFlowR=R;var G=geo(),VW=G.VW,cw=G.cw,P=paths();
     '<rect width="'+VW+'" height="'+VH+'" fill="url(#grid)"/>';
   s+='<text class="lane" x="14" y="26">① 공통 공정 → 오븐 제품</text>';var fitLane=14+tw('① 공통 공정 → 오븐 제품',21)+24;
   Object.keys(P).forEach(function(k){var st=R.P[k],d=P[k];s+='<path class="pipe" d="'+d+'"/><path class="pipe2" d="'+d+'" stroke="'+(st==='off'?'#22324F':st==='ok'?'#1F6F45':'#1E5A80')+'"/>';
-    if(st==='run'||(st==='ok'&&R.nStart>0)){s+='<path class="pflow" d="'+d+'" stroke="#7DF9FF"/>';for(var i=0;i<3;i++)s+='<circle r="8" fill="#FDE68A" stroke="#B45309" stroke-width="2"><animateMotion dur="6s" begin="'+(i*2)+'s" repeatCount="indefinite" path="'+d+'"/></circle>';}});
+    if(st==='run'||(st==='ok'&&R.nStart>0)){/* v024: 점선·동그란 불빛 대신 공정 방향 화살표가 관을 따라 이동 */var NA=8,DA=8;for(var i=0;i<NA;i++)s+='<path d="M-9,-7 L5,0 L-9,7 L-5,0Z" fill="#7DF9FF" stroke="#E0F7FF" stroke-width="1" stroke-linejoin="round" opacity=".95"><animateMotion dur="'+DA+'s" begin="'+(-i*DA/NA).toFixed(2)+'s" repeatCount="indefinite" rotate="auto" path="'+d+'"/></path>';}});
   /* 오늘 작업 품목 (2줄째 오른쪽 빈칸) */
   var lines=[];R.started.slice(0,6).forEach(function(c){var it=R.M.items[c];lines.push((it.dough?'생지':'오븐')+' · '+short(it.name))});
   var bx=CX(6)-cw/2,by=Y1+236,bh=VH-by-8;
