@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v015|2026-12-15 19:33-->
+<!--APPVER:v016|2026-12-15 19:41-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -21,6 +21,7 @@ v011(12/15): 급속냉동 설비 팬 2개(위·아래), 가동 중이면 둘 다
 v013(12/15): 냉동고 1·2 → 냉동창고 1·2, 냉장 창고 1번(0~10℃) 카드 추가.
 v014(12/15): 세 칸일 때 칸 안에 다 들어가게 줄임, 「냉동 보관」 설비 값은 냉동창고만.
 v015(12/15): v014에서 냉장 창고 1번 칸이 빠진 것 바로잡음.
+v016(12/15): 그날 입력값이 들어온 CCP 설비(오븐·급속냉동·금속검출·크림 배합)는 「진행 중」이 끝나도 그날 내내 크게·움직이게, 작업 시작한 날은 공정 배관 흐름·계량·발효 설비도 계속 가동.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -274,7 +275,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v015',BUILT='2026-12-15 19:33';
+var APP_VER='v016',BUILT='2026-12-15 19:41';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -593,6 +594,8 @@ function compute(){
   var noT={},JS={oven:ov,freeze:fr,metal:mt,mix:mx};
   ['oven','freeze','metal','mix'].forEach(function(t){var j=JS[t];noT[t]=nStart>0&&!j.n&&(t==='mix'?!started.some(function(c){return /크림|마늘|갈릭/.test(M.items[c].name||'')}):!need(t));
     if(noT[t])S[t]={st:'none',lab:'금일 공정 없음',val:'-'};});
+  /* v016: 그날 키오스크 입력값이 한 번이라도 들어온 CCP 설비는 그날 내내 가동(움직임 유지) */
+  var used={};['oven','freeze','metal','mix'].forEach(function(t){used[t]=JS[t].n>0&&!noT[t]});
   var qN=M.qty?Object.keys(M.qty).filter(function(k){return k.indexOf('NP_')!==0}).length:0;
   var metalDone=started.some(function(c){return M.items[c].pass.length});
   S.pack=M.qty?{st:'ok',lab:'생산량 저장',val:qN+'품목 · '+hmOf(M.qtyAt)}:(metalDone?{st:'wait',lab:'생산량 입력 전',val:'키오스크 생산량'}:{st:'none',lab:today&&nStart?'앞 공정 진행 중':'기록 없음',val:'키오스크 생산량'});
@@ -610,7 +613,7 @@ function compute(){
   P.cream=mx.n?(mx.st==='run'?'run':'ok'):'off';
   P.pack=metalDone?(live&&!M.qty?'run':'ok'):'off';
   P.ship=M.qty?(live&&!M.ec.done?'run':'ok'):'off';
-  return {M:M,S:S,P:P,noT:noT,today:today,nStart:nStart,started:started,ov:ov,fr:fr,mt:mt,mx:mx,passSum:passSum,fl:fl,qN:qN};
+  return {M:M,S:S,P:P,noT:noT,used:used,today:today,nStart:nStart,started:started,ov:ov,fr:fr,mt:mt,mx:mx,passSum:passSum,fl:fl,qN:qN};
 }
 
 /* ---------- 공정 흐름 그리기 (v006: 설비 크게 · CCP 강조) ---------- */
@@ -624,7 +627,7 @@ function drawFlow(R){lastFlowR=R;var G=geo(),VW=G.VW,cw=G.cw,P=paths();
     '<rect width="'+VW+'" height="'+VH+'" fill="url(#grid)"/>';
   s+='<text class="lane" x="14" y="26">① 공통 공정 → 오븐 제품</text>';var fitLane=14+tw('① 공통 공정 → 오븐 제품',21)+24;
   Object.keys(P).forEach(function(k){var st=R.P[k],d=P[k];s+='<path class="pipe" d="'+d+'"/><path class="pipe2" d="'+d+'" stroke="'+(st==='off'?'#22324F':st==='ok'?'#1F6F45':'#1E5A80')+'"/>';
-    if(st==='run'){s+='<path class="pflow" d="'+d+'" stroke="#7DF9FF"/>';for(var i=0;i<3;i++)s+='<circle r="8" fill="#FDE68A" stroke="#B45309" stroke-width="2"><animateMotion dur="6s" begin="'+(i*2)+'s" repeatCount="indefinite" path="'+d+'"/></circle>';}});
+    if(st==='run'||(st==='ok'&&R.nStart>0)){s+='<path class="pflow" d="'+d+'" stroke="#7DF9FF"/>';for(var i=0;i<3;i++)s+='<circle r="8" fill="#FDE68A" stroke="#B45309" stroke-width="2"><animateMotion dur="6s" begin="'+(i*2)+'s" repeatCount="indefinite" path="'+d+'"/></circle>';}});
   /* 오늘 작업 품목 (2줄째 오른쪽 빈칸) */
   var lines=[];R.started.slice(0,6).forEach(function(c){var it=R.M.items[c];lines.push((it.dough?'생지':'오븐')+' · '+short(it.name))});
   var bx=CX(6)-cw/2,by=Y1+236,bh=VH-by-8;
@@ -633,16 +636,16 @@ function drawFlow(R){lastFlowR=R;var G=geo(),VW=G.VW,cw=G.cw,P=paths();
   lines.forEach(function(t,i){var yy=fN+46+i*(fS+16);s+='<circle cx="24" cy="'+(yy-fS*.35)+'" r="6" fill="'+(t.indexOf('생지')===0?'#38BDF8':'#F59E0B')+'"/><text x="38" y="'+yy+'" class="stVal" style="font-size:'+fS+'px">'+e(fitT(t,fS,cw-48))+'</text>'});s+='</g>';
   /* v009: 키오스크 기록으로 가동 중인 CCP 설비는 크게·움직이게, 지금 공정과 관계없는 설비(일반 공정·기록 없음)는 작게 */
   var busy=R.nStart>0||ST.some(function(t){var x=R.S[t.id];return t.ccp&&x&&x.st!=='gen'&&x.st!=='none'});
-  function tierOf(t){var x=(R.S[t.id]||{}).st;if(t.ccp&&x==='run')return 2;if(!busy)return 1;return (!x||x==='gen'||x==='none')?0:1;}
+  function tierOf(t){var x=(R.S[t.id]||{}).st;if(t.ccp&&(x==='run'||R.used[t.id]))return 2;if(!busy)return 1;return (!x||x==='gen'||x==='none')?0:1;}
   var fNs=Math.round(fN*.76),fSs=Math.round(fS*.95),cwS=Math.round(cw*.8);
   var LAY=ST.map(function(t){var st=R.S[t.id]||{st:'none'},tr=tierOf(t),gen=st.st==='gen';
     return {t:t,st:st,tr:tr,ph:tr===0?(fNs+fSs+30):gen?(fN+fS+40):t.ccp?(fN+fS+fB+fV+52):(fN+fS+fB+fV+40)};});
   function r1Bottom(c){var b=Y1+28;LAY.forEach(function(L){if(L.t.r===1&&L.t.c===c)b=Y1+28+L.ph});return b;}
   var runNm=LAY.filter(function(L){return L.tr===2}).map(function(L){return L.t.nm});
-  if(runNm.length)s+='<g><circle cx="'+(fitLane+16)+'" cy="18" r="8" fill="#7DF9FF" class="ledb"/><text class="nowRun" x="'+(fitLane+32)+'" y="27">지금 가동 중 · '+e(runNm.join(' · '))+'</text></g>';
+  if(runNm.length)s+='<g><circle cx="'+(fitLane+16)+'" cy="18" r="8" fill="#7DF9FF" class="ledb"/><text class="nowRun" x="'+(fitLane+32)+'" y="27">'+(R.today?'지금 가동 중 · ':'이날 가동 · ')+e(runNm.join(' · '))+'</text></g>';
   LAY.sort(function(a,b){return a.tr-b.tr});
   LAY.forEach(function(L){var t=L.t,st=L.st,tr=L.tr,c=COL[st.st],X=CX(t.c),Y=t.r===1?Y1:Y2,gen=st.st==='gen',idle=gen||st.st==='none',foc=tr===2,sm=tr===0;
-    var act=st.st==='run'||(t.id==='proof'&&R.P.main==='run')||(t.id==='weigh'&&R.P.main==='run');
+    var act=st.st==='run'||!!R.used[t.id]||((t.id==='proof'||t.id==='weigh')&&R.nStart>0);
     var mk=MCH[t.m](0,0,act,foc);
     var k=sm?KS:foc?KF:(t.ccp?KC:KM);
     if(foc){var minTop=t.r===1?38:r1Bottom(t.c)+46;k=Math.max(t.ccp?KC:KM,Math.min(KF,(Y-minTop)/(-mk[1])));}
@@ -673,8 +676,8 @@ function drawFlow(R){lastFlowR=R;var G=geo(),VW=G.VW,cw=G.cw,P=paths();
       if(foc)s+='<rect x="'+(px+3)+'" y="'+(py+3)+'" width="'+(cw-6)+'" height="'+(ph-6)+'" rx="11" fill="none" stroke="#E0F7FF" stroke-width="2.5" stroke-dasharray="16 14" class="march"/>';
       s+='<rect x="'+px+'" y="'+py+'" width="'+cw+'" height="7" rx="3" fill="#E53935"/>';}
     else s+='<rect x="'+px+'" y="'+py+'" width="'+cw+'" height="'+ph+'" rx="12" fill="#0A1222" stroke="'+(gen?'#22324F':c)+'" stroke-width="'+(idle?1.5:2.5)+'"'+(gen?' opacity=".85"':'')+'/>';
-    if(t.ccp){var bw=Math.round(fB*3.6);s+='<rect x="'+(px-8)+'" y="'+(py-17)+'" width="'+bw+'" height="'+(fB+12)+'" rx="7" fill="#E53935" stroke="#FCA5A5" stroke-width="1.5"/><text x="'+(px-8+bw/2)+'" y="'+(py-17+fB+3)+'" text-anchor="middle" style="font:900 '+fB+'px Pretendard;fill:#fff;letter-spacing:.1em">CCP</text>';}
-    if(foc){var bw2=Math.round(fB*5.2),qx=px+cw-bw2-2;s+='<rect x="'+qx+'" y="'+(py-17)+'" width="'+bw2+'" height="'+(fB+12)+'" rx="7" fill="#7DF9FF" stroke="#E0F7FF" stroke-width="1.5"/><circle cx="'+(qx+fB*.85)+'" cy="'+(py-17+(fB+12)/2)+'" r="'+(fB*.27)+'" fill="#04111F" class="ledb"/><text x="'+(qx+fB*1.45)+'" y="'+(py-17+fB+3)+'" style="font:900 '+fB+'px Pretendard;fill:#04111F">가동 중</text>';}
+    if(t.ccp){/* v016: 가동 중 카드가 나란히 서도 배지가 겹치지 않게 카드 안쪽에 */var bx8=foc?px+2:px-8,fC=foc?Math.round(fB*.9):fB,bw=Math.round(fC*3.6);s+='<rect x="'+bx8+'" y="'+(py-17)+'" width="'+bw+'" height="'+(fB+12)+'" rx="7" fill="#E53935" stroke="#FCA5A5" stroke-width="1.5"/><text x="'+(bx8+bw/2)+'" y="'+(py-17+(fB+12)/2+fC*.36)+'" text-anchor="middle" style="font:900 '+fC+'px Pretendard;fill:#fff;letter-spacing:.1em">CCP</text>';}
+    if(foc){var fG=Math.max(11,Math.min(fB,Math.floor((cw-bw-12)/5.2))),bw2=Math.round(fG*5.2),qx=px+cw-bw2-2;s+='<rect x="'+qx+'" y="'+(py-17)+'" width="'+bw2+'" height="'+(fB+12)+'" rx="7" fill="#7DF9FF" stroke="#E0F7FF" stroke-width="1.5"/><circle cx="'+(qx+fG*.85)+'" cy="'+(py-17+(fB+12)/2)+'" r="'+(fG*.27)+'" fill="#04111F" class="ledb"/><text x="'+(qx+fG*1.45)+'" y="'+(py-17+(fB+12)/2+fG*.36)+'" style="font:900 '+fG+'px Pretendard;fill:#04111F">가동 중</text>';}
     var y0=py+(t.ccp?10:0);
     s+='<text class="stName" x="'+X+'" y="'+(y0+fN+8)+'" text-anchor="middle" style="font-size:'+fN+'px'+(t.ccp?';fill:#FFE4E6':'')+'">'+e(t.nm)+'</text>';
     s+='<text class="stSub" x="'+X+'" y="'+(y0+fN+fS+16)+'" text-anchor="middle" style="font-size:'+fS+'px">'+e(fitT(t.eq,fS,cw-16))+'</text>';
