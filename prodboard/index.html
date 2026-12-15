@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v012|2026-12-15 14:05-->
+<!--APPVER:v013|2026-12-15 19:29-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -18,6 +18,7 @@
 v009(12/15): 키오스크 기록으로 가동 중인 CCP 설비는 크게 + 공정별 움직임(오븐 불꽃·열기, 급속냉동 팬·눈·냉기, 금속검출 컨베이어·제품 이동, 크림 배합 날개·진동) + 경광등·「가동 중」, 관계없는 설비(일반 공정·기록 없음)는 작게.
 v010(12/15): 깨진 글자로 저장된 연결 이름 자동 복구.
 v011(12/15): 급속냉동 설비 팬 2개(위·아래), 가동 중이면 둘 다 회전.
+v013(12/15): 냉동고 1·2 → 냉동창고 1·2, 냉장 창고 1번(0~10℃) 카드 추가.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -249,7 +250,7 @@ body.stack .gauge{flex:none}
         <div class="lgn" id="lgNames"></div>
         <input id="lgPw" type="password" inputmode="numeric" autocomplete="current-password" placeholder="개인 비밀번호">
         <button id="lgGo" type="button">연결하기</button><div class="lgmsg" id="lgMsg"></div>
-        <p style="font-size:.85rem">비밀번호는 저장하지 않고, 이 화면에만 연결 표시가 남습니다. 냉동고 온도는 로그인 없이 보입니다.</p></div></div>
+        <p style="font-size:.85rem">비밀번호는 저장하지 않고, 이 화면에만 연결 표시가 남습니다. 냉동·냉장 창고 온도는 로그인 없이 보입니다.</p></div></div>
     </div>
     <div class="col">
       <div id="fzs" class="col" style="flex:1;min-height:0"></div>
@@ -264,12 +265,12 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v012',BUILT='2026-12-15 14:05';
+var APP_VER='v013',BUILT='2026-12-15 19:29';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
 var LIM={oven:[['몽블랑',160,3,27,3],['크로와상|크라상',170,3,15,3],['K1',170,3,15,3],['냉동소금빵|밀소금빵',170,3,15,3],['쌀소금빵',170,3,15,3],['통밀소금빵',170,3,15,3]],core:[85,99],mixKg:[10,50],room:24,frz:[60,1440],frzT:[-35,-30]};
-var FZ_NAME={fz3zhf44uj:'냉동고 1',fz32dy8w82:'냉동고 2'},FZ_HIDE={fzfjjxekzv:1},FZ_ORDER=['냉동고 1','냉동고 2'];
+var FZ_NAME={fz3zhf44uj:'냉동창고 1',fz32dy8w82:'냉동창고 2',fz76e59m76:'냉장 창고 1번'},FZ_HIDE={fzfjjxekzv:1},FZ_ORDER=['냉동창고 1','냉동창고 2','냉장 창고 1번'],FRIDGE='fz76e59m76';
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function kd(t){return new Date((t==null?Date.now():t)+9*3600e3)}
@@ -402,15 +403,19 @@ var FZ={devs:[],now:0,ser:{},serAt:{},err:''};
 function fzState(d){var s=d.st||'',now=FZ.now||Date.now();
   if(!d.seen||now-d.seen>10*60000||s==='끊김')return ['idle','신호 끊김'];
   if(s==='제상')return ['info','제상 중'];
-  if(s==='못읽음'&&d.v!=null&&d.vt&&d.seen-d.vt<5*60000)return d.v>d.limit?fzOver(d):['ok','정상'];
+  if(s==='못읽음'&&d.v!=null&&d.vt&&d.seen-d.vt<5*60000)return d.v>d.limit?fzOver(d):fzLow(d)?['warn','기준보다 낮음']:['ok','정상'];
   if(s==='못읽음'||d.v==null)return ['warn','숫자 못 읽음'];
   if(s==='높음')return fzOver(d);
+  if(fzLow(d))return ['warn','기준보다 낮음'];
   return d.v>d.limit?fzOver(d):['ok','정상'];}
+function fzLow(d){return d.lo!=null&&d.v!=null&&d.v<d.lo;}
+function fzStd(d){return d.lo!=null?(d.lo+'~'+d.limit+'℃'):(d.limit+'℃ 이하');}
+function fzPt(d,v){return v!=null&&v>-40&&(d.limit>0?v<40:v<0);}
 function fzOver(d){var m=d.overMin||0;if(d.v!=null&&d.v>d.limit+6)return ['bad','확인 필요'];if(m>60)return ['bad','확인 필요 '+m+'분'];return ['warn','일시 상승 '+m+'분'];}
-function fzList(){var o=[];FZ.devs.forEach(function(d){if(FZ_HIDE[d.id])return;d.label=FZ_NAME[d.id]||(d.name==='corridor'?'냉동고 2':d.name);o.push(d)});o.sort(function(a,b){return FZ_ORDER.indexOf(a.label)-FZ_ORDER.indexOf(b.label)});return o;}
+function fzList(){var o=[];FZ.devs.forEach(function(d){if(FZ_HIDE[d.id])return;d.label=FZ_NAME[d.id]||(d.name==='corridor'?'냉동창고 2':d.name);o.push(d)});o.sort(function(a,b){return FZ_ORDER.indexOf(a.label)-FZ_ORDER.indexOf(b.label)});return o;}
 
 
-function spark(d){var p=(FZ.ser[d.id]||[]).filter(function(x){return x[1]!=null&&x[1]<0&&x[1]>-40});if(p.length<2)return '<svg></svg>';
+function spark(d){var p=(FZ.ser[d.id]||[]).filter(function(x){return fzPt(d,x[1])});if(p.length<2)return '<svg></svg>';
   var W=300,H=48,t1=FZ.now||Date.now(),t0=t1-6*3600e3,lo=d.limit,hi=d.limit;p.forEach(function(x){lo=Math.min(lo,x[1]);hi=Math.max(hi,x[1])});lo=Math.floor(lo-1);hi=Math.ceil(hi+1);
   var X=function(t){return 3+(W-6)*(t-t0)/(t1-t0)},Y=function(v){return 3+(H-6)*(hi-v)/(hi-lo)};
   var ln=p.map(function(x,i){return (i?'L':'M')+X(x[0]).toFixed(1)+' '+Y(x[1]).toFixed(1)}).join(' ');
@@ -419,7 +424,7 @@ function spark(d){var p=(FZ.ser[d.id]||[]).filter(function(x){return x[1]!=null&
 /* ---------- 냉동고 (읽기만) ---------- */
 function fzApi(b){b.key=FK;return fetch(FZ_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
 function fzLoad(){if(!FK){render();return;}
-  fzApi({a:'list'}).then(function(r){if(!r||!r.ok){FZ.err=r&&r.err==='key'?'냉동고 열쇠가 맞지 않습니다':'냉동고 서버 응답 없음';render();return;}
+  fzApi({a:'list'}).then(function(r){if(!r||!r.ok){FZ.err=r&&r.err==='key'?'온도 열쇠가 맞지 않습니다':'냉동·냉장 온도 서버 응답 없음';render();return;}
     FZ.err='';FZ.now=r.now||Date.now();FZ.devs=r.devs||[];render();
     fzList().forEach(function(d){if(FZ.serAt[d.id]&&Date.now()-FZ.serAt[d.id]<5*60000)return;FZ.serAt[d.id]=Date.now();
       fzApi({a:'series',dev:d.id,hours:6}).then(function(s){if(s&&s.ok){FZ.ser[d.id]=s.pts||[];render()}}).catch(function(){})});
@@ -519,7 +524,7 @@ var ST=[
  {id:'freeze',m:'freezer',c:1,r:2,nm:'급속냉동',eq:'급속 냉동 창고1 · 생지',ccp:1},
  {id:'metal',m:'metal',c:2,r:2,nm:'금속검출',eq:'금속검출기',ccp:1},
  {id:'pack',m:'pack',c:3,r:2,nm:'포장·생산량',eq:'포장대·실링기 · 외포장실'},
- {id:'coldst',m:'cold',c:4,r:2,nm:'냉동 보관',eq:'냉동고 1·2 (웹캠 온도)'},
+ {id:'coldst',m:'cold',c:4,r:2,nm:'냉동 보관',eq:'냉동창고 1·2 (웹캠 온도)'},
  {id:'shipst',m:'ship',c:5,r:2,nm:'생산입고·출고',eq:'ECOUNT 생산입고'}
 ];
 var GEO={VW:1500,sp:212,cw:200,m0:110};
@@ -704,27 +709,28 @@ function drawGauges(R){
 }
 
 /* ---------- 오른쪽 냉동 ---------- */
-function sparkD(d){var p=(FZ.ser[d.id]||[]).filter(function(x){return x[1]!=null&&x[1]<0&&x[1]>-40});if(p.length<2)return '<svg class="sp"></svg>';
+function sparkD(d){var p=(FZ.ser[d.id]||[]).filter(function(x){return fzPt(d,x[1])});if(p.length<2)return '<svg class="sp"></svg>';
   var W=300,H=40,t1=FZ.now||Date.now(),t0=t1-6*3600e3,lo=d.limit,hi=d.limit;p.forEach(function(x){lo=Math.min(lo,x[1]);hi=Math.max(hi,x[1])});lo=Math.floor(lo-1);hi=Math.ceil(hi+1);
   var X=function(t){return 2+(W-4)*(t-t0)/(t1-t0)},Y=function(v){return 2+(H-4)*(hi-v)/(hi-lo)};
   return '<svg class="sp" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><line x1="2" x2="'+(W-2)+'" y1="'+Y(d.limit).toFixed(1)+'" y2="'+Y(d.limit).toFixed(1)+'" stroke="#EF4444" stroke-width="1.4" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/><path d="'+p.map(function(x,i){return (i?'L':'M')+X(x[0]).toFixed(1)+' '+Y(x[1]).toFixed(1)}).join(' ')+'" fill="none" stroke="#7DF9FF" stroke-width="2" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 3px #38BDF8)"/></svg>';}
 function drawFz(R){var h='';
   R.fl.forEach(function(d){var s=fzState(d),k=FZC[s[0]],c=COL[k],show=d.v!=null&&s[1]!=='신호 끊김';var old=show&&(s[1]==='숫자 못 읽음'||s[1]==='제상 중');
-    var bars='';for(var i=0;i<12;i++){var tv=d.limit-8+i*1.5,on=d.v!=null&&d.v>=tv;var bc=tv>d.limit+3?'#EF4444':tv>d.limit?'#F59E0B':'#22C55E';bars+='<i style="'+(on&&show?'background:'+bc+';box-shadow:0 0 .35rem '+bc:'')+'"></i>'}
+    var bars='';for(var i=0;i<12;i++){var tv=d.lo!=null?(d.lo-2+i*(d.limit-d.lo+5)/11):(d.limit-8+i*1.5),on=d.v!=null&&d.v>=tv;var bc=tv>d.limit+3?'#EF4444':tv>d.limit||(d.lo!=null&&tv<d.lo)?'#F59E0B':'#22C55E';bars+='<i style="'+(on&&show?'background:'+bc+';box-shadow:0 0 .35rem '+bc:'')+'"></i>'}
     var meta=s[1]==='신호 끊김'?(d.seen?hmT(d.seen)+'부터 신호 없음':'신호 없음'):!d.vt?'측정값 없음':old?(hmT(d.vt)+' 마지막 값'):hmT(d.vt)+' 측정';
     h+='<section class="card fz"><div class="ch" style="--c:#0E7490"><span>'+e(d.label)+'</span><span class="st'+(k==='wait'||k==='bad'?' blink':'')+'" style="--c:'+c+'"><i></i>'+e(s[1])+'</span></div>'+
-      '<div class="fbig"><div class="fv seg7" style="--c2:'+(old?'#64748B':k==='bad'?'#EF4444':'#7DF9FF')+'">'+(show?f1(d.v):'--.-')+'<small>℃</small></div></div><div class="fb2">'+panBox(d.id)+'<div class="fm">'+e(meta)+'<br>기준<br>'+d.limit+'℃ 이하</div></div><div class="fbar">'+bars+'</div>'+sparkD(d)+'</section>';});
+      '<div class="fbig"><div class="fv seg7" style="--c2:'+(old?'#64748B':k==='bad'?'#EF4444':'#7DF9FF')+'">'+(show?f1(d.v):'--.-')+'<small>℃</small></div></div><div class="fb2">'+panBox(d.id)+'<div class="fm">'+e(meta)+'<br>기준<br>'+e(fzStd(d))+'</div></div><div class="fbar">'+bars+'</div>'+sparkD(d)+'</section>';});
   if(!R.fl.length){var pids=Object.keys(PAN).sort(function(a,b){return FZ_ORDER.indexOf(FZ_NAME[a]||PAN[a].nm)-FZ_ORDER.indexOf(FZ_NAME[b]||PAN[b].nm)});
-    pids.forEach(function(id){var P=PAN[id];h+='<section class="card fz"><div class="ch" style="--c:#0E7490"><span>'+e(FZ_NAME[id]||P.nm||'냉동고')+'</span><span class="st" style="--c:var(--ink2)"><i></i>'+e(P.chip||'실시간')+'</span></div><div class="fbig"><div class="fv seg7">'+e(P.val||'--.-')+'<small>℃</small></div></div><div class="fb2">'+panBox(id)+'<div class="fm">카메라<br>판독값</div></div></section>'});
-    if(!pids.length)h+='<section class="card fz mini"><div class="ch"><span>냉동고</span></div><div class="fb"><div class="fm" style="text-align:left">'+e(FK?(FZ.err||'온도 자료 받는 중…'):'냉동고 현황판 카메라를 여는 중…')+'</div></div></section>';}
-  h+='<section class="card fz mini"><div class="ch" style="--c:#334155"><span>냉장고</span><span class="st" style="--c:#64748B"><i></i>연결 전</span></div><div class="fb"><div class="fm" style="text-align:left">냉장고 웹캠이 아직 없습니다. 카메라를 달면 이 자리에 나옵니다.</div></div></section>';
+    pids.forEach(function(id){var P=PAN[id];h+='<section class="card fz"><div class="ch" style="--c:#0E7490"><span>'+e(FZ_NAME[id]||P.nm||'냉동창고')+'</span><span class="st" style="--c:var(--ink2)"><i></i>'+e(P.chip||'실시간')+'</span></div><div class="fbig"><div class="fv seg7">'+e(P.val||'--.-')+'<small>℃</small></div></div><div class="fb2">'+panBox(id)+'<div class="fm">카메라<br>판독값</div></div></section>'});
+    if(!pids.length)h+='<section class="card fz mini"><div class="ch"><span>냉동창고</span></div><div class="fb"><div class="fm" style="text-align:left">'+e(FK?(FZ.err||'온도 자료 받는 중…'):'냉동창고 현황판 카메라를 여는 중…')+'</div></div></section>';}
+  /* v013: 냉장 창고 1번(fz76e59m76) 웹캠이 생기면 위 목록에 같이 나오므로 「연결 전」 칸은 기기가 없을 때만 */
+  if(!R.fl.some(function(d){return d.id===FRIDGE})&&!PAN[FRIDGE])h+='<section class="card fz mini"><div class="ch" style="--c:#334155"><span>냉장 창고 1번</span><span class="st" style="--c:#64748B"><i></i>연결 전</span></div><div class="fb"><div class="fm" style="text-align:left">냉장 창고 1번 웹캠 신호를 기다리는 중입니다.</div></div></section>';
   $('fzs').innerHTML=h;lastFzR=R;Object.keys(PAN).forEach(panDraw);}
 
 /* ---------- 머리 LED 줄 ---------- */
 function drawLeds(R){
   var bad=R.ov.bad+R.fr.bad+R.mt.bad+R.mx.bad,wait=0;R.started.forEach(function(c){var it=R.M.items[c];it.req.forEach(function(s){if(s==='oven'?!it.ov.length:s==='freeze'?!it.fr.length:!(it.mt.length||it.pass.length))wait++})});
   var fzBad=R.fl.filter(function(d){return fzState(d)[0]==='bad'}).length,fzOk=R.fl.filter(function(d){var k=fzState(d)[0];return k==='ok'||k==='info'}).length;
-  var tot=bad?['bad','한계기준 이탈 '+bad+'건']:fzBad?['bad','냉동고 온도 확인']:wait&&R.nStart?['wait','입력 대기 '+wait+'건']:R.nStart?['ok','정상 진행 중']:['none',R.today?'작업 시작 전':'기록 없음'];
+  var tot=bad?['bad','한계기준 이탈 '+bad+'건']:fzBad?['bad','냉동·냉장 온도 확인']:wait&&R.nStart?['wait','입력 대기 '+wait+'건']:R.nStart?['ok','정상 진행 중']:['none',R.today?'작업 시작 전':'기록 없음'];
   $('total').style.setProperty('--c',COL[tot[0]]);$('total').innerHTML='<div><div class="tl">종합 상태</div><div class="tv">'+e(tot[1])+'</div></div>';
   var h='';ST.forEach(function(t){var st=(R.S[t.id]||{}).st||'none';h+='<div class="led'+(st==='gen'||st==='none'?' off':'')+(st==='run'||st==='wait'||st==='bad'?' blink':'')+'" style="--c:'+COL[st]+'"><i></i><span>'+e(t.nm.replace('·생산량','').replace('크림·마늘 ',''))+'</span></div>'});$('leds').innerHTML=h;
   var meas=R.ov.n+R.fr.n+R.mt.n+R.mx.n;
@@ -756,10 +762,10 @@ function drawItems(R){var M=R.M,h='';
 function render(){var R=compute();drawLeds(R);drawGauges(R);drawFlow(R);drawFz(R);drawItems(R);}
 
 /* ---------- 실시간 카메라 ---------- */
-var camF=null,PAN={},lastFzR=null,PANURL='https://lee1812-oss.github.io/drawbread/freezer/live.html?v=035&ro=1';
+var camF=null,PAN={},lastFzR=null,PANURL='https://lee1812-oss.github.io/drawbread/freezer/live.html?v=041&ro=1';
 /* v007: 「실시간 웹캠」 칸을 없애고, 냉동고 지킴이 실시간 화면(live.html)을 화면 밖에 숨겨 두고
    각 냉동고의 노란 숫자 칸(현황판 온도 표시) 둘레만 잘라 냉동고 카드 안에 그림. 카메라 연결 수는 예전과 같음(1개 창). */
-function camInit(){camF=document.createElement('iframe');camF.id='camHide';camF.title='냉동고 현황판 카메라(숨김)';camF.setAttribute('aria-hidden','true');camF.tabIndex=-1;camF.src=PANURL;document.body.appendChild(camF);setInterval(panTick,1000);}
+function camInit(){camF=document.createElement('iframe');camF.id='camHide';camF.title='냉동·냉장 창고 현황판 카메라(숨김)';camF.setAttribute('aria-hidden','true');camF.tabIndex=-1;camF.src=PANURL;document.body.appendChild(camF);setInterval(panTick,1000);}
 function panBox(id){return '<div class="pan"><canvas id="pc_'+id+'"></canvas><div class="pm" id="pm_'+id+'">현황판 카메라 연결 중…</div><span class="pl" id="pl_'+id+'" style="display:none"></span></div>';}
 function panTick(){var d;try{d=camF&&camF.contentDocument}catch(x){d=null}if(!d)return;var add=0;
   d.querySelectorAll('.tile[data-id]').forEach(function(t){var id=t.getAttribute('data-id'),P=PAN[id];if(!P){P=PAN[id]={};add=1}
