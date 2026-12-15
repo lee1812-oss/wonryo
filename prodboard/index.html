@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v027|2026-12-15 22:58-->
+<!--APPVER:v028|2026-12-16 04:52-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -33,6 +33,7 @@ v024(12/15): 공정 사이 관의 점선·동그란 불빛을 방향 화살표�
 v025(12/15): 아래 줄 공정 순서를 우리 공장에 맞춤: 급속냉동(오븐 제품은 냉각) → 내포장·생산량 → 금속검출 → 외포장 → 생산입고·냉동 보관 → 출고. 출고 차량 그림 추가, 「오늘 작업 품목」 칸 뺌.
 v026(12/15): CCP 공정 강조: 가동 중에도 바깥 빨간 테두리·빛, 받침 빨간 고리 진하게, 오늘 없는 CCP 칸도 빨간 테두리·붉은 바탕.
 v027(12/15): 품목별 생산 기록(급냉·금속·생산량·소비기한·생산입고)을 K-HACCP 일지·식품안전나라 품목보고 기준 사실로, 흐름 카드의 반복 품목명 대신 단계별 근거, 잘리던 글자 정리.
+v028(12/16): 내포장·생산량을 실제 흐름대로: 컨베이어 옆 랙 쟁반의 성형 생지 → 봉지에 담기 → 실링기가 눌러 봉함(열선 빛) → 실링된 벌크 봉지가 금속검출 통과 → 외포장대에서 박스에 담기·테이프 봉함 박스 적재. 성형 컨베이어 위 상자(롤러 덮개) 삭제, 반죽은 한 벨트를 따라 모양 잡혀 랙으로. 내포장·외포장도 그날 앞 공정 기록이 들어오면 계속 움직임.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -311,7 +312,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v027',BUILT='2026-12-15 22:58';
+var APP_VER='v028',BUILT='2026-12-16 04:52';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -509,6 +510,30 @@ function ccyl(o,cx,cy,z,r,h,col,topFill){var c=pt(o,cx,cy,z),t=pt(o,cx,cy,z+h),r
     '<ellipse cx="'+t[0].toFixed(1)+'" cy="'+t[1].toFixed(1)+'" rx="'+rx+'" ry="'+ry+'" fill="'+(topFill||sh(col,.35))+'" stroke="'+sh(col,-.5)+'"/>';}
 function org(cx,by,W,D){return [cx-(W-D)/2*CS,by-(W+D)/4]}
 var STEEL='#93A4BC',WHITE='#CFD8E5',DARK='#3A4860',BROWN='#B9895A';
+/* v028: 반복 opacity 애니메이션 */
+function opA(v,k,du,bg){return '<animate attributeName="opacity" values="'+v+'" keyTimes="'+k+'" dur="'+du+'s" begin="'+bg+'" repeatCount="indefinite"/>'}
+/* v028: 벌크 봉지(22×16, 높이 5). md='open' 입구 열림 · 'sealed' 실링 끝 · 'anim' 채워지고(an.fill 시각) an.ts 시각에 실링 */
+function bagS(o,x,y,z,md,an){var W=22,Dp=16,h=5,s='',sv=' stroke="#7F95B2" stroke-width=".8" stroke-linejoin="round"';
+  s+=poly([pt(o,x,y+Dp,z),pt(o,x+W,y+Dp,z),pt(o,x+W,y+Dp,z+h),pt(o,x,y+Dp,z+h)],'#C3D2E4',sv)+
+     poly([pt(o,x+W,y,z),pt(o,x+W,y+Dp,z),pt(o,x+W,y+Dp,z+h),pt(o,x+W,y,z+h)],'#A9BCD4',sv)+
+     poly([pt(o,x,y,z+h),pt(o,x+W,y,z+h),pt(o,x+W,y+Dp,z+h),pt(o,x,y+Dp,z+h)],'#EAF1F9',sv);
+  [[6,5],[12,10],[6,11],[13,4]].forEach(function(q,qi){var c=pt(o,x+q[0],y+q[1],z+h+.6),d='<ellipse cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" rx="4.6" ry="2.5" fill="#EBC58C" stroke="#A9773D" stroke-width=".7"/>';
+    if(md==='anim'){var t=an.fill[Math.min(qi,an.fill.length-1)]+(qi>2?.02:0);s+='<g opacity="0">'+d+opA('0;0;1;1','0;'+t+';'+(t+.01).toFixed(3)+';1',an.dur,an.bg)+'</g>';}else s+=d;});
+  s+=poly([pt(o,x,y,z+h),pt(o,x+W,y,z+h),pt(o,x+W,y+Dp,z+h),pt(o,x,y+Dp,z+h)],'#FFFFFF',' fill-opacity=".26"');
+  var a0=pt(o,x+3,y+2,z+h),a1=pt(o,x+14,y+2,z+h);s+='<line x1="'+a0[0].toFixed(1)+'" y1="'+a0[1].toFixed(1)+'" x2="'+a1[0].toFixed(1)+'" y2="'+a1[1].toFixed(1)+'" stroke="#fff" stroke-width="1.2" opacity=".7"/>';
+  var seal=poly([pt(o,x+W-5,y,z+h+.2),pt(o,x+W-1,y,z+h+.2),pt(o,x+W-1,y+Dp,z+h+.2),pt(o,x+W-5,y+Dp,z+h+.2)],'#2563EB',' stroke="#1E3A8A" stroke-width=".6"');
+  for(var li=0;li<3;li++){var l0=pt(o,x+W-4+li*1.3,y+1,z+h+.3),l1=pt(o,x+W-4+li*1.3,y+Dp-1,z+h+.3);seal+='<line x1="'+l0[0].toFixed(1)+'" y1="'+l0[1].toFixed(1)+'" x2="'+l1[0].toFixed(1)+'" y2="'+l1[1].toFixed(1)+'" stroke="#BFDBFE" stroke-width=".6"/>';}
+  var mouth=poly([pt(o,x+W,y,z+h),pt(o,x+W,y+Dp,z+h),pt(o,x+W+4,y+Dp,z+h+6),pt(o,x+W+4,y,z+h+6)],'#DDE7F3',' stroke="#7F95B2" stroke-width=".7" fill-opacity=".9"');
+  if(md==='sealed')s+=seal;else if(md==='open')s+=mouth;
+  else{s+='<g>'+mouth+opA('1;1;0;0','0;'+an.ts+';'+(an.ts+.01).toFixed(3)+';1',an.dur,an.bg)+'</g><g opacity="0">'+seal+opA('0;0;1;1','0;'+an.ts+';'+(an.ts+.01).toFixed(3)+';1',an.dur,an.bg)+'</g>';}
+  return s;}
+/* v028: 성형 생지가 담긴 쟁반 랙(바퀴 랙) */
+function trayRack(o,X,Y,W,Dp,Hh,zs,left){var s='';
+  [[X,Y],[X+W-3,Y]].forEach(function(p){s+=cub(o,p[0],p[1],0,3,3,Hh,STEEL)});
+  zs.forEach(function(z,zi){s+=cub(o,X,Y,z,W,Dp,2,'#B8C4D4')+cub(o,X+2,Y+2,z+2,W-4,Dp-4,1.5,'#8796AB');
+    var n=zi===zs.length-1?left:6;[[7,7],[19,7],[7,17],[19,17],[7,27],[19,27]].slice(0,n).forEach(function(q){var c=pt(o,X+q[0]*(W/30),Y+q[1]*(Dp/34),z+4.4);s+='<ellipse cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" rx="5.6" ry="2.6" fill="#EBC58C" stroke="#A9773D" stroke-width=".7"/>'});});
+  [[X,Y+Dp-3],[X+W-3,Y+Dp-3]].forEach(function(p){s+=cub(o,p[0],p[1],0,3,3,Hh,STEEL)});
+  return s;}
 /* 설비 그림: 각 함수는 [svg, 위쪽 y] 를 돌려준다. a = 작동 표시 */
 var MCH={
  store:function(cx,by){var o=org(cx,by,96,52),s='';
@@ -555,23 +580,18 @@ var MCH={
          '<ellipse cx="0" cy="-3" rx="6.5" ry="3.8" fill="#F3D6A4" stroke="#B98A4E" stroke-width=".9"><animate attributeName="rx" values="6.5;6.5;5;5" keyTimes="0;.35;.8;1" dur="'+DU+'s" begin="'+bg+'" repeatCount="indefinite"/><animate attributeName="ry" values="3.8;3.8;5;5" keyTimes="0;.35;.8;1" dur="'+DU+'s" begin="'+bg+'" repeatCount="indefinite"/></ellipse><circle cx="-1.8" cy="-5" r="1.6" fill="#FFF6E2" opacity=".85"/></g>';}}
    return [s,o[1]-80];},
  sheeter:function(cx,by,a){var o=org(cx,by,124,46),s='';
-   /* v023: 가동 중이면 동그란 반죽이 작업대를 지나 성형 롤러를 통과 → 모양 잡힌 반죽이 쟁반에 놓이고 뒤쪽 랙 칸으로 옮겨짐 */
+   /* v028: 컨베이어 위 상자(롤러 덮개) 삭제(실제로 없는 형체). 동그란 반죽이 한 벨트를 따라 가며 모양이 잡히고 → 뒤쪽 랙 쟁반으로 */
    if(a){[[92,-34],[118,-34],[92,-10],[118,-10]].forEach(function(p){s+=cub(o,p[0],p[1],0,3,3,76,'#93A4BC')});
-     [8,26,44,62].forEach(function(z,zi){s+=cub(o,92,-34,z,29,27,2,'#B8C4D4');if(zi<3)[[0,0],[10,0],[0,12],[10,12]].forEach(function(q){s+=cub(o,96+q[0],-30+q[1],z+2,8,8,3,'#E7BE84')})});}
-   s+=cub(o,10,8,0,104,30,30,'#5B6B86')+cub(o,0,0,30,124,46,8,WHITE)+cub(o,4,22,38,52,20,3,'#334155');
-   var DU=4.8,mvA,mvB;
-   if(a){var p0=pt(o,2,32,42),p1=pt(o,60,32,42);mvA='M'+p0[0].toFixed(1)+','+p0[1].toFixed(1)+' L'+p1[0].toFixed(1)+','+p1[1].toFixed(1);
+     [8,26,44,62].forEach(function(z,zi){s+=cub(o,92,-34,z,29,27,2,'#B8C4D4');if(zi<3)[[0,0],[10,0],[0,12],[10,12]].forEach(function(q){var c=pt(o,100+q[0],-26+q[1],z+3.6);s+='<ellipse cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" rx="6" ry="2.7" fill="#EBC58C" stroke="#A9773D" stroke-width=".7"/>'})});}
+   s+=cub(o,10,8,0,104,30,30,'#5B6B86')+cub(o,0,0,30,124,46,8,WHITE)+cub(o,4,14,38,116,26,3,'#334155');
+   if(a){var v1=pt(o,12,0,0),v0=pt(o,0,0,0),bl='';for(var bx=4;bx<=108;bx+=12){var q1=pt(o,bx,15,41.2),q2=pt(o,bx,39,41.2);bl+='<line x1="'+q1[0].toFixed(1)+'" y1="'+q1[1].toFixed(1)+'" x2="'+q2[0].toFixed(1)+'" y2="'+q2[1].toFixed(1)+'" stroke="#475569" stroke-width="1.6"/>'}
+     s+='<g>'+bl+'<animateTransform attributeName="transform" type="translate" from="0 0" to="'+(v1[0]-v0[0]).toFixed(2)+' '+(v1[1]-v0[1]).toFixed(2)+'" dur=".9s" repeatCount="indefinite"/></g>';
+     var P=[pt(o,6,27,42),pt(o,102,27,42),pt(o,108,-20,40),pt(o,108,-20,68)],L=[0],DU=4.8;for(var k=1;k<4;k++)L.push(L[k-1]+Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]));
+     var mv='M'+P.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(' L'),kp='0;'+(L[1]/L[3]).toFixed(3)+';'+(L[2]/L[3]).toFixed(3)+';1;1';
      for(var i=0;i<3;i++){var bg=(-i*DU/3).toFixed(2)+'s';
-       s+='<g opacity="0"><animateMotion dur="'+DU+'s" begin="'+bg+'" repeatCount="indefinite" path="'+mvA+'" keyPoints="0;1;1" keyTimes="0;.4;1" calcMode="linear"/><animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;.04;.38;.41;1" dur="'+DU+'s" begin="'+bg+'" repeatCount="indefinite"/>'+
-         '<ellipse cx="0" cy="-3.5" rx="6.4" ry="5.8" fill="#F3D6A4" stroke="#B98A4E" stroke-width=".9"/><circle cx="-1.8" cy="-5" r="1.5" fill="#FFF6E2" opacity=".85"/></g>';}}
-   s+=cub(o,60,-4,38,24,54,26,'#E3E9F1');
-   if(a){var rl=pt(o,72,50,51);s+='<g transform="translate('+rl[0].toFixed(1)+','+rl[1].toFixed(1)+')"><g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".9s" repeatCount="indefinite"/><circle r="6" fill="#94A3B8" stroke="#475569" stroke-width="1.2"/><path d="M-6,0 L6,0 M0,-6 L0,6" stroke="#475569" stroke-width="1.6"/></g></g>';}
-   s+=cub(o,86,14,38,34,24,3,'#334155');
-   if(a){var q0=pt(o,86,28,42),q1=pt(o,104,28,42),q2=pt(o,106,-20,40),q3=pt(o,106,-20,66);
-     mvB='M'+q0[0].toFixed(1)+','+q0[1].toFixed(1)+' L'+q1[0].toFixed(1)+','+q1[1].toFixed(1)+' L'+q2[0].toFixed(1)+','+q2[1].toFixed(1)+' L'+q3[0].toFixed(1)+','+q3[1].toFixed(1);
-     for(var j=0;j<3;j++){var bj=(-j*DU/3).toFixed(2)+'s';
-       s+='<g opacity="0"><animateMotion dur="'+DU+'s" begin="'+bj+'" repeatCount="indefinite" path="'+mvB+'" keyPoints="0;0;.42;.62;1;1" keyTimes="0;.44;.66;.76;.94;1" calcMode="linear"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.43;.46;.9;.95;1" dur="'+DU+'s" begin="'+bj+'" repeatCount="indefinite"/>'+
-         '<ellipse cx="0" cy="-2" rx="8.5" ry="3.8" fill="#EBC58C" stroke="#A9773D" stroke-width=".9"/><path d="M-4,-2.5 Q0,-4.5 4,-2.5" fill="none" stroke="#FFF1D6" stroke-width="1.1" opacity=".8"/></g>';}}
+       s+='<g opacity="0"><animateMotion dur="'+DU+'s" begin="'+bg+'" repeatCount="indefinite" path="'+mv+'" keyPoints="'+kp+'" keyTimes="0;.62;.76;.9;1" calcMode="linear"/>'+opA('0;1;1;0;0','0;.03;.89;.93;1',DU,bg)+
+         '<g><ellipse cx="0" cy="-3.5" rx="6.4" ry="5.8" fill="#F3D6A4" stroke="#B98A4E" stroke-width=".9"/><circle cx="-1.8" cy="-5" r="1.5" fill="#FFF6E2" opacity=".85"/>'+opA('1;1;0;0','0;.3;.38;1',DU,bg)+'</g>'+
+         '<g opacity="0"><ellipse cx="0" cy="-2" rx="8.5" ry="3.8" fill="#EBC58C" stroke="#A9773D" stroke-width=".9"/><path d="M-4,-2.5 Q0,-4.5 4,-2.5" fill="none" stroke="#FFF1D6" stroke-width="1.1" opacity=".8"/>'+opA('0;0;1;1','0;.3;.38;1',DU,bg)+'</g></g>';}}
    return [s,o[1]-(a?80:72)];},
  proof:function(cx,by,a){var o=org(cx,by,94,50),s='';
    [0,50].forEach(function(x){s+=cub(o,x,0,0,44,50,114,WHITE)+fL(o,50,x+6,22,32,78,a?'url(#gWarm)':'#26354D',a?' class="win-on"':'')+fL(o,50,x+8,104,20,6,'#0B1220')});return [s,o[1]-118];},
@@ -600,8 +620,8 @@ var MCH={
    s+=cub(o,10,6,0,124,24,26,DARK)+cub(o,0,0,26,144,36,8,'#1F2937');
    if(f){var v1=pt(o,12,0,0),v0=pt(o,0,0,0),bdx=(v1[0]-v0[0]).toFixed(2),bdy=(v1[1]-v0[1]).toFixed(2),bl='';for(var bx2=0;bx2<=120;bx2+=12){var q1=pt(o,bx2,1,34),q2=pt(o,bx2,35,34);bl+='<line x1="'+q1[0].toFixed(1)+'" y1="'+q1[1].toFixed(1)+'" x2="'+q2[0].toFixed(1)+'" y2="'+q2[1].toFixed(1)+'" stroke="#64748B" stroke-width="2"/>'}
      s+='<g>'+bl+'<animateTransform attributeName="transform" type="translate" from="0 0" to="'+bdx+' '+bdy+'" dur=".45s" repeatCount="indefinite"/></g>';
-     var e1=pt(o,124,0,0),mdx=(e1[0]-v0[0]).toFixed(1),mdy=(e1[1]-v0[1]).toFixed(1);for(var pi2=0;pi2<3;pi2++)s+='<g>'+cub(o,2,10,34,16,14,9,'#D9A066')+'<animateTransform attributeName="transform" type="translate" from="0 0" to="'+mdx+' '+mdy+'" dur="4.2s" begin="'+(-pi2*1.4).toFixed(1)+'s" repeatCount="indefinite"/></g>';}
-   else s+=cub(o,14,10,34,16,14,8,'#D9A066')+cub(o,112,10,34,16,14,8,'#D9A066');
+     var e1=pt(o,124,0,0),mdx=(e1[0]-v0[0]).toFixed(1),mdy=(e1[1]-v0[1]).toFixed(1);for(var pi2=0;pi2<3;pi2++)s+='<g>'+bagS(o,0,10,34,'sealed')+'<animateTransform attributeName="transform" type="translate" from="0 0" to="'+mdx+' '+mdy+'" dur="4.2s" begin="'+(-pi2*1.4).toFixed(1)+'s" repeatCount="indefinite"/></g>';}
+   else s+=bagS(o,12,10,34,'sealed')+bagS(o,110,10,34,'sealed');/* v028: 금속검출을 지나는 것은 실링된 벌크 봉지 */
    
    s+=cub(o,58,-14,58,28,64,30,WHITE)+cub(o,58,38,0,28,12,58,WHITE);
    /* 구멍 안쪽 검사 빛(가동 중이면 하늘색 막이 깜빡) */
@@ -621,11 +641,64 @@ var MCH={
    s+=ccyl(o,TX,TY,z0,TR,19,'#E11D48','#FB7185');z0+=19;
    s+=ccyl(o,TX,TY,z0,TR,14,'#D7DCE3','#EEF1F5');var vc=pt(o,TX,TY,z0+10);for(var vi=0;vi<3;vi++)s+='<line x1="'+(vc[0]-6).toFixed(1)+'" y1="'+(vc[1]+3+vi*2.8).toFixed(1)+'" x2="'+(vc[0]+6).toFixed(1)+'" y2="'+(vc[1]+3+vi*2.8).toFixed(1)+'" stroke="#6B7280" stroke-width="1.3" stroke-linecap="round"/>';
    return [s,o[1]-160];},
- pack:function(cx,by){var o=org(cx,by,112,52),s='';s+=cub(o,6,6,0,100,40,34,DARK)+cub(o,0,0,34,112,52,6,WHITE)+cub(o,8,8,40,28,26,20,BROWN)+cub(o,40,12,40,24,22,16,'#C8A06B')+cub(o,72,10,40,32,30,24,'#E3E9F1')+fL(o,40,76,48,20,8,'#0B1220');return [s,o[1]-82];},
+ pack:function(cx,by,a){var o=org(cx+8,by-4,150,24),s='',CSX=pt(o,1,0,0)[0]-pt(o,0,0,0)[0],CSY=pt(o,1,0,0)[1]-pt(o,0,0,0)[1];
+   /* v028: 내포장 = 컨베이어 옆 랙의 쟁반에서 성형 생지를 봉지에 담고 → 실링기가 눌러 봉함 → 실링된 벌크 봉지가 금속검출로 이동 */
+   var RX=0,RY=-48,RW=32,RD=36,F0=12,S0=66,E0=128,DU=6;
+   s+=trayRack(o,RX,RY,RW,RD,96,[12,32,52,72],a?3:5);
+   /* 실링기 기둥 + 생산량 표시창 */
+   s+=cub(o,74,-22,0,26,16,72,WHITE)+fL(o,-6,77,40,20,18,'#0B1220');
+   var c1=pt(o,79,-6,52),c2=pt(o,95,-6,52),c3=pt(o,95,-6,45),c4=pt(o,79,-6,45);
+   s+='<polygon points="'+[c1,c2,c3,c4].map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(' ')+'" fill="'+(a?'#22C55E':'#14532D')+'"'+(a?' class="ledb"':'')+'/>';
+   var cd=pt(o,79,-6,43);s+='<circle cx="'+(cd[0]+2).toFixed(1)+'" cy="'+(cd[1]+1).toFixed(1)+'" r="1.8" fill="'+(a?'#F59E0B':'#475569')+'"/>';
+   /* 컨베이어 */
+   s+=cub(o,8,4,0,140,16,28,DARK)+cub(o,0,0,28,150,24,6,'#1F2937');
+   if(a){var v1=pt(o,12,0,0),v0=pt(o,0,0,0),bl='';for(var bx=0;bx<=144;bx+=12){var q1=pt(o,bx,1,34),q2=pt(o,bx,23,34);bl+='<line x1="'+q1[0].toFixed(1)+'" y1="'+q1[1].toFixed(1)+'" x2="'+q2[0].toFixed(1)+'" y2="'+q2[1].toFixed(1)+'" stroke="#475569" stroke-width="1.8"/>'}
+     s+='<g>'+bl+'<animateTransform attributeName="transform" type="translate" from="0 0" to="'+(v1[0]-v0[0]).toFixed(2)+' '+(v1[1]-v0[1]).toFixed(2)+'" dur=".6s" repeatCount="indefinite"/></g>';
+     /* 봉지 3개: 담기(0~.30) → 실링기로(.40) → 실링(.44~.56, .50에 봉함) → 금속검출 쪽으로(.90) */
+     var d1=S0-F0,d2=E0-F0,T=function(d){return (d*CSX).toFixed(1)+' '+(d*CSY).toFixed(1)};
+     for(var k=0;k<3;k++){var bg=(-k*DU/3).toFixed(2)+'s';
+       s+='<g opacity="0"><animateTransform attributeName="transform" type="translate" values="0 0;0 0;'+T(d1)+';'+T(d1)+';'+T(d2)+';'+T(d2)+'" keyTimes="0;.30;.40;.60;.90;1" dur="'+DU+'s" begin="'+bg+'" repeatCount="indefinite"/>'+opA('0;1;1;0;0','0;.03;.88;.92;1',DU,bg)+
+         bagS(o,F0,4,34,'anim',{dur:DU,bg:bg,ts:.5,fill:[.12,.2,.28]})+'</g>';}
+   }else s+=bagS(o,F0,4,34,'open')+bagS(o,118,4,34,'sealed');
+   /* 실링 열선 막대(가동 중이면 봉지 끝을 눌러 봉함 · 주황 열빛) */
+   var bar=cub(o,85,-2,49,6,28,4,'#64748B')+cub(o,87,9,53,2,2,14,STEEL)+fL(o,26,85,49,6,1.6,'#F97316');
+   if(a){var gw=pt(o,88,12,40);
+     s+='<g>'+bar+'<animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 9;0 9;0 0;0 0" keyTimes="0;.30;.36;.64;.70;1" dur="'+(DU/3)+'s" repeatCount="indefinite"/></g>'+
+       '<ellipse cx="'+gw[0].toFixed(1)+'" cy="'+gw[1].toFixed(1)+'" rx="16" ry="6" fill="#FB923C" opacity="0">'+'<animate attributeName="opacity" values="0;0;.85;.85;0;0" keyTimes="0;.32;.38;.62;.68;1" dur="'+(DU/3)+'s" repeatCount="indefinite"/></ellipse>';}
+   else s+=bar;
+   s+=cub(o,80,-6,64,16,34,8,'#E3E9F1');
+   var hl=pt(o,92,28,68);s+='<circle cx="'+hl[0].toFixed(1)+'" cy="'+hl[1].toFixed(1)+'" r="2.6" fill="'+(a?'#EF4444':'#475569')+'"'+(a?' class="ledb"':'')+'/>';
+   /* 랙 맨 위 쟁반에서 생지를 집어 봉지에 담음 */
+   if(a){var tp0=pt(o,RX+16,RY+18,76),tb=pt(o,F0+10,12,42);
+     var mv='M'+tp0[0].toFixed(1)+','+tp0[1].toFixed(1)+' Q'+((tp0[0]+tb[0])/2).toFixed(1)+','+(Math.min(tp0[1],tb[1])-30).toFixed(1)+' '+tb[0].toFixed(1)+','+tb[1].toFixed(1);
+     for(var k2=0;k2<3;k2++){var bg2=(-k2*DU/3).toFixed(2)+'s';[.04,.12,.2].forEach(function(t0){var t1=+(t0+.07).toFixed(3);
+       s+='<g opacity="0"><animateMotion dur="'+DU+'s" begin="'+bg2+'" repeatCount="indefinite" path="'+mv+'" keyPoints="0;0;1;1" keyTimes="0;'+t0+';'+t1+';1" calcMode="linear"/>'+opA('0;0;1;1;0;0','0;'+t0+';'+(t0+.005).toFixed(3)+';'+t1+';'+(t1+.005).toFixed(3)+';1',DU,bg2)+
+         '<ellipse cx="0" cy="-2" rx="6" ry="2.8" fill="#EBC58C" stroke="#A9773D" stroke-width=".8"/></g>';});}}
+   return [s,o[1]-124];},
  cold:function(cx,by){var o=org(cx,by,112,72),s='';s+=cub(o,0,0,0,112,72,100,'#E1EAF5')+fL(o,72,30,0,46,86,'#C6D6E9');
    for(var i=0;i<6;i++)s+=fL(o,72,32+i*7,4,4,80,'rgba(255,255,255,.45)');s+=fL(o,72,84,62,20,12,'#0B1220');return [s,o[1]-104];},
- ship:function(cx,by){var o=org(cx,by,84,62),s='';s+=cub(o,0,0,0,84,62,8,'#8B5A2B');
-   [[4,4],[44,4],[4,32],[44,32]].forEach(function(p){s+=cub(o,p[0],p[1],8,36,26,24,BROWN)});[[4,4],[44,4]].forEach(function(p){s+=cub(o,p[0],p[1]+14,32,36,26,22,'#C8A06B')});return [s,o[1]-62];},
+ ship:function(cx,by,a){var o=org(cx+4,by,92,58),s='',FB=sh(BROWN,.18);
+   /* v028: 외포장 = 금속검출을 통과한 실링 봉지를 포장대 위 박스에 담고 → 테이프로 봉한 박스를 파렛트에 적재 */
+   [[2,20],[35,20]].forEach(function(p){s+=cub(o,p[0],p[1],0,3,3,30,DARK)});
+   s+=cub(o,0,18,30,40,40,4,WHITE);
+   [[2,55],[35,55]].forEach(function(p){s+=cub(o,p[0],p[1],0,3,3,30,DARK)});
+   var bx=6,by2=24,bw=28,bd=24,bz=34,bh=18,tz=bz+bh;
+   s+=poly([pt(o,bx,by2,tz),pt(o,bx+bw,by2,tz),pt(o,bx+bw,by2-9,tz+8),pt(o,bx,by2-9,tz+8)],FB,' stroke="'+sh(BROWN,-.5)+'" stroke-width=".8"')+
+      poly([pt(o,bx,by2,tz),pt(o,bx,by2+bd,tz),pt(o,bx-9,by2+bd,tz+8),pt(o,bx-9,by2,tz+8)],sh(BROWN,.08),' stroke="'+sh(BROWN,-.5)+'" stroke-width=".8"');
+   s+=poly([pt(o,bx,by2,tz),pt(o,bx+bw,by2,tz),pt(o,bx+bw,by2+bd,tz),pt(o,bx,by2+bd,tz)],'#4A2F17');
+   s+=bagS(o,bx+3,by2+3,tz-9,'sealed')+bagS(o,bx+4,by2+6,tz-5,'sealed');
+   if(a){var DU=2.6;s+='<g opacity="0"><animateTransform attributeName="transform" type="translate" values="0 -40;0 0;0 0" keyTimes="0;.42;1" dur="'+DU+'s" repeatCount="indefinite"/>'+opA('0;1;1;0;0','0;.08;.7;.8;1',DU,'0s')+bagS(o,bx+3,by2+4,tz-2,'sealed')+'</g>';}
+   s+=fL(o,by2+bd,bx,bz,bw,bh,BROWN,' stroke="'+sh(BROWN,-.6)+'" stroke-width="1"')+fR(o,bx+bw,by2,bz,bd,bh,sh(BROWN,-.28),' stroke="'+sh(BROWN,-.6)+'" stroke-width="1"');
+   s+=poly([pt(o,bx,by2+bd,tz),pt(o,bx+bw,by2+bd,tz),pt(o,bx+bw,by2+bd+8,tz+6),pt(o,bx,by2+bd+8,tz+6)],FB,' stroke="'+sh(BROWN,-.5)+'" stroke-width=".8"')+
+      poly([pt(o,bx+bw,by2,tz),pt(o,bx+bw,by2+bd,tz),pt(o,bx+bw+8,by2+bd,tz+6),pt(o,bx+bw+8,by2,tz+6)],sh(BROWN,-.1),' stroke="'+sh(BROWN,-.5)+'" stroke-width=".8"');
+   /* 테이프 롤 */
+   s+=cyl(o,34,50,34,4,5,'#C8A06B','#E9D5A8');
+   /* 테이프로 봉한 박스 적재(파렛트) */
+   s+=cub(o,46,-8,0,46,46,6,'#8B5A2B');
+   var tape=function(x,y,z,w,d){return poly([pt(o,x,y+d/2-1.6,z),pt(o,x+w,y+d/2-1.6,z),pt(o,x+w,y+d/2+1.6,z),pt(o,x,y+d/2+1.6,z)],'#E9D5A8',' opacity=".95"')};
+   [[48,-6],[69,-6],[48,15],[69,15]].forEach(function(p){s+=cub(o,p[0],p[1],6,20,20,18,BROWN)+tape(p[0],p[1],24.1,20,20)});
+   [[48,-6],[69,-6]].forEach(function(p){s+=cub(o,p[0],p[1]+10,24,20,20,18,'#C8A06B')+tape(p[0],p[1]+10,42.1,20,20)});
+   return [s,o[1]-70];},
  truck:function(cx,by,a){var o=org(cx,by,118,52),s='';
    s+=cub(o,0,4,6,118,44,8,DARK)+cub(o,0,0,14,80,52,58,'#E5E7EB')+fL(o,52,6,40,68,8,'#B9895A')+cub(o,82,4,14,34,44,38,'#4B6587')+fR(o,116,10,30,32,16,'#0B1220');
    [12,60,100].forEach(function(x){var w=pt(o,x,52,6);s+='<ellipse cx="'+w[0].toFixed(1)+'" cy="'+w[1].toFixed(1)+'" rx="9" ry="10" fill="#111827" stroke="#475569" stroke-width="2"/>'});
@@ -781,7 +854,7 @@ function drawFlow(R){lastFlowR=R;var G=geo(),VW=G.VW,cw=G.cw,P=paths();
   if(runNm.length)s+='<g><circle cx="'+(fitLane+16)+'" cy="18" r="8" fill="#7DF9FF" class="ledb"/><text class="nowRun" x="'+(fitLane+32)+'" y="27">'+(R.today?'지금 가동 중 · ':'이날 가동 · ')+e(runNm.join(' · '))+'</text></g>';
   LAY.sort(function(a,b){return a.tr-b.tr});
   LAY.forEach(function(L){var t=L.t,st=L.st,tr=L.tr,c=COL[st.st],X=CX(t.c),Y=t.r===1?Y1:Y2,gen=st.st==='gen',idle=gen||st.st==='none',foc=tr===2,sm=tr===0;
-    var act=st.st==='run'||!!R.used[t.id]||((t.id==='proof'||t.id==='weigh'||t.id==='divide'||t.id==='shape')&&R.nStart>0&&st.st!=='none');
+    var act=st.st==='run'||!!R.used[t.id]||((t.id==='proof'||t.id==='weigh'||t.id==='divide'||t.id==='shape'||t.id==='pack'||t.id==='outer')&&R.nStart>0&&st.st!=='none');
     var mk=MCH[t.m](0,0,act,foc);
     var k=sm?KS:foc?KF:(t.ccp?KC:KM);
     if(foc){var minTop=t.r===1?38:r1Bottom(t.c)+46;k=Math.max(t.ccp?KC:KM,Math.min(KF,(Y-minTop)/(-mk[1])));}
