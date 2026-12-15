@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v006|2026-12-15 09:44-->
+<!--APPVER:v006|2026-12-15 09:47-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -224,7 +224,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v006',BUILT='2026-12-15 09:44';
+var APP_VER='v006',BUILT='2026-12-15 09:47';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -678,6 +678,10 @@ setInterval(tick,1000);tick();setInterval(loop,45000);
 setInterval(function(){if(!document.hidden&&D===ymd())render()},60000);
 
 })();
+
+/* ---------- 새 버전 자동 반영 (10분마다, 로그인 칸 입력 중이면 건너뜀) ---------- */
+setInterval(function(){var a=document.activeElement;if(a&&a.id==='lgPw')return;
+  fetch('index.html?vc='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=String(t).match(/APPVER:(v\d+)/);if(m&&m[1]!==APP_VER)location.reload();}).catch(function(){});},600000);
 </script>
 </body>
 </html>
