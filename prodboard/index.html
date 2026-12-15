@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v013|2026-12-15 19:29-->
+<!--APPVER:v014|2026-12-15 19:31-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -19,6 +19,7 @@ v009(12/15): 키오스크 기록으로 가동 중인 CCP 설비는 크게 + 공�
 v010(12/15): 깨진 글자로 저장된 연결 이름 자동 복구.
 v011(12/15): 급속냉동 설비 팬 2개(위·아래), 가동 중이면 둘 다 회전.
 v013(12/15): 냉동고 1·2 → 냉동창고 1·2, 냉장 창고 1번(0~10℃) 카드 추가.
+v014(12/15): 세 칸일 때 칸 안에 다 들어가게 줄임, 「냉동 보관」 설비 값은 냉동창고만.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -161,6 +162,13 @@ main{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,3fr) minmax(0,.
 .fz .rd{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:.25rem;min-width:0}
 .fz .rd .fv{font-size:1.6rem;white-space:nowrap}
 .fz .rd .fm{font-size:.72rem}
+/* v014: 냉동창고 1·2 + 냉장 창고 1번 세 칸이면 칸 안에 다 들어가게 줄임 */
+#fzs.n3 .fz .fbig .fv{font-size:min(3.1rem,15cqw)}
+#fzs.n3 .fz .fbar{display:none}
+#fzs.n3 .fz .pan{min-height:3.3rem}
+#fzs.n3 .fz .fb2{padding:.25rem .6rem .15rem}
+#fzs.n3 .fz svg.sp{height:1.25rem;padding-bottom:.2rem}
+#fzs.n3 .fz .fb2 .fm{font-size:.76rem;line-height:1.28}
 #camHide{position:fixed;left:-4000px;top:0;width:720px;height:1000px;border:0;opacity:0;pointer-events:none}
 .cam{flex:1;min-height:6rem}
 .cam iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#0B1220}
@@ -265,7 +273,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v013',BUILT='2026-12-15 19:29';
+var APP_VER='v014',BUILT='2026-12-15 19:31';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -587,7 +595,7 @@ function compute(){
   var qN=M.qty?Object.keys(M.qty).filter(function(k){return k.indexOf('NP_')!==0}).length:0;
   var metalDone=started.some(function(c){return M.items[c].pass.length});
   S.pack=M.qty?{st:'ok',lab:'생산량 저장',val:qN+'품목 · '+hmOf(M.qtyAt)}:(metalDone?{st:'wait',lab:'생산량 입력 전',val:'키오스크 생산량'}:{st:'none',lab:today&&nStart?'앞 공정 진행 중':'기록 없음',val:'키오스크 생산량'});
-  var fl=fzList(),worst='ok',fv=[];var rank={ok:0,run:1,none:2,wait:3,bad:4};
+  var fl=fzList().filter(function(d){return d.id!==FRIDGE}),worst='ok',fv=[];var rank={ok:0,run:1,none:2,wait:3,bad:4};
   fl.forEach(function(d){var s=FZC[fzState(d)[0]];if(rank[s]>rank[worst])worst=s;fv.push(d.v!=null?f1(d.v):'--')});
   S.coldst={st:fl.length?worst:'none',lab:fl.length?(worst==='ok'||worst==='run'?'온도 정상':worst==='wait'?'확인 필요':worst==='bad'?'기준 넘음':'신호 확인'):'자료 받는 중',val:fv.join(' / ')||'-'};
   S.shipst=M.ec.done?{st:'ok',lab:'생산입고 완료',val:'ECOUNT '+hmOf(M.ec.doneAt)}:M.ec.req?{st:'run',lab:'입력 요청됨',val:'요청 '+hmOf(M.ec.reqAt)}:M.qty?{st:'wait',lab:'요청 전',val:'생산량 저장됨'}:{st:'none',lab:'기록 없음',val:'ECOUNT 생산입고'};
@@ -724,7 +732,7 @@ function drawFz(R){var h='';
     if(!pids.length)h+='<section class="card fz mini"><div class="ch"><span>냉동창고</span></div><div class="fb"><div class="fm" style="text-align:left">'+e(FK?(FZ.err||'온도 자료 받는 중…'):'냉동창고 현황판 카메라를 여는 중…')+'</div></div></section>';}
   /* v013: 냉장 창고 1번(fz76e59m76) 웹캠이 생기면 위 목록에 같이 나오므로 「연결 전」 칸은 기기가 없을 때만 */
   if(!R.fl.some(function(d){return d.id===FRIDGE})&&!PAN[FRIDGE])h+='<section class="card fz mini"><div class="ch" style="--c:#334155"><span>냉장 창고 1번</span><span class="st" style="--c:#64748B"><i></i>연결 전</span></div><div class="fb"><div class="fm" style="text-align:left">냉장 창고 1번 웹캠 신호를 기다리는 중입니다.</div></div></section>';
-  $('fzs').innerHTML=h;lastFzR=R;Object.keys(PAN).forEach(panDraw);}
+  $('fzs').innerHTML=h;$('fzs').classList.toggle('n3',$('fzs').querySelectorAll('section.fz:not(.mini)').length>=3);lastFzR=R;Object.keys(PAN).forEach(panDraw);}
 
 /* ---------- 머리 LED 줄 ---------- */
 function drawLeds(R){
@@ -735,7 +743,7 @@ function drawLeds(R){
   var h='';ST.forEach(function(t){var st=(R.S[t.id]||{}).st||'none';h+='<div class="led'+(st==='gen'||st==='none'?' off':'')+(st==='run'||st==='wait'||st==='bad'?' blink':'')+'" style="--c:'+COL[st]+'"><i></i><span>'+e(t.nm.replace('·생산량','').replace('크림·마늘 ',''))+'</span></div>'});$('leds').innerHTML=h;
   var meas=R.ov.n+R.fr.n+R.mt.n+R.mx.n;
   function cn(v,l,k){return '<div class="cnt" style="--c:'+COL[k]+'"><b class="seg7">'+v+'</b><span>'+l+'</span></div>'}
-  $('cnts').innerHTML=cn(R.nStart,'작업 품목',R.nStart?'run':'none')+cn(meas,'CCP 측정',meas?'ok':'none')+cn(bad,'이탈',bad?'bad':'ok')+cn(wait,'입력 대기',wait?'wait':'ok')+cn(fzOk+'-'+R.fl.length,'냉동 정상',fzBad?'bad':(fzOk<R.fl.length?'wait':'ok'));
+  $('cnts').innerHTML=cn(R.nStart,'작업 품목',R.nStart?'run':'none')+cn(meas,'CCP 측정',meas?'ok':'none')+cn(bad,'이탈',bad?'bad':'ok')+cn(wait,'입력 대기',wait?'wait':'ok')+cn(fzOk+'-'+R.fl.length,'냉동·냉장 정상',fzBad?'bad':(fzOk<R.fl.length?'wait':'ok'));
 }
 
 /* ---------- 아래: 품목 단계 + 기록 ---------- */
