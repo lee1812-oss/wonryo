@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v025|2026-12-15 22:47-->
+<!--APPVER:v026|2026-12-15 22:49-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -31,6 +31,7 @@ v022(12/15): 작업 시작한 날은 분할·둥글리기·성형을 공정 흐�
 v023(12/15): 분할·둥글리기(호퍼 반죽→조각이 나와 둥글리기 판으로→돌며 동그랗게)와 성형(동그란 반죽이 롤러 통과→모양 잡힌 반죽이 쟁반→뒤쪽 랙 칸으로) 움직임. 발효는 금일 공정 없음이면 불 꺼짐.
 v024(12/15): 공정 사이 관의 점선·동그란 불빛을 방향 화살표로, 성형 컨베이어 양쪽 벨트 같은 색(빈 벨트).
 v025(12/15): 아래 줄 공정 순서를 우리 공장에 맞춤: 급속냉동(오븐 제품은 냉각) → 내포장·생산량 → 금속검출 → 외포장 → 생산입고·냉동 보관 → 출고. 출고 차량 그림 추가, 「오늘 작업 품목」 칸 뺌.
+v026(12/15): CCP 공정 강조: 가동 중에도 바깥 빨간 테두리·빛, 받침 빨간 고리 진하게, 오늘 없는 CCP 칸도 빨간 테두리·붉은 바탕.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -296,7 +297,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v025',BUILT='2026-12-15 22:47';
+var APP_VER='v026',BUILT='2026-12-15 22:49';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -769,7 +770,8 @@ function drawFlow(R){lastFlowR=R;var G=geo(),VW=G.VW,cw=G.cw,P=paths();
     s+='<g>';
     /* 바닥 그림자 · 상태 불빛 · CCP 받침 */
     s+='<ellipse cx="'+X+'" cy="'+(Y+16)+'" rx="'+(92*k)+'" ry="'+(26*k)+'" fill="#000" opacity=".45"/>';
-    if(t.ccp&&!sm)s+='<ellipse cx="'+X+'" cy="'+(Y+16)+'" rx="'+(104*k)+'" ry="'+(31*k)+'" fill="#E53935" fill-opacity=".16" stroke="#EF4444" stroke-width="3" stroke-dasharray="12 8" class="ccpRing"/>';
+    if(t.ccp){/* v026: CCP 받침을 공정 유무와 관계없이 더 진한 빨간 고리로 */s+='<ellipse cx="'+X+'" cy="'+(Y+16)+'" rx="'+(112*k)+'" ry="'+(34*k)+'" fill="none" stroke="#EF4444" stroke-width="'+(sm?2.5:3.5)+'" opacity=".55"/>';
+      s+='<ellipse cx="'+X+'" cy="'+(Y+16)+'" rx="'+(102*k)+'" ry="'+(30*k)+'" fill="#E53935" fill-opacity="'+(sm?.18:.26)+'" stroke="#F87171" stroke-width="'+(sm?3:5)+'" stroke-dasharray="14 8" class="ccpRing"/>';}
     if(!idle&&!sm)s+='<ellipse cx="'+X+'" cy="'+(Y+16)+'" rx="'+(96*k)+'" ry="'+(30*k)+'" fill="'+c+'" class="halo" opacity=".4"/>';
     if(foc)[0,.9].forEach(function(dl){s+='<ellipse class="pulse" style="animation-delay:'+dl+'s" cx="'+X+'" cy="'+(Y+16)+'" rx="'+(84*k)+'" ry="'+(22*k)+'" fill="none" stroke="'+c+'" stroke-width="4"/>'});
     var body=foc&&(t.m==='cream'||t.m==='mixer')?'<g class="vib">'+mk[0]+'</g>':mk[0];
@@ -783,12 +785,14 @@ function drawFlow(R){lastFlowR=R;var G=geo(),VW=G.VW,cw=G.cw,P=paths();
     else s+='<line x1="'+X+'" y1="'+(top-(sm?14:22))+'" x2="'+X+'" y2="'+(top-6)+'" stroke="#334155" stroke-width="2.5"/><circle cx="'+X+'" cy="'+(top-(sm?16:24))+'" r="'+(sm?6:9)+'" fill="'+c+'" stroke="#0B1220" stroke-width="2"'+(!sm&&(st.st==='run'||st.st==='wait'||st.st==='bad')?' class="ledb"':'')+'/>';
     var px=X-cwT/2,py=Y+28,ph=L.ph;
     if(sm){
-      s+='<rect x="'+px+'" y="'+py+'" width="'+cwT+'" height="'+ph+'" rx="11" fill="#0A1222" stroke="'+(t.ccp?'#7F1D1D':'#22324F')+'" stroke-width="1.5"/>';
+      if(t.ccp)s+='<rect x="'+(px-4)+'" y="'+(py-4)+'" width="'+(cwT+8)+'" height="'+(ph+8)+'" rx="14" fill="none" stroke="#EF4444" stroke-width="5" opacity=".45" filter="url(#ccpGlow)"/>';
+      s+='<rect x="'+px+'" y="'+py+'" width="'+cwT+'" height="'+ph+'" rx="11" fill="'+(t.ccp?'url(#gCcp)':'#0A1222')+'" stroke="'+(t.ccp?'#EF4444':'#22324F')+'" stroke-width="'+(t.ccp?3:1.5)+'"/>';
       if(t.ccp){var bws=Math.round(fSs*3.1);s+='<rect x="'+(px-5)+'" y="'+(py-12)+'" width="'+bws+'" height="'+(fSs+6)+'" rx="5" fill="#B91C1C"/><text x="'+(px-5+bws/2)+'" y="'+(py-12+fSs*.86)+'" text-anchor="middle" style="font:900 '+Math.round(fSs*.82)+'px Pretendard;fill:#fff;letter-spacing:.1em">CCP</text>';}
-      s+='<text class="stName" x="'+X+'" y="'+(py+fNs+9)+'" text-anchor="middle" style="font-size:'+fNs+'px;fill:#8FA0BC">'+e(fitT(t.nm,fNs,cwT-10))+'</text>';
+      s+='<text class="stName" x="'+X+'" y="'+(py+fNs+9)+'" text-anchor="middle" style="font-size:'+fNs+'px;fill:'+(t.ccp?'#FECACA':'#8FA0BC')+'">'+e(fitT(t.nm,fNs,cwT-10))+'</text>';
       s+='<text class="stBadge" x="'+X+'" y="'+(py+fNs+fSs+17)+'" text-anchor="middle" fill="#7C8AA5" style="font-size:'+fSs+'px">● '+e(fitT(gen?'일반 공정':(st.lab||STX[st.st]),fSs,cwT-34))+'</text>';
       s+='</g>';return;}
-    if(t.ccp){s+='<rect x="'+(px-5)+'" y="'+(py-5)+'" width="'+(cw+10)+'" height="'+(ph+10)+'" rx="16" fill="none" stroke="'+(foc?c:'#EF4444')+'" stroke-width="'+(foc?9:6)+'" opacity=".6" filter="url(#ccpGlow)" class="'+(foc?'focusGlow':'ccpGlow')+'"/>';
+    if(t.ccp){/* v026: 가동 중에도 바깥은 항상 빨간 테두리(안쪽 선 색 = 상태) */s+='<rect x="'+(px-8)+'" y="'+(py-8)+'" width="'+(cw+16)+'" height="'+(ph+16)+'" rx="18" fill="none" stroke="#EF4444" stroke-width="10" opacity=".75" filter="url(#ccpGlow)" class="ccpGlow"/>';
+      s+='<rect x="'+(px-6)+'" y="'+(py-6)+'" width="'+(cw+12)+'" height="'+(ph+12)+'" rx="17" fill="none" stroke="#EF4444" stroke-width="4"/>';
       s+='<rect x="'+px+'" y="'+py+'" width="'+cw+'" height="'+ph+'" rx="13" fill="url(#gCcp)" stroke="'+(idle?'#EF4444':c)+'" stroke-width="'+(foc?5:4)+'"/>';
       if(foc)s+='<rect x="'+(px+3)+'" y="'+(py+3)+'" width="'+(cw-6)+'" height="'+(ph-6)+'" rx="11" fill="none" stroke="#E0F7FF" stroke-width="2.5" stroke-dasharray="16 14" class="march"/>';
       s+='<rect x="'+px+'" y="'+py+'" width="'+cw+'" height="7" rx="3" fill="#E53935"/>';}
