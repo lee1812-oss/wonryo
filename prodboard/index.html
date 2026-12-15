@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v010|2026-12-15 13:51-->
+<!--APPVER:v011|2026-12-15 13:57-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -17,6 +17,7 @@
    설비 이름: [W3] 설비(기계)별 작동여부 점검표 + 공장도면 3D v002. 불빛은 키오스크 기록 기준, 기록 항목이 없는 공정은 「일반 공정」 회색.
 v009(12/15): 키오스크 기록으로 가동 중인 CCP 설비는 크게 + 공정별 움직임(오븐 불꽃·열기, 급속냉동 팬·눈·냉기, 금속검출 컨베이어·제품 이동, 크림 배합 날개·진동) + 경광등·「가동 중」, 관계없는 설비(일반 공정·기록 없음)는 작게.
 v010(12/15): 깨진 글자로 저장된 연결 이름 자동 복구.
+v011(12/15): 급속냉동 설비 팬 2개(위·아래), 가동 중이면 둘 다 회전.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
   --run:#38BDF8;--ok:#22C55E;--wait:#F59E0B;--bad:#EF4444;--none:#64748B;--gold:#FBBF24}
@@ -255,7 +256,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v010',BUILT='2026-12-15 13:51';
+var APP_VER='v011',BUILT='2026-12-15 13:57';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -469,8 +470,10 @@ var MCH={
    for(var z=12;z<=100;z+=16){s+=cub(o,0,0,z,48,58,2,'#B8C4D4');if(z%32===12)s+=cub(o,8,10,z+2,14,12,6,'#D9A066')+cub(o,26,30,z+2,14,12,6,'#D9A066')}
    [[0,54],[44,54]].forEach(function(p){s+=cub(o,p[0],p[1],0,4,4,112,STEEL)});return [s,o[1]-114];},
  freezer:function(cx,by,a,f){var o=org(cx,by,76,62),s='';s+=cub(o,0,0,0,76,62,120,'#D6E4F2')+fL(o,62,8,6,46,104,'#BFD2E8')+fL(o,62,48,50,3,22,'#64748B');
-   var c=pt(o,76,31,80);s+='<ellipse cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" rx="15" ry="21" fill="#0F2239" stroke="#7DD3FC" stroke-width="1.5"/>'+
-     '<g'+(a?(f?' class="spinF"':' class="spin"'):'')+'><path d="M'+c[0].toFixed(1)+','+(c[1]-16).toFixed(1)+' l4,14 -8,0z M'+(c[0]+12).toFixed(1)+','+(c[1]+9).toFixed(1)+' l-14,-3 4,-7z M'+(c[0]-12).toFixed(1)+','+(c[1]+9).toFixed(1)+' l10,-10 4,7z" fill="#7DD3FC"/></g>';
+   [[31,98],[31,52]].forEach(function(fp,fi){var c=pt(o,76,fp[0],fp[1]),cx0=c[0],cy0=c[1],k2=.8;
+     s+='<ellipse cx="'+cx0.toFixed(1)+'" cy="'+cy0.toFixed(1)+'" rx="14" ry="19" fill="#0F2239" stroke="'+(a?'#7DF9FF':'#7DD3FC')+'" stroke-width="'+(a?2.2:1.5)+'"/>'+
+     '<g'+(a?(f?' class="spinF"':' class="spin"'):'')+(a&&fi?' style="animation-delay:-.2s"':'')+'><path d="M'+cx0.toFixed(1)+','+(cy0-16*k2).toFixed(1)+' l'+(4*k2)+','+(14*k2)+' '+(-8*k2)+',0z M'+(cx0+12*k2).toFixed(1)+','+(cy0+9*k2).toFixed(1)+' l'+(-14*k2)+','+(-3*k2)+' '+(4*k2)+','+(-7*k2)+'z M'+(cx0-12*k2).toFixed(1)+','+(cy0+9*k2).toFixed(1)+' l'+(10*k2)+','+(-10*k2)+' '+(4*k2)+','+(7*k2)+'z" fill="#7DD3FC"/></g>'+
+     '<circle cx="'+cx0.toFixed(1)+'" cy="'+cy0.toFixed(1)+'" r="2.6" fill="#E0F7FF"/>';});
    s+=fL(o,62,56,96,14,10,'#0B1220');
    if(f){for(var si=0;si<9;si++){var sp2=pt(o,6+si*8,66,112-(si*23)%70);s+='<g class="snow" style="animation-delay:'+(si*.27).toFixed(2)+'s"><circle cx="'+sp2[0].toFixed(1)+'" cy="'+sp2[1].toFixed(1)+'" r="'+(si%3?2.6:3.6)+'" fill="#E0F7FF"/></g>'}
      for(var mi=0;mi<3;mi++){var mp=pt(o,20+mi*22,70,2);s+='<ellipse class="mist" style="animation-delay:'+(mi*.8)+'s" cx="'+mp[0].toFixed(1)+'" cy="'+mp[1].toFixed(1)+'" rx="22" ry="8" fill="#BAE6FD"/>'}}
