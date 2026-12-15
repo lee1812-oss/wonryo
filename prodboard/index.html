@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v014|2026-12-15 19:31-->
+<!--APPVER:v015|2026-12-15 19:33-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -20,6 +20,7 @@ v010(12/15): 깨진 글자로 저장된 연결 이름 자동 복구.
 v011(12/15): 급속냉동 설비 팬 2개(위·아래), 가동 중이면 둘 다 회전.
 v013(12/15): 냉동고 1·2 → 냉동창고 1·2, 냉장 창고 1번(0~10℃) 카드 추가.
 v014(12/15): 세 칸일 때 칸 안에 다 들어가게 줄임, 「냉동 보관」 설비 값은 냉동창고만.
+v015(12/15): v014에서 냉장 창고 1번 칸이 빠진 것 바로잡음.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -273,7 +274,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v014',BUILT='2026-12-15 19:31';
+var APP_VER='v015',BUILT='2026-12-15 19:33';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -595,9 +596,9 @@ function compute(){
   var qN=M.qty?Object.keys(M.qty).filter(function(k){return k.indexOf('NP_')!==0}).length:0;
   var metalDone=started.some(function(c){return M.items[c].pass.length});
   S.pack=M.qty?{st:'ok',lab:'생산량 저장',val:qN+'품목 · '+hmOf(M.qtyAt)}:(metalDone?{st:'wait',lab:'생산량 입력 전',val:'키오스크 생산량'}:{st:'none',lab:today&&nStart?'앞 공정 진행 중':'기록 없음',val:'키오스크 생산량'});
-  var fl=fzList().filter(function(d){return d.id!==FRIDGE}),worst='ok',fv=[];var rank={ok:0,run:1,none:2,wait:3,bad:4};
-  fl.forEach(function(d){var s=FZC[fzState(d)[0]];if(rank[s]>rank[worst])worst=s;fv.push(d.v!=null?f1(d.v):'--')});
-  S.coldst={st:fl.length?worst:'none',lab:fl.length?(worst==='ok'||worst==='run'?'온도 정상':worst==='wait'?'확인 필요':worst==='bad'?'기준 넘음':'신호 확인'):'자료 받는 중',val:fv.join(' / ')||'-'};
+  var fl=fzList(),worst='ok',fv=[];var rank={ok:0,run:1,none:2,wait:3,bad:4};
+  var flF=fl.filter(function(d){return d.id!==FRIDGE});flF.forEach(function(d){var s=FZC[fzState(d)[0]];if(rank[s]>rank[worst])worst=s;fv.push(d.v!=null?f1(d.v):'--')});
+  S.coldst={st:flF.length?worst:'none',lab:flF.length?(worst==='ok'||worst==='run'?'온도 정상':worst==='wait'?'확인 필요':worst==='bad'?'기준 넘음':'신호 확인'):'자료 받는 중',val:fv.join(' / ')||'-'};
   S.shipst=M.ec.done?{st:'ok',lab:'생산입고 완료',val:'ECOUNT '+hmOf(M.ec.doneAt)}:M.ec.req?{st:'run',lab:'입력 요청됨',val:'요청 '+hmOf(M.ec.reqAt)}:M.qty?{st:'wait',lab:'요청 전',val:'생산량 저장됨'}:{st:'none',lab:'기록 없음',val:'ECOUNT 생산입고'};
   /* 흐름(관) 움직임 */
   var hasOven=started.some(function(c){return M.items[c].req.indexOf('oven')>=0}),hasDough=started.some(function(c){return M.items[c].dough});
