@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v020|2026-12-15 20:29-->
+<!--APPVER:v021|2026-12-15 22:03-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -26,6 +26,7 @@ v017(12/15): 냉동·냉장 카드의 현황판 실시간 사진을 큰 온도 �
 v018(12/15): 금속검출기 머리 위에 경광등(상무님 보내 주신 사진 모양: 회색 뚜껑·빨강·초록·회색 몸통·가는 기둥) 추가, 가동 중이면 초록 불 반짝. 금속검출기는 위쪽 하늘색 표시등 대신 경광등.
 v019(12/15): 경광등 빛을 급속냉동 표시등처럼 초록 빛줄기가 돌며 퍼지게, 초록 불은 꺼지지 않고 밝기만 출렁(깜빡일 때 빈 공간 없앰).
 v020(12/15): 계량·배합 믹서기 가동 중이면 볼 안 반죽이 소용돌이·덩어리·반죽 고리와 함께 돌고, 거품과 밀가루 가루가 올라오게, 볼이 살짝 떨림.
+v021(12/15): 금속검출기를 ㄷ자(문 모양) 터널로 바꿔 상자가 가운데 구멍을 지나가게, 구멍 입구에 검사 빛 막.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -291,7 +292,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v020',BUILT='2026-12-15 20:29';
+var APP_VER='v021',BUILT='2026-12-15 22:03';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -545,13 +546,19 @@ var MCH={
    if(f){for(var si=0;si<9;si++){var sp2=pt(o,6+si*8,66,112-(si*23)%70);s+='<g class="snow" style="animation-delay:'+(si*.27).toFixed(2)+'s"><circle cx="'+sp2[0].toFixed(1)+'" cy="'+sp2[1].toFixed(1)+'" r="'+(si%3?2.6:3.6)+'" fill="#E0F7FF"/></g>'}
      for(var mi=0;mi<3;mi++){var mp=pt(o,20+mi*22,70,2);s+='<ellipse class="mist" style="animation-delay:'+(mi*.8)+'s" cx="'+mp[0].toFixed(1)+'" cy="'+mp[1].toFixed(1)+'" rx="22" ry="8" fill="#BAE6FD"/>'}}
    return [s,o[1]-124];},
- metal:function(cx,by,a,f){var o=org(cx,by,144,36),s='';s+=cub(o,10,6,0,124,24,26,DARK)+cub(o,0,0,26,144,36,8,'#1F2937');
+ metal:function(cx,by,a,f){var o=org(cx,by,144,36),s='';
+   /* v021: 검출기 머리를 ㄷ자(문 모양) 터널로, 상자가 가운데 구멍을 지나감. 뒤 기둥 → 컨베이어·상자 → 앞 기둥·윗판 순서로 그림 */
+   s+=cub(o,58,-14,0,28,12,88,WHITE)+fR(o,86,-14,0,12,88,'#AEB9C8')+'<g>'+poly([pt(o,58,-2,34),pt(o,86,-2,34),pt(o,86,-2,58),pt(o,58,-2,58)],'#0B1220','')+'</g>';
+   s+=cub(o,10,6,0,124,24,26,DARK)+cub(o,0,0,26,144,36,8,'#1F2937');
    if(f){var v1=pt(o,12,0,0),v0=pt(o,0,0,0),bdx=(v1[0]-v0[0]).toFixed(2),bdy=(v1[1]-v0[1]).toFixed(2),bl='';for(var bx2=0;bx2<=120;bx2+=12){var q1=pt(o,bx2,1,34),q2=pt(o,bx2,35,34);bl+='<line x1="'+q1[0].toFixed(1)+'" y1="'+q1[1].toFixed(1)+'" x2="'+q2[0].toFixed(1)+'" y2="'+q2[1].toFixed(1)+'" stroke="#64748B" stroke-width="2"/>'}
      s+='<g>'+bl+'<animateTransform attributeName="transform" type="translate" from="0 0" to="'+bdx+' '+bdy+'" dur=".45s" repeatCount="indefinite"/></g>';
      var e1=pt(o,124,0,0),mdx=(e1[0]-v0[0]).toFixed(1),mdy=(e1[1]-v0[1]).toFixed(1);for(var pi2=0;pi2<3;pi2++)s+='<g>'+cub(o,2,10,34,16,14,9,'#D9A066')+'<animateTransform attributeName="transform" type="translate" from="0 0" to="'+mdx+' '+mdy+'" dur="4.2s" begin="'+(-pi2*1.4).toFixed(1)+'s" repeatCount="indefinite"/></g>';}
    else s+=cub(o,14,10,34,16,14,8,'#D9A066')+cub(o,112,10,34,16,14,8,'#D9A066');
    
-   s+=cub(o,58,-12,26,28,60,62,WHITE)+fL(o,48,62,30,20,40,a?'url(#gBeam)':'#0B1220',a?' class="beam"':'');var t=pt(o,72,18,92);
+   s+=cub(o,58,-14,58,28,64,30,WHITE)+cub(o,58,38,0,28,12,58,WHITE);
+   /* 구멍 안쪽 검사 빛(가동 중이면 하늘색 막이 깜빡) */
+   s+=poly([pt(o,86,-2,34),pt(o,86,38,34),pt(o,86,38,58),pt(o,86,-2,58)],a?'#38BDF8':'none',' stroke="'+(a?'#7DF9FF':'#475569')+'" stroke-width="1.6" fill-opacity="'+(a?'.18':'0')+'"'+(a?' class="beam"':''));
+   s+=fL(o,50,62,8,20,40,a?'url(#gBeam)':'#0B1220',a?' class="beam"':'');var t=pt(o,72,18,92);
    s+='<circle cx="'+t[0].toFixed(1)+'" cy="'+t[1].toFixed(1)+'" r="5" fill="'+(a?'#38BDF8':'#334155')+'"'+(a?' class="ledb"':'')+'/>';
    /* v018: 검출기 머리 위 경광등(빨강 위·초록 아래), 가동 중이면 초록 반짝 */
    var TX=80,TY=-4,TR=10,z0=88;
