@@ -2,7 +2,7 @@
 <html lang="ko"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>육안검사일지 v097 — 빵을그리다(주)</title>
+<title>육안검사일지 v101 — 빵을그리다(주)</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -327,6 +327,7 @@ table.data-table td.num{text-align:right;font-family:'DM Mono',monospace;font-si
   <div class="sb-brand">
     <div class="sb-brand-name">📋 육안검사일지</div>
     <div class="sb-brand-sub">빵을그리다(주) · HACCP 관리</div>
+    <div style="margin-top:6px;font-size:12.5px;font-weight:800;color:#fff;background:#1f4e79;display:inline-block;padding:3px 9px;border-radius:7px;white-space:nowrap">v101 · 2026.12.15 16:50 업데이트</div>
   </div>
 
   <div class="sb-section">메뉴</div>
@@ -5012,7 +5013,7 @@ function init(){
 //   · 신규 입력에서 품목만 고르면 고정값 자동 반영, 수정 가능 / 변동값만 손으로 입력
 //   · 2026-09-14 이후 일지는 신양식(A4 가로, 18열)으로 입력·인쇄, 그 이전 일지는 기존 양식 그대로 조회·인쇄
 // ═══════════════════════════════════════════════════════════════════
-const APP_VER        = 'v100';
+const APP_VER        = 'v101';
 const NEW_FORM_START_DEFAULT = '2026-09-14';
 function NEW_FORM_START_(){ return (typeof cfg==='object' && cfg && isValidDate(cfg.newFormStart)) ? cfg.newFormStart : NEW_FORM_START_DEFAULT; }
 const ALLERGEN_LIST  = ['난류','우유','메밀','땅콩','대두','밀','고등어','게','새우','돼지고기','복숭아','토마토','아황산류','호두','닭고기','쇠고기','오징어','조개류','잣'];
@@ -8554,4 +8555,196 @@ let __inspLastSent = '';
 function inspPostLast(){ try{ syLoad(); const ts = Object.values(SY.t||{}).reduce((a,b)=> b>a ? b : a, ''); if(ts && ts !== __inspLastSent){ __inspLastSent = ts; inspToParent({ type:'insp-last', ts }); } }catch(e){} }
 setTimeout(inspPostLast, 3000); setInterval(inspPostLast, 30000);
 
-</script></body></html>
+</script><script>
+/* ══ v101 (2026-12-15) 「검사자 고르기」 + 「품명 초성 찾기」 목록 ══
+   - 검사자 칸을 누르면 직원 이름 목록이 바로 뜬다(김명우 과장 맨 위). 직접 입력도 그대로 된다.
+     칸에는 이름만 들어간다(기존 일지 표기 「김명우」와 같게). 마지막으로 고른 사람을 기억해 다음 일지에 먼저 넣는다.
+   - 품명 칸을 누르면 등록 품목 목록이 바로 뜨고, 일부 글자나 초성(예: ㅁㄱㄹ)만 넣어도 찾는다.
+     고르면 원래처럼 공급업체·규격·보관 등 기존 값이 자동으로 채워진다(원래 처리 함수를 그대로 씀).
+   - 브라우저 기본 자동완성(datalist)은 초성을 못 찾고, 칸을 눌러도 목록이 바로 안 떠서 이 목록으로 바꿈. */
+(function(){
+  const STAFF = [
+    ['김명우','과장'],['서재우','부장'],['이정현','차장'],['김기수','차장'],['오승태','주임'],
+    ['박태일','상무'],['이혜영','상무'],['황정기','전무'],['김영복','대표']
+  ];
+  const LAST_KEY = 'bnj_last_checker_v1';
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  const isJamo = c => /[ㄱ-ㅎ]/.test(c);
+  const choOf = c => { const k = c.charCodeAt(0); return (k >= 0xAC00 && k <= 0xD7A3) ? CHO[Math.floor((k - 0xAC00) / 588)] : c; };
+  const norm = s => String(s || '').normalize('NFC').toLowerCase().replace(/\s+/g, '');
+  // q의 각 글자가 같은 글자이거나, q 글자가 자음이면 그 글자의 초성과 같으면 일치 (부분 문자열)
+  function hit(text, q){
+    const t = Array.from(norm(text)), p = Array.from(norm(q));
+    if(!p.length) return 0;
+    for(let i = 0; i + p.length <= t.length; i++){
+      let ok = true;
+      for(let j = 0; j < p.length; j++){ const a = p[j], b = t[i + j]; if(a === b) continue; if(isJamo(a) && choOf(b) === a) continue; ok = false; break; }
+      if(ok) return i === 0 ? 2 : 1;
+    }
+    return 0;
+  }
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function getLast(){ try{ return (typeof LS !== 'undefined' && LS.getItem(LAST_KEY)) || localStorage.getItem(LAST_KEY) || ''; }catch(e){ return ''; } }
+  function setLast(v){ v = String(v || '').trim(); if(!v) return; try{ if(typeof LS !== 'undefined') LS.setItem(LAST_KEY, v); }catch(e){} try{ localStorage.setItem(LAST_KEY, v); }catch(e){} }
+
+  // ── 목록 자료 ──
+  function checkerOptions(){
+    const out = [], seen = new Set();
+    const add = (name, sub) => { name = String(name || '').trim(); if(!name || seen.has(name)) return; seen.add(name); out.push({ v:name, label:name, sub:sub || '' }); };
+    const last = getLast();
+    STAFF.forEach(([n, t]) => add(n, t));
+    try{ String((cfg && cfg.checkers) || '').split(',').forEach(n => add(n, '')); }catch(e){}
+    try{ if(cfg && cfg.signer1) add(cfg.signer1, ''); }catch(e){}
+    try{ (entries || []).forEach(e => add(e.checker, '')); }catch(e){}
+    if(last && !seen.has(last)) add(last, '');
+    return out.map(o => Object.assign(o, { mark: o.v === last ? '최근' : '' }));
+  }
+  function itemOptions(){
+    const by = new Map();
+    let prof = {}; try{ prof = (typeof itemProfile !== 'undefined' && itemProfile) || {}; }catch(e){}
+    try{
+      (itemMaster || []).forEach(m => {
+        if(!m || !m.name) return;
+        const p = prof[m.id] || {};
+        const old = by.get(m.name);
+        const last = p.lastDate || '';
+        if(old && (old.last || '') >= last) return;
+        by.set(m.name, { v:m.name, label:m.name, sub:[m.supplier, m.spec].filter(Boolean).join(' · '), last, find:(m.name + ' ' + (m.supplier || '')) });
+      });
+    }catch(e){}
+    return [...by.values()];
+  }
+
+  // ── 어떤 칸에 붙일지 ──
+  function kindOf(el){
+    if(!el || el.tagName !== 'INPUT' || el.disabled || el.readOnly) return '';
+    if(el.id === 'f_checker' || el.dataset.e === 'f_checker' || el.classList.contains('sup-checker') || /^ie_checker_/.test(el.id) || el.id === 'em_checker') return 'checker';
+    const l = el.getAttribute('list') || el.dataset.acList || '';
+    if(l === 'itemNameList' || l === 'allItemsList' || el.id === 'filterItemName' || /^addItem_name_/.test(el.id)) return 'item';
+    return '';
+  }
+
+  // ── 목록 상자 ──
+  const st = document.createElement('style');
+  st.textContent = '.bnjac{position:fixed;z-index:99999;background:#fff;border:2px solid #1f4e79;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.22);overflow:hidden;font-family:inherit;min-width:240px}'
+    + '.bnjac-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;background:#eef3f9;color:#1f2d3d;font-size:13px;font-weight:700;white-space:nowrap}'
+    + '.bnjac-h button{border:1px solid #9fb3c8;background:#fff;border-radius:6px;font-size:12px;padding:2px 8px;cursor:pointer}'
+    + '.bnjac-ls{max-height:320px;overflow-y:auto}'
+    + '.bnjac-i{padding:8px 12px;cursor:pointer;border-top:1px solid #edf0f3;font-size:15px;color:#111;line-height:1.3}'
+    + '.bnjac-i .s{display:block;font-size:12px;color:#4b5563;margin-top:1px}'
+    + '.bnjac-i .t{font-size:12.5px;color:#1f4e79;font-weight:700;margin-left:6px}'
+    + '.bnjac-i .m{font-size:11px;color:#fff;background:#BF913C;border-radius:5px;padding:1px 5px;margin-left:6px}'
+    + '.bnjac-i.on,.bnjac-i:hover{background:#dbe8f6}'
+    + '.bnjac-no{padding:10px 12px;font-size:13px;color:#4b5563}';
+  document.head.appendChild(st);
+  const box = document.createElement('div'); box.className = 'bnjac'; box.style.display = 'none';
+  document.body.appendChild(box);
+  let cur = null, kind = '', list = [], idx = -1, typed = false;   // typed: 칸을 누른 뒤 글자를 친 경우에만 걸러서 보여 줌(이미 값이 있어도 누르면 전체 목록)
+
+  function filtered(){
+    const q = typed ? (cur && cur.value || '').trim() : '';
+    const all = kind === 'checker' ? checkerOptions() : itemOptions();
+    if(!q){
+      if(kind === 'item') all.sort((a, b) => (b.last || '').localeCompare(a.last || '') || a.label.localeCompare(b.label, 'ko'));
+      return { q, all, xs: all };
+    }
+    const xs = all.map(o => ({ o, s: Math.max(hit(o.label, q) * 2, kind === 'item' ? hit(o.find, q) : 0) }))
+      .filter(x => x.s > 0)
+      .sort((a, b) => b.s - a.s || (b.o.last || '').localeCompare(a.o.last || '') || a.o.label.localeCompare(b.o.label, 'ko'))
+      .map(x => x.o);
+    return { q, all, xs };
+  }
+  function place(){
+    if(!cur || box.style.display === 'none') return;
+    const r = cur.getBoundingClientRect();
+    if(!r.width && !r.height){ hide(); return; }
+    const w = Math.max(r.width, kind === 'item' ? 320 : 220);
+    let left = Math.min(r.left, window.innerWidth - w - 8); if(left < 4) left = 4;
+    const below = window.innerHeight - r.bottom - 8, above = r.top - 8;
+    box.style.width = w + 'px'; box.style.left = left + 'px';
+    const ls = box.querySelector('.bnjac-ls');
+    if(below >= 200 || below >= above){ box.style.top = (r.bottom + 2) + 'px'; box.style.bottom = 'auto'; if(ls) ls.style.maxHeight = Math.max(120, Math.min(320, below - 40)) + 'px'; }
+    else { box.style.top = 'auto'; box.style.bottom = (window.innerHeight - r.top + 2) + 'px'; if(ls) ls.style.maxHeight = Math.max(120, Math.min(320, above - 40)) + 'px'; }
+  }
+  function draw(){
+    const { q, all, xs } = filtered();
+    list = xs.slice(0, 200);
+    if(idx >= list.length) idx = list.length - 1;
+    if(!q && idx < 0 && cur && cur.value.trim()){ const k = list.findIndex(o => o.v === cur.value.trim()); if(k >= 0) idx = k; }   // 지금 값에 표시
+    if(q && idx < 0 && list.length && /[ㄱ-ㅎ]/.test(q)) idx = 0;   // 초성으로 찾을 때만 첫 줄을 미리 골라 둠(Enter = 첫 품목). 새 품명을 그대로 칠 때는 Enter가 친 글자 그대로
+    const title = kind === 'checker' ? (q ? '「' + escH(q) + '」 검사자 ' + list.length + '명' : '검사자 고르기 · 직접 입력도 됩니다')
+      : (q ? '「' + escH(q) + '」 찾은 품목 ' + xs.length + '개' : '등록 품목 ' + all.length + '개 · 초성(ㅁㄱㄹ)으로도 찾기');
+    box.innerHTML = '<div class="bnjac-h"><span>' + title + '</span><button type="button" data-x="1">닫기</button></div><div class="bnjac-ls">'
+      + (list.length ? list.map((o, i) => '<div class="bnjac-i' + (i === idx ? ' on' : '') + '" data-i="' + i + '">' + escH(o.label)
+          + (o.sub && kind === 'checker' ? '<span class="t">' + escH(o.sub) + '</span>' : '') + (o.mark ? '<span class="m">' + o.mark + '</span>' : '')
+          + (o.sub && kind === 'item' ? '<span class="s">' + escH(o.sub) + '</span>' : '') + '</div>').join('')
+        : '<div class="bnjac-no">' + (kind === 'checker' ? '목록에 없는 이름입니다. 그대로 입력하면 됩니다.' : '찾는 품목이 없습니다. 글자를 줄이거나 초성으로 찾아보세요. 새 품목이면 그대로 입력하세요.') + '</div>')
+      + '</div>';
+    box.style.display = 'block';
+    place();
+    const on = box.querySelector('.bnjac-i.on'); if(on) on.scrollIntoView({ block:'nearest' });
+  }
+  function show(el){
+    const k = kindOf(el); if(!k) return;
+    if(el.hasAttribute('list')){ el.dataset.acList = el.getAttribute('list'); el.removeAttribute('list'); }  // 브라우저 기본 목록과 겹치지 않게
+    el.setAttribute('autocomplete', 'off');
+    if(cur !== el){ idx = -1; typed = false; }
+    cur = el; kind = k; draw();
+  }
+  function hide(){ box.style.display = 'none'; cur = null; idx = -1; typed = false; }
+  function pick(i){
+    const o = list[i]; const el = cur; if(!o || !el) return;
+    hide();
+    el.value = o.v;
+    if(kind === 'checker' || kindOf(el) === 'checker') setLast(o.v);
+    picking = true;
+    try{
+      el.dispatchEvent(new Event('input', { bubbles:true }));
+      el.dispatchEvent(new Event('change', { bubbles:true }));
+    } finally { picking = false; }
+    if(el.id === 'filterItemName'){ try{ if(typeof doSearch === 'function') doSearch(); }catch(e){} }
+  }
+
+  let picking = false;
+  document.addEventListener('focusin', e => { if(picking) return; if(kindOf(e.target)) show(e.target); else if(cur && e.target !== cur && !box.contains(e.target)) hide(); });
+  document.addEventListener('click', e => { if(box.contains(e.target)) return; if(kindOf(e.target)){ if(box.style.display === 'none' || cur !== e.target) show(e.target); } else hide(); }, true);
+  document.addEventListener('input', e => { if(picking) return; if(e.target === cur){ idx = -1; typed = true; draw(); } else if(kindOf(e.target)){ show(e.target); typed = true; draw(); } });
+  document.addEventListener('change', e => { const el = e.target; if(el && kindOf(el) === 'checker') setLast(el.value); });
+  document.addEventListener('keydown', e => {
+    if(!cur || e.target !== cur || box.style.display === 'none') return;
+    if(e.key === 'ArrowDown'){ e.preventDefault(); idx = Math.min(list.length - 1, idx + 1); draw(); }
+    else if(e.key === 'ArrowUp'){ e.preventDefault(); idx = Math.max(0, idx - 1); draw(); }
+    else if(e.key === 'Escape'){ e.preventDefault(); hide(); }
+    else if(e.key === 'Enter' && !e.isComposing && idx >= 0 && list[idx]){
+      // 고른 값이 이미 칸과 같으면 원래 Enter 동작(다음 칸) 그대로
+      if(cur.value.trim() !== list[idx].v){ e.preventDefault(); e.stopPropagation(); pick(idx); }
+      else hide();
+    }
+    else if(e.key === 'Tab') hide();
+  }, true);
+  box.addEventListener('mousedown', e => {
+    e.preventDefault();   // 칸에서 포커스가 빠지지 않게
+    if(e.target.closest('[data-x]')){ hide(); return; }
+    const it = e.target.closest('.bnjac-i'); if(it) pick(Number(it.dataset.i));
+  });
+  window.addEventListener('resize', place);
+  document.addEventListener('scroll', place, true);
+
+  // ── 마지막으로 고른 검사자를 새 일지에 먼저 넣기 ──
+  try{
+    if(typeof initEntryForm === 'function'){
+      const _init = initEntryForm;
+      initEntryForm = function(){
+        const el = document.getElementById('f_checker'), last = getLast();
+        if(el && !el.value && last) el.value = last;
+        return _init.apply(this, arguments);
+      };
+    }
+    const el0 = document.getElementById('f_checker'), last0 = getLast();
+    if(el0 && last0 && (!el0.value || el0.value === ((typeof cfg === 'object' && cfg && cfg.signer1) || ''))) el0.value = last0;
+  }catch(e){}
+  window.__bnjAc = { hit, checkerOptions, itemOptions };
+})();
+</script>
+
+</body></html>
