@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v009|2026-12-15 13:50-->
+<!--APPVER:v010|2026-12-15 13:51-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -16,6 +16,7 @@
    이혜영 상무님 요청: 우리 공장 공정별 설비를 사실적으로, 단계별 진행 표시, 입체감·생동감·현장감 (참고: SimHub 계기판, 공장 SCADA 흐름도)
    설비 이름: [W3] 설비(기계)별 작동여부 점검표 + 공장도면 3D v002. 불빛은 키오스크 기록 기준, 기록 항목이 없는 공정은 「일반 공정」 회색.
 v009(12/15): 키오스크 기록으로 가동 중인 CCP 설비는 크게 + 공정별 움직임(오븐 불꽃·열기, 급속냉동 팬·눈·냉기, 금속검출 컨베이어·제품 이동, 크림 배합 날개·진동) + 경광등·「가동 중」, 관계없는 설비(일반 공정·기록 없음)는 작게.
+v010(12/15): 깨진 글자로 저장된 연결 이름 자동 복구.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
   --run:#38BDF8;--ok:#22C55E;--wait:#F59E0B;--bad:#EF4444;--none:#64748B;--gold:#FBBF24}
@@ -254,7 +255,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v009',BUILT='2026-12-15 13:50';
+var APP_VER='v010',BUILT='2026-12-15 13:51';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -278,6 +279,8 @@ var LS={};try{LS=window.localStorage}catch(e){LS={getItem:function(){return null
   if(p.sk)LS.setItem('pb_sk',p.sk);if(p.fk)LS.setItem('pb_fk',p.fk);if(p.lv)LS.setItem('pb_lv',p.lv);
   if(p.sk||p.fk||p.lv)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
 var SK=LS.getItem('pb_sk')||'',FK=LS.getItem('pb_fk')||'',LV=LS.getItem('pb_lv')||'',WHO=LS.getItem('pb_who')||'';
+/* v010: 예전에 깨진 글자로 저장된 연결 이름(예: 키오스크 TV) 바로잡기 */
+try{if(WHO&&!/[가-힣]/.test(WHO)&&/[\u00C0-\u00FF]/.test(WHO)){var w2=decodeURIComponent(escape(WHO));if(/[가-힣]/.test(w2)){WHO=w2;LS.setItem('pb_who',WHO)}}}catch(_){}
 if(!LV)LV='https://lee1812-oss.github.io/drawbread/freezer/live.html?v=035&ro=1&embed=1';
 /* 같은 출처의 업무 대시보드가 안에 띄울 때 열쇠를 넘겨 줌(postMessage, 주소·파일에는 열쇠 없음) */
 window.addEventListener('message',function(ev){if(ev.origin!==location.origin)return;var m=ev.data||{};if(m.type!=='pb-keys')return;var ch=0;if(m.fk&&m.fk!==FK){FK=String(m.fk);LS.setItem('pb_fk',FK);ch|=1}if(m.sk&&m.sk!==SK){SK=String(m.sk);LS.setItem('pb_sk',SK);if(!WHO){WHO='업무 대시보드';LS.setItem('pb_who',WHO)}ch|=2}if(ch&2)resetDay();if(ch&1)fzLoad();});
