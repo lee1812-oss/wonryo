@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v016|2026-12-15 19:41-->
+<!--APPVER:v017|2026-12-15 20:09-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -22,6 +22,7 @@ v013(12/15): 냉동고 1·2 → 냉동창고 1·2, 냉장 창고 1번(0~10℃) �
 v014(12/15): 세 칸일 때 칸 안에 다 들어가게 줄임, 「냉동 보관」 설비 값은 냉동창고만.
 v015(12/15): v014에서 냉장 창고 1번 칸이 빠진 것 바로잡음.
 v016(12/15): 그날 입력값이 들어온 CCP 설비(오븐·급속냉동·금속검출·크림 배합)는 「진행 중」이 끝나도 그날 내내 크게·움직이게, 작업 시작한 날은 공정 배관 흐름·계량·발효 설비도 계속 가동.
+v017(12/15): 냉동·냉장 카드의 현황판 실시간 사진을 큰 온도 오른쪽 빈칸으로 옮기고, 현재 온도 칸만 잘라 설정온도는 안 보이게. 측정 시각·기준은 아래 한 줄.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -171,6 +172,14 @@ main{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,3fr) minmax(0,.
 #fzs.n3 .fz .fb2{padding:.25rem .6rem .15rem}
 #fzs.n3 .fz svg.sp{height:1.25rem;padding-bottom:.2rem}
 #fzs.n3 .fz .fb2 .fm{font-size:.76rem;line-height:1.28}
+/* v017: 현황판 실시간 사진은 큰 온도 오른쪽 빈칸에, 현재 온도 칸만 잘라서(설정온도 안 보이게) */
+.fz .fbx{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.6rem;padding:.3rem .6rem .2rem;flex:1;min-height:0}
+.fz .fbx .fv{font-size:min(3.9rem,17cqw)}
+.fz .fbx .pan{height:100%;min-height:3.6rem;max-height:7rem}
+.fz .fm2{padding:0 .6rem .2rem;font-size:.8rem;color:var(--ink2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fzs.n3 .fz .fbx .fv{font-size:min(3.1rem,14cqw)}
+#fzs.n3 .fz .fbx .pan{min-height:3rem}
+#fzs.n3 .fz .fm2{font-size:.76rem;padding-bottom:.1rem}
 #camHide{position:fixed;left:-4000px;top:0;width:720px;height:1000px;border:0;opacity:0;pointer-events:none}
 .cam{flex:1;min-height:6rem}
 .cam iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#0B1220}
@@ -275,7 +284,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v016',BUILT='2026-12-15 19:41';
+var APP_VER='v017',BUILT='2026-12-15 20:09';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -730,9 +739,9 @@ function drawFz(R){var h='';
     var bars='';for(var i=0;i<12;i++){var tv=d.lo!=null?(d.lo-2+i*(d.limit-d.lo+5)/11):(d.limit-8+i*1.5),on=d.v!=null&&d.v>=tv;var bc=tv>d.limit+3?'#EF4444':tv>d.limit||(d.lo!=null&&tv<d.lo)?'#F59E0B':'#22C55E';bars+='<i style="'+(on&&show?'background:'+bc+';box-shadow:0 0 .35rem '+bc:'')+'"></i>'}
     var meta=s[1]==='신호 끊김'?(d.seen?hmT(d.seen)+'부터 신호 없음':'신호 없음'):!d.vt?'측정값 없음':old?(hmT(d.vt)+' 마지막 값'):hmT(d.vt)+' 측정';
     h+='<section class="card fz"><div class="ch" style="--c:#0E7490"><span>'+e(d.label)+'</span><span class="st'+(k==='wait'||k==='bad'?' blink':'')+'" style="--c:'+c+'"><i></i>'+e(s[1])+'</span></div>'+
-      '<div class="fbig"><div class="fv seg7" style="--c2:'+(old?'#64748B':k==='bad'?'#EF4444':'#7DF9FF')+'">'+(show?f1(d.v):'--.-')+'<small>℃</small></div></div><div class="fb2">'+panBox(d.id)+'<div class="fm">'+e(meta)+'<br>기준<br>'+e(fzStd(d))+'</div></div><div class="fbar">'+bars+'</div>'+sparkD(d)+'</section>';});
+      '<div class="fbig fbx"><div class="fv seg7" style="--c2:'+(old?'#64748B':k==='bad'?'#EF4444':'#7DF9FF')+'">'+(show?f1(d.v):'--.-')+'<small>℃</small></div>'+panBox(d.id)+'</div><div class="fm2">'+e(meta)+' · 기준 '+e(fzStd(d))+'</div><div class="fbar">'+bars+'</div>'+sparkD(d)+'</section>';});
   if(!R.fl.length){var pids=Object.keys(PAN).sort(function(a,b){return FZ_ORDER.indexOf(FZ_NAME[a]||PAN[a].nm)-FZ_ORDER.indexOf(FZ_NAME[b]||PAN[b].nm)});
-    pids.forEach(function(id){var P=PAN[id];h+='<section class="card fz"><div class="ch" style="--c:#0E7490"><span>'+e(FZ_NAME[id]||P.nm||'냉동창고')+'</span><span class="st" style="--c:var(--ink2)"><i></i>'+e(P.chip||'실시간')+'</span></div><div class="fbig"><div class="fv seg7">'+e(P.val||'--.-')+'<small>℃</small></div></div><div class="fb2">'+panBox(id)+'<div class="fm">카메라<br>판독값</div></div></section>'});
+    pids.forEach(function(id){var P=PAN[id];h+='<section class="card fz"><div class="ch" style="--c:#0E7490"><span>'+e(FZ_NAME[id]||P.nm||'냉동창고')+'</span><span class="st" style="--c:var(--ink2)"><i></i>'+e(P.chip||'실시간')+'</span></div><div class="fbig fbx"><div class="fv seg7">'+e(P.val||'--.-')+'<small>℃</small></div>'+panBox(id)+'</div><div class="fm2">카메라 판독값</div></section>'});
     if(!pids.length)h+='<section class="card fz mini"><div class="ch"><span>냉동창고</span></div><div class="fb"><div class="fm" style="text-align:left">'+e(FK?(FZ.err||'온도 자료 받는 중…'):'냉동창고 현황판 카메라를 여는 중…')+'</div></div></section>';}
   /* v013: 냉장 창고 1번(fz76e59m76) 웹캠이 생기면 위 목록에 같이 나오므로 「연결 전」 칸은 기기가 없을 때만 */
   if(!R.fl.some(function(d){return d.id===FRIDGE})&&!PAN[FRIDGE])h+='<section class="card fz mini"><div class="ch" style="--c:#334155"><span>냉장 창고 1번</span><span class="st" style="--c:#64748B"><i></i>연결 전</span></div><div class="fb"><div class="fm" style="text-align:left">냉장 창고 1번 웹캠 신호를 기다리는 중입니다.</div></div></section>';
@@ -789,10 +798,10 @@ function panDraw(id){var P=PAN[id],cv=$('pc_'+id),pm=$('pm_'+id),pl=$('pl_'+id);
   if(!P.img){if(pm)pm.textContent=P.chip&&/끊|없/.test(P.chip)?'현황판 카메라 '+P.chip:'현황판 카메라 연결 중…';return;}
   var W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;var dpr=Math.min(2,window.devicePixelRatio||1);if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
   var I=P.img,iw=I.naturalWidth,ih=I.naturalHeight,r=P.roi,ar=W/H,sx,sy,sw,sh;
-  if(r&&r.nw>0){var cx=(r.nx+r.nw/2)*iw,cy=(r.ny+r.nh/2)*ih;sw=r.nw*iw*1.9;sh=sw/ar;if(sh<r.nh*ih*1.9){sh=r.nh*ih*1.9;sw=sh*ar;}if(sw>iw){sw=iw;sh=sw/ar}if(sh>ih){sh=ih;sw=sh*ar}sx=Math.max(0,Math.min(iw-sw,cx-sw/2));sy=Math.max(0,Math.min(ih-sh,cy-sh/2));}
+  if(r&&r.nw>0){sw=Math.min(iw,r.nw*iw*1.12);sh=Math.min(ih,r.nh*ih*1.25);sx=Math.max(0,Math.min(iw-sw,(r.nx+r.nw/2)*iw-sw/2));sy=Math.max(0,Math.min(ih-sh,(r.ny+r.nh/2)*ih-sh/2));}
   else{sw=iw;sh=iw/ar;if(sh>ih){sh=ih;sw=ih*ar}sx=(iw-sw)/2;sy=(ih-sh)/2;}
-  var g=cv.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(I,sx,sy,sw,sh,0,0,cv.width,cv.height);
-  if(r&&r.nw>0){var k=cv.width/sw;g.strokeStyle='rgba(255,212,0,.85)';g.lineWidth=2*dpr;g.strokeRect((r.nx*iw-sx)*k,(r.ny*ih-sy)*k,r.nw*iw*k,r.nh*ih*k);}
+  var g=cv.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#000';g.fillRect(0,0,cv.width,cv.height);
+  var kk=Math.min(cv.width/sw,cv.height/sh),dw=sw*kk,dh=sh*kk;g.drawImage(I,sx,sy,sw,sh,(cv.width-dw)/2,(cv.height-dh)/2,dw,dh);
   if(pm)pm.style.display='none';if(pl){var s=Math.round((Date.now()-(P.at||0))/1000);pl.style.display='';pl.className='pl'+(s>30?' old':'');pl.textContent=s>30?'화면 멈춤 · '+(s<120?s+'초':Math.round(s/60)+'분')+' 전':'현황판 실시간';}}
 function camFit(){}
 
