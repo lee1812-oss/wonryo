@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v008|2026-12-15 10:38-->
+<!--APPVER:v009|2026-12-15 13:50-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -15,6 +15,7 @@
 /* 빵을그리다 생산실 HACCP 관제판 v003 — 2026-12-15 조조
    이혜영 상무님 요청: 우리 공장 공정별 설비를 사실적으로, 단계별 진행 표시, 입체감·생동감·현장감 (참고: SimHub 계기판, 공장 SCADA 흐름도)
    설비 이름: [W3] 설비(기계)별 작동여부 점검표 + 공장도면 3D v002. 불빛은 키오스크 기록 기준, 기록 항목이 없는 공정은 「일반 공정」 회색.
+v009(12/15): 키오스크 기록으로 가동 중인 CCP 설비는 크게 + 공정별 움직임(오븐 불꽃·열기, 급속냉동 팬·눈·냉기, 금속검출 컨베이어·제품 이동, 크림 배합 날개·진동) + 경광등·「가동 중」, 관계없는 설비(일반 공정·기록 없음)는 작게.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
   --run:#38BDF8;--ok:#22C55E;--wait:#F59E0B;--bad:#EF4444;--none:#64748B;--gold:#FBBF24}
@@ -112,6 +113,18 @@ main{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,3fr) minmax(0,.
 .ccpRing{animation:cr 1.6s linear infinite}@keyframes cr{to{stroke-dashoffset:-40}}
 .ccpGlow{animation:hl 2.4s ease-in-out infinite}
 .lane{font:800 21px 'Pretendard',sans-serif;fill:#6B7C99;letter-spacing:.08em}
+/* v009: 키오스크 기록으로 가동 중인 CCP 설비 움직임 */
+.nowRun{font:900 25px 'Pretendard',sans-serif;fill:#7DF9FF;letter-spacing:.02em}
+.heat{animation:ht 1.5s ease-out infinite}@keyframes ht{0%{transform:translateY(6px);opacity:0}25%{opacity:.95}100%{transform:translateY(-34px);opacity:0}}
+.fire{animation:fi .45s steps(3) infinite alternate}@keyframes fi{0%{opacity:.62}50%{opacity:1}100%{opacity:.8}}
+.spinF{transform-box:fill-box;transform-origin:center;animation:sp .7s linear infinite}
+.spinB{transform-box:fill-box;transform-origin:center;animation:sp 1.3s linear infinite}
+.snow{animation:sn 2.2s linear infinite}@keyframes sn{0%{transform:translate(0,-6px);opacity:0}15%{opacity:1}100%{transform:translate(-10px,48px);opacity:0}}
+.mist{transform-box:fill-box;transform-origin:center;animation:ms 2.6s ease-out infinite}@keyframes ms{0%{transform:translate(0,0) scale(.6);opacity:0}20%{opacity:.75}100%{transform:translate(30px,12px) scale(1.7);opacity:0}}
+.vib{animation:vb .16s linear infinite alternate}@keyframes vb{from{transform:translate(-1.3px,.4px)}to{transform:translate(1.3px,-.4px)}}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pu 1.8s ease-out infinite}@keyframes pu{0%{transform:scale(.75);opacity:.9}100%{transform:scale(1.45);opacity:0}}
+.march{animation:mr 1s linear infinite}@keyframes mr{to{stroke-dashoffset:-30}}
+.focusGlow{animation:hl 1.2s ease-in-out infinite}
 /* 오른쪽 냉장·냉동 */
 .fz .fb{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.3rem;padding:.35rem .6rem .1rem}
 .fz .fv{font-size:2.15rem;line-height:1.05;color:var(--c2,#7DF9FF);text-shadow:0 0 .7rem color-mix(in srgb,var(--c2,#38BDF8) 55%,transparent)}
@@ -219,7 +232,7 @@ body.stack .gauge{flex:none}
     <div class="rel">
       <section class="card flow" style="height:100%">
         <div class="ch"><span>공정 흐름 · 우리 공장 설비</span>
-          <span class="legend"><span><i style="background:var(--run);box-shadow:0 0 .4rem var(--run)"></i>진행 중</span><span><i style="background:var(--ok)"></i>완료·기준 이내</span><span><i style="background:var(--wait)"></i>기록 대기</span><span><i style="background:var(--bad)"></i>이탈</span><span><i style="background:var(--none)"></i>일반 공정·해당 없음</span><span><b style="background:#E53935;color:#fff;border-radius:.25rem;padding:0 .3rem;font-size:.7rem;letter-spacing:.06em">CCP</b> 중요관리점 4곳</span></span></div>
+          <span class="legend"><span><i style="background:#7DF9FF;box-shadow:0 0 .5rem #7DF9FF"></i>가동 중 CCP 크게</span><span><i style="background:var(--run);box-shadow:0 0 .4rem var(--run)"></i>진행 중</span><span><i style="background:var(--ok)"></i>완료·기준 이내</span><span><i style="background:var(--wait)"></i>기록 대기</span><span><i style="background:var(--bad)"></i>이탈</span><span><i style="background:var(--none)"></i>일반 공정·해당 없음</span><span><b style="background:#E53935;color:#fff;border-radius:.25rem;padding:0 .3rem;font-size:.7rem;letter-spacing:.06em">CCP</b> 중요관리점 4곳</span></span></div>
         <div id="flowBox"><svg id="flowSvg" viewBox="0 0 1500 760" preserveAspectRatio="xMidYMid meet"></svg></div>
       </section>
       <div id="needKey"><div class="box"><b>생산 자료 연결 (처음 한 번만)</b><p>HACCP 현장점검 앱과 같은 직원 로그인입니다.<br>이름을 고르고 개인 비밀번호를 넣어 주세요.</p>
@@ -241,7 +254,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v008',BUILT='2026-12-15 10:38';
+var APP_VER='v009',BUILT='2026-12-15 13:50';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -442,30 +455,44 @@ var MCH={
  sheeter:function(cx,by){var o=org(cx,by,124,46),s='';s+=cub(o,10,8,0,104,30,30,'#5B6B86')+cub(o,0,0,30,124,46,8,WHITE)+cub(o,6,12,38,38,22,3,'#F2DDB0')+cub(o,50,-4,38,26,54,30,'#E3E9F1')+cub(o,82,12,38,36,22,3,'#F2DDB0');return [s,o[1]-72];},
  proof:function(cx,by,a){var o=org(cx,by,94,50),s='';
    [0,50].forEach(function(x){s+=cub(o,x,0,0,44,50,114,WHITE)+fL(o,50,x+6,22,32,78,a?'url(#gWarm)':'#26354D',a?' class="win-on"':'')+fL(o,50,x+8,104,20,6,'#0B1220')});return [s,o[1]-118];},
- oven:function(cx,by,a){var o=org(cx,by,116,58),s='';
-   s+=cub(o,0,0,0,62,58,22,DARK);[22,70].forEach(function(z){s+=cub(o,0,0,z,62,58,46,'#9EADC1')+fL(o,58,6,z+8,38,30,a?'url(#gFire)':'#1F2937',a?' class="win-on"':'')+fL(o,58,48,z+8,10,30,'#0B1220')});
+ oven:function(cx,by,a,f){var o=org(cx,by,116,58),s='';
+   s+=cub(o,0,0,0,62,58,22,DARK);[22,70].forEach(function(z){s+=cub(o,0,0,z,62,58,46,'#9EADC1')+fL(o,58,6,z+8,38,30,a?'url(#gFire)':'#1F2937',a?(f?' class="fire"':' class="win-on"'):'')+fL(o,58,48,z+8,10,30,'#0B1220')});
    s+=cub(o,0,0,116,62,58,8,'#5B6B86');
-   [0,28,56].forEach(function(z){s+=cub(o,70,6,z,46,50,28,'#6B7A90')+fL(o,56,74,z+8,36,12,a?'url(#gFire)':'#111827',a?' class="win-on"':'')});return [s,o[1]-126];},
+   [0,28,56].forEach(function(z){s+=cub(o,70,6,z,46,50,28,'#6B7A90')+fL(o,56,74,z+8,36,12,a?'url(#gFire)':'#111827',a?(f?' class="fire"':' class="win-on"'):'')});
+   if(f){var hc=pt(o,31,29,124);for(var hi=0;hi<3;hi++){var hx=(hc[0]-20+hi*20).toFixed(1),hy=(hc[1]-8).toFixed(1);s+='<g class="heat" style="animation-delay:'+(hi*.5)+'s"><path d="M'+hx+','+hy+' q8,-9 0,-18 q-8,-9 0,-18" fill="none" stroke="#FB923C" stroke-width="4" stroke-linecap="round"/></g>'}
+     var hd=pt(o,93,31,84);for(var hj=0;hj<2;hj++)s+='<g class="heat" style="animation-delay:'+(.25+hj*.6)+'s"><path d="M'+(hd[0]-8+hj*16).toFixed(1)+','+(hd[1]-6).toFixed(1)+' q6,-7 0,-14 q-6,-7 0,-14" fill="none" stroke="#FDBA74" stroke-width="3" stroke-linecap="round"/></g>';}
+   return [s,o[1]-126];},
  rack:function(cx,by){var o=org(cx,by,48,58),s='';[[0,0],[44,0]].forEach(function(p){s+=cub(o,p[0],p[1],0,4,4,112,STEEL)});
    for(var z=12;z<=100;z+=16){s+=cub(o,0,0,z,48,58,2,'#B8C4D4');if(z%32===12)s+=cub(o,8,10,z+2,14,12,6,'#D9A066')+cub(o,26,30,z+2,14,12,6,'#D9A066')}
    [[0,54],[44,54]].forEach(function(p){s+=cub(o,p[0],p[1],0,4,4,112,STEEL)});return [s,o[1]-114];},
- freezer:function(cx,by,a){var o=org(cx,by,76,62),s='';s+=cub(o,0,0,0,76,62,120,'#D6E4F2')+fL(o,62,8,6,46,104,'#BFD2E8')+fL(o,62,48,50,3,22,'#64748B');
+ freezer:function(cx,by,a,f){var o=org(cx,by,76,62),s='';s+=cub(o,0,0,0,76,62,120,'#D6E4F2')+fL(o,62,8,6,46,104,'#BFD2E8')+fL(o,62,48,50,3,22,'#64748B');
    var c=pt(o,76,31,80);s+='<ellipse cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" rx="15" ry="21" fill="#0F2239" stroke="#7DD3FC" stroke-width="1.5"/>'+
-     '<g'+(a?' class="spin"':'')+'><path d="M'+c[0].toFixed(1)+','+(c[1]-16).toFixed(1)+' l4,14 -8,0z M'+(c[0]+12).toFixed(1)+','+(c[1]+9).toFixed(1)+' l-14,-3 4,-7z M'+(c[0]-12).toFixed(1)+','+(c[1]+9).toFixed(1)+' l10,-10 4,7z" fill="#7DD3FC"/></g>';
-   s+=fL(o,62,56,96,14,10,'#0B1220');return [s,o[1]-124];},
- metal:function(cx,by,a){var o=org(cx,by,144,36),s='';s+=cub(o,10,6,0,124,24,26,DARK)+cub(o,0,0,26,144,36,8,'#1F2937')+cub(o,14,10,34,16,14,8,'#D9A066')+cub(o,112,10,34,16,14,8,'#D9A066');
+     '<g'+(a?(f?' class="spinF"':' class="spin"'):'')+'><path d="M'+c[0].toFixed(1)+','+(c[1]-16).toFixed(1)+' l4,14 -8,0z M'+(c[0]+12).toFixed(1)+','+(c[1]+9).toFixed(1)+' l-14,-3 4,-7z M'+(c[0]-12).toFixed(1)+','+(c[1]+9).toFixed(1)+' l10,-10 4,7z" fill="#7DD3FC"/></g>';
+   s+=fL(o,62,56,96,14,10,'#0B1220');
+   if(f){for(var si=0;si<9;si++){var sp2=pt(o,6+si*8,66,112-(si*23)%70);s+='<g class="snow" style="animation-delay:'+(si*.27).toFixed(2)+'s"><circle cx="'+sp2[0].toFixed(1)+'" cy="'+sp2[1].toFixed(1)+'" r="'+(si%3?2.6:3.6)+'" fill="#E0F7FF"/></g>'}
+     for(var mi=0;mi<3;mi++){var mp=pt(o,20+mi*22,70,2);s+='<ellipse class="mist" style="animation-delay:'+(mi*.8)+'s" cx="'+mp[0].toFixed(1)+'" cy="'+mp[1].toFixed(1)+'" rx="22" ry="8" fill="#BAE6FD"/>'}}
+   return [s,o[1]-124];},
+ metal:function(cx,by,a,f){var o=org(cx,by,144,36),s='';s+=cub(o,10,6,0,124,24,26,DARK)+cub(o,0,0,26,144,36,8,'#1F2937');
+   if(f){var v1=pt(o,12,0,0),v0=pt(o,0,0,0),bdx=(v1[0]-v0[0]).toFixed(2),bdy=(v1[1]-v0[1]).toFixed(2),bl='';for(var bx2=0;bx2<=120;bx2+=12){var q1=pt(o,bx2,1,34),q2=pt(o,bx2,35,34);bl+='<line x1="'+q1[0].toFixed(1)+'" y1="'+q1[1].toFixed(1)+'" x2="'+q2[0].toFixed(1)+'" y2="'+q2[1].toFixed(1)+'" stroke="#64748B" stroke-width="2"/>'}
+     s+='<g>'+bl+'<animateTransform attributeName="transform" type="translate" from="0 0" to="'+bdx+' '+bdy+'" dur=".45s" repeatCount="indefinite"/></g>';
+     var e1=pt(o,124,0,0),mdx=(e1[0]-v0[0]).toFixed(1),mdy=(e1[1]-v0[1]).toFixed(1);for(var pi2=0;pi2<3;pi2++)s+='<g>'+cub(o,2,10,34,16,14,9,'#D9A066')+'<animateTransform attributeName="transform" type="translate" from="0 0" to="'+mdx+' '+mdy+'" dur="4.2s" begin="'+(-pi2*1.4).toFixed(1)+'s" repeatCount="indefinite"/></g>';}
+   else s+=cub(o,14,10,34,16,14,8,'#D9A066')+cub(o,112,10,34,16,14,8,'#D9A066');
+   
    s+=cub(o,58,-12,26,28,60,62,WHITE)+fL(o,48,62,30,20,40,a?'url(#gBeam)':'#0B1220',a?' class="beam"':'');var t=pt(o,72,18,92);
-   s+='<circle cx="'+t[0].toFixed(1)+'" cy="'+t[1].toFixed(1)+'" r="5" fill="'+(a?'#38BDF8':'#334155')+'"'+(a?' class="ledb"':'')+'/>';return [s,o[1]-96];},
+   s+='<circle cx="'+t[0].toFixed(1)+'" cy="'+t[1].toFixed(1)+'" r="5" fill="'+(a?'#38BDF8':'#334155')+'"'+(a?' class="ledb"':'')+'/>';return [s,o[1]-70];},
  pack:function(cx,by){var o=org(cx,by,112,52),s='';s+=cub(o,6,6,0,100,40,34,DARK)+cub(o,0,0,34,112,52,6,WHITE)+cub(o,8,8,40,28,26,20,BROWN)+cub(o,40,12,40,24,22,16,'#C8A06B')+cub(o,72,10,40,32,30,24,'#E3E9F1')+fL(o,40,76,48,20,8,'#0B1220');return [s,o[1]-82];},
  cold:function(cx,by){var o=org(cx,by,112,72),s='';s+=cub(o,0,0,0,112,72,100,'#E1EAF5')+fL(o,72,30,0,46,86,'#C6D6E9');
    for(var i=0;i<6;i++)s+=fL(o,72,32+i*7,4,4,80,'rgba(255,255,255,.45)');s+=fL(o,72,84,62,20,12,'#0B1220');return [s,o[1]-104];},
  ship:function(cx,by){var o=org(cx,by,84,62),s='';s+=cub(o,0,0,0,84,62,8,'#8B5A2B');
    [[4,4],[44,4],[4,32],[44,32]].forEach(function(p){s+=cub(o,p[0],p[1],8,36,26,24,BROWN)});[[4,4],[44,4]].forEach(function(p){s+=cub(o,p[0],p[1]+14,32,36,26,22,'#C8A06B')});return [s,o[1]-62];},
- cream:function(cx,by,a){var o=org(cx,by,60,60),s='';s+=cub(o,0,0,0,60,60,22,WHITE)+cub(o,4,22,22,14,16,92,WHITE)+cyl(o,34,30,22,20,34,STEEL,a?'#FFF1CF':'#B7C3D3')+cub(o,4,14,100,46,32,16,WHITE)+fL(o,60,8,6,22,10,'#0B1220');return [s,o[1]-120];}
+ cream:function(cx,by,a,f){var o=org(cx,by,60,60),s='';s+=cub(o,0,0,0,60,60,22,WHITE)+cub(o,4,22,22,14,16,92,WHITE)+cyl(o,34,30,22,20,34,STEEL,a?'#FFF1CF':'#B7C3D3');
+   if(f){var bc=pt(o,34,30,56),hb=pt(o,34,30,100);s+='<line x1="'+bc[0].toFixed(1)+'" y1="'+bc[1].toFixed(1)+'" x2="'+hb[0].toFixed(1)+'" y2="'+hb[1].toFixed(1)+'" stroke="#64748B" stroke-width="4"/>'+
+     '<g transform="translate('+bc[0].toFixed(1)+','+bc[1].toFixed(1)+') scale(1,.52)"><g class="spinF"><circle r="19" fill="none" stroke="#E9C46A" stroke-width="3" stroke-dasharray="10 7"/><path d="M-17,0 Q0,-11 17,0 M0,-17 Q11,0 0,17" fill="none" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/></g></g>';}
+   s+=cub(o,4,14,100,46,32,16,WHITE)+fL(o,60,8,6,22,10,'#0B1220');return [s,o[1]-120];}
 };
 
 /* ---------- 공정 배치 (빵을그리다 공장 기준) v006: 2줄 배치 + 화면 폭에 맞춰 가로로 펼침 ---------- */
-var VH=836,Y1=240,Y2=642,PY=12,KM=1.12,KC=1.22;
+var VH=836,Y1=240,Y2=642,PY=12,KM=1.0,KC=1.06,KF=1.45,KS=.64;/* v009: 보통·CCP·가동 중·관계없음 크기 */
 var ST=[
  {id:'store',m:'store',c:0,r:1,nm:'원료 보관',eq:'원료보관실 · 냉장·냉동 창고'},
  {id:'weigh',m:'mixer',c:1,r:1,nm:'계량·배합',eq:'믹서기 1~4 · 스파이럴'},
@@ -499,6 +526,7 @@ var DEFS='<defs><linearGradient id="gFire" x1="0" y1="0" x2="0" y2="1"><stop off
  '<linearGradient id="gWarm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDE68A"/><stop offset="1" stop-color="#B45309"/></linearGradient>'+
  '<linearGradient id="gBeam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0B1220"/><stop offset=".5" stop-color="#67E8F9"/><stop offset="1" stop-color="#0B1220"/></linearGradient>'+
  '<linearGradient id="gCyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7B8BA3"/><stop offset=".45" stop-color="#DCE4EE"/><stop offset="1" stop-color="#6B7A90"/></linearGradient>'+
+ '<radialGradient id="gRay" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="78"><stop offset="0" stop-color="#7DF9FF" stop-opacity=".9"/><stop offset="1" stop-color="#7DF9FF" stop-opacity="0"/></radialGradient>'+
  '<radialGradient id="gHalo"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'+
  '<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#0F1B30" stroke-width="1"/></pattern>'+
  '<filter id="sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".55"/></filter></defs>';
@@ -562,7 +590,7 @@ function drawFlow(R){lastFlowR=R;var G=geo(),VW=G.VW,cw=G.cw,P=paths();
   var s=DEFS+'<defs><linearGradient id="gCcp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A0F17"/><stop offset="1" stop-color="#160A10"/></linearGradient>'+
     '<filter id="ccpGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs>'+
     '<rect width="'+VW+'" height="'+VH+'" fill="url(#grid)"/>';
-  s+='<text class="lane" x="14" y="26">① 공통 공정 → 오븐 제품</text>';
+  s+='<text class="lane" x="14" y="26">① 공통 공정 → 오븐 제품</text>';var fitLane=14+tw('① 공통 공정 → 오븐 제품',21)+24;
   Object.keys(P).forEach(function(k){var st=R.P[k],d=P[k];s+='<path class="pipe" d="'+d+'"/><path class="pipe2" d="'+d+'" stroke="'+(st==='off'?'#22324F':st==='ok'?'#1F6F45':'#1E5A80')+'"/>';
     if(st==='run'){s+='<path class="pflow" d="'+d+'" stroke="#7DF9FF"/>';for(var i=0;i<3;i++)s+='<circle r="8" fill="#FDE68A" stroke="#B45309" stroke-width="2"><animateMotion dur="6s" begin="'+(i*2)+'s" repeatCount="indefinite" path="'+d+'"/></circle>';}});
   /* 오늘 작업 품목 (2줄째 오른쪽 빈칸) */
@@ -571,26 +599,54 @@ function drawFlow(R){lastFlowR=R;var G=geo(),VW=G.VW,cw=G.cw,P=paths();
   s+='<g transform="translate('+bx+','+by+')"><rect width="'+cw+'" height="'+bh+'" rx="14" fill="#0B1220" fill-opacity=".9" stroke="#22324F"/><text x="16" y="'+(fN+8)+'" class="stName" style="font-size:'+fB+'px">오늘 작업 품목 '+R.nStart+'개</text>';
   if(!lines.length)s+='<text x="16" y="'+(fN+44)+'" class="stSub" style="font-size:'+fS+'px">'+(R.today?'「작업 시작」 전':'생산 기록 없음')+'</text>';
   lines.forEach(function(t,i){var yy=fN+46+i*(fS+16);s+='<circle cx="24" cy="'+(yy-fS*.35)+'" r="6" fill="'+(t.indexOf('생지')===0?'#38BDF8':'#F59E0B')+'"/><text x="38" y="'+yy+'" class="stVal" style="font-size:'+fS+'px">'+e(fitT(t,fS,cw-48))+'</text>'});s+='</g>';
-  ST.forEach(function(t){var st=R.S[t.id]||{st:'none'},c=COL[st.st],X=CX(t.c),Y=t.r===1?Y1:Y2,k=t.ccp?KC:KM,gen=st.st==='gen',idle=gen||st.st==='none';
-    var mk=MCH[t.m](0,0,st.st==='run'||(t.id==='proof'&&R.P.main==='run')||(t.id==='weigh'&&R.P.main==='run'));
-    var top=Y+mk[1]*k;
+  /* v009: 키오스크 기록으로 가동 중인 CCP 설비는 크게·움직이게, 지금 공정과 관계없는 설비(일반 공정·기록 없음)는 작게 */
+  var busy=R.nStart>0||ST.some(function(t){var x=R.S[t.id];return t.ccp&&x&&x.st!=='gen'&&x.st!=='none'});
+  function tierOf(t){var x=(R.S[t.id]||{}).st;if(t.ccp&&x==='run')return 2;if(!busy)return 1;return (!x||x==='gen'||x==='none')?0:1;}
+  var fNs=Math.round(fN*.76),fSs=Math.round(fS*.95),cwS=Math.round(cw*.8);
+  var LAY=ST.map(function(t){var st=R.S[t.id]||{st:'none'},tr=tierOf(t),gen=st.st==='gen';
+    return {t:t,st:st,tr:tr,ph:tr===0?(fNs+fSs+30):gen?(fN+fS+40):t.ccp?(fN+fS+fB+fV+52):(fN+fS+fB+fV+40)};});
+  function r1Bottom(c){var b=Y1+28;LAY.forEach(function(L){if(L.t.r===1&&L.t.c===c)b=Y1+28+L.ph});return b;}
+  var runNm=LAY.filter(function(L){return L.tr===2}).map(function(L){return L.t.nm});
+  if(runNm.length)s+='<g><circle cx="'+(fitLane+16)+'" cy="18" r="8" fill="#7DF9FF" class="ledb"/><text class="nowRun" x="'+(fitLane+32)+'" y="27">지금 가동 중 · '+e(runNm.join(' · '))+'</text></g>';
+  LAY.sort(function(a,b){return a.tr-b.tr});
+  LAY.forEach(function(L){var t=L.t,st=L.st,tr=L.tr,c=COL[st.st],X=CX(t.c),Y=t.r===1?Y1:Y2,gen=st.st==='gen',idle=gen||st.st==='none',foc=tr===2,sm=tr===0;
+    var act=st.st==='run'||(t.id==='proof'&&R.P.main==='run')||(t.id==='weigh'&&R.P.main==='run');
+    var mk=MCH[t.m](0,0,act,foc);
+    var k=sm?KS:foc?KF:(t.ccp?KC:KM);
+    if(foc){var minTop=t.r===1?38:r1Bottom(t.c)+46;k=Math.max(t.ccp?KC:KM,Math.min(KF,(Y-minTop)/(-mk[1])));}
+    var top=Y+mk[1]*k,cwT=sm?cwS:cw;
     s+='<g>';
     /* 바닥 그림자 · 상태 불빛 · CCP 받침 */
     s+='<ellipse cx="'+X+'" cy="'+(Y+16)+'" rx="'+(92*k)+'" ry="'+(26*k)+'" fill="#000" opacity=".45"/>';
-    if(t.ccp)s+='<ellipse cx="'+X+'" cy="'+(Y+16)+'" rx="'+(104*k)+'" ry="'+(31*k)+'" fill="#E53935" fill-opacity=".16" stroke="#EF4444" stroke-width="3" stroke-dasharray="12 8" class="ccpRing"/>';
-    if(!idle)s+='<ellipse cx="'+X+'" cy="'+(Y+16)+'" rx="'+(96*k)+'" ry="'+(30*k)+'" fill="'+c+'" class="halo" opacity=".4"/>';
-    s+='<g filter="url(#sh)" transform="translate('+X+','+Y+') scale('+k+')">'+mk[0]+'</g>';
-    s+='<line x1="'+X+'" y1="'+(top-22)+'" x2="'+X+'" y2="'+(top-6)+'" stroke="#334155" stroke-width="2.5"/><circle cx="'+X+'" cy="'+(top-24)+'" r="9" fill="'+c+'" stroke="#0B1220" stroke-width="2"'+(st.st==='run'||st.st==='wait'||st.st==='bad'?' class="ledb"':'')+'/>';
-    var px=X-cw/2,py=Y+28,ph=gen?(fN+fS+40):t.ccp?(fN+fS+fB+fV+52):(fN+fS+fB+fV+40);
-    if(t.ccp){s+='<rect x="'+(px-5)+'" y="'+(py-5)+'" width="'+(cw+10)+'" height="'+(ph+10)+'" rx="16" fill="none" stroke="#EF4444" stroke-width="6" opacity=".55" filter="url(#ccpGlow)" class="ccpGlow"/>';
-      s+='<rect x="'+px+'" y="'+py+'" width="'+cw+'" height="'+ph+'" rx="13" fill="url(#gCcp)" stroke="'+(idle?'#EF4444':c)+'" stroke-width="4"/>';
+    if(t.ccp&&!sm)s+='<ellipse cx="'+X+'" cy="'+(Y+16)+'" rx="'+(104*k)+'" ry="'+(31*k)+'" fill="#E53935" fill-opacity=".16" stroke="#EF4444" stroke-width="3" stroke-dasharray="12 8" class="ccpRing"/>';
+    if(!idle&&!sm)s+='<ellipse cx="'+X+'" cy="'+(Y+16)+'" rx="'+(96*k)+'" ry="'+(30*k)+'" fill="'+c+'" class="halo" opacity=".4"/>';
+    if(foc)[0,.9].forEach(function(dl){s+='<ellipse class="pulse" style="animation-delay:'+dl+'s" cx="'+X+'" cy="'+(Y+16)+'" rx="'+(84*k)+'" ry="'+(22*k)+'" fill="none" stroke="'+c+'" stroke-width="4"/>'});
+    var body=foc&&(t.m==='cream'||t.m==='mixer')?'<g class="vib">'+mk[0]+'</g>':mk[0];
+    s+='<g filter="url(#sh)" transform="translate('+X+','+Y+') scale('+k.toFixed(3)+')"'+(sm?' opacity=".5"':'')+'>'+body+'</g>';
+    if(foc){var ly=top-22;
+      s+='<line x1="'+X+'" y1="'+(top-12)+'" x2="'+X+'" y2="'+(top-2)+'" stroke="#334155" stroke-width="3"/>'+
+        '<g transform="translate('+X+','+ly+')"><g class="spinB"><path d="M0,0 L78,-14 L78,14Z M0,0 L-78,-14 L-78,14Z" fill="url(#gRay)"/></g></g>'+
+        '<circle class="pulse" cx="'+X+'" cy="'+ly+'" r="15" fill="none" stroke="#7DF9FF" stroke-width="3"/>'+
+        '<circle cx="'+X+'" cy="'+ly+'" r="11" fill="#7DF9FF" stroke="#fff" stroke-width="2.5"/>';}
+    else s+='<line x1="'+X+'" y1="'+(top-(sm?14:22))+'" x2="'+X+'" y2="'+(top-6)+'" stroke="#334155" stroke-width="2.5"/><circle cx="'+X+'" cy="'+(top-(sm?16:24))+'" r="'+(sm?6:9)+'" fill="'+c+'" stroke="#0B1220" stroke-width="2"'+(!sm&&(st.st==='run'||st.st==='wait'||st.st==='bad')?' class="ledb"':'')+'/>';
+    var px=X-cwT/2,py=Y+28,ph=L.ph;
+    if(sm){
+      s+='<rect x="'+px+'" y="'+py+'" width="'+cwT+'" height="'+ph+'" rx="11" fill="#0A1222" stroke="'+(t.ccp?'#7F1D1D':'#22324F')+'" stroke-width="1.5"/>';
+      if(t.ccp){var bws=Math.round(fSs*3.1);s+='<rect x="'+(px-5)+'" y="'+(py-12)+'" width="'+bws+'" height="'+(fSs+6)+'" rx="5" fill="#B91C1C"/><text x="'+(px-5+bws/2)+'" y="'+(py-12+fSs*.86)+'" text-anchor="middle" style="font:900 '+Math.round(fSs*.82)+'px Pretendard;fill:#fff;letter-spacing:.1em">CCP</text>';}
+      s+='<text class="stName" x="'+X+'" y="'+(py+fNs+9)+'" text-anchor="middle" style="font-size:'+fNs+'px;fill:#8FA0BC">'+e(fitT(t.nm,fNs,cwT-10))+'</text>';
+      s+='<text class="stBadge" x="'+X+'" y="'+(py+fNs+fSs+17)+'" text-anchor="middle" fill="#7C8AA5" style="font-size:'+fSs+'px">● '+e(fitT(gen?'일반 공정':(st.lab||STX[st.st]),fSs,cwT-34))+'</text>';
+      s+='</g>';return;}
+    if(t.ccp){s+='<rect x="'+(px-5)+'" y="'+(py-5)+'" width="'+(cw+10)+'" height="'+(ph+10)+'" rx="16" fill="none" stroke="'+(foc?c:'#EF4444')+'" stroke-width="'+(foc?9:6)+'" opacity=".6" filter="url(#ccpGlow)" class="'+(foc?'focusGlow':'ccpGlow')+'"/>';
+      s+='<rect x="'+px+'" y="'+py+'" width="'+cw+'" height="'+ph+'" rx="13" fill="url(#gCcp)" stroke="'+(idle?'#EF4444':c)+'" stroke-width="'+(foc?5:4)+'"/>';
+      if(foc)s+='<rect x="'+(px+3)+'" y="'+(py+3)+'" width="'+(cw-6)+'" height="'+(ph-6)+'" rx="11" fill="none" stroke="#E0F7FF" stroke-width="2.5" stroke-dasharray="16 14" class="march"/>';
       s+='<rect x="'+px+'" y="'+py+'" width="'+cw+'" height="7" rx="3" fill="#E53935"/>';}
     else s+='<rect x="'+px+'" y="'+py+'" width="'+cw+'" height="'+ph+'" rx="12" fill="#0A1222" stroke="'+(gen?'#22324F':c)+'" stroke-width="'+(idle?1.5:2.5)+'"'+(gen?' opacity=".85"':'')+'/>';
     if(t.ccp){var bw=Math.round(fB*3.6);s+='<rect x="'+(px-8)+'" y="'+(py-17)+'" width="'+bw+'" height="'+(fB+12)+'" rx="7" fill="#E53935" stroke="#FCA5A5" stroke-width="1.5"/><text x="'+(px-8+bw/2)+'" y="'+(py-17+fB+3)+'" text-anchor="middle" style="font:900 '+fB+'px Pretendard;fill:#fff;letter-spacing:.1em">CCP</text>';}
+    if(foc){var bw2=Math.round(fB*5.2),qx=px+cw-bw2-2;s+='<rect x="'+qx+'" y="'+(py-17)+'" width="'+bw2+'" height="'+(fB+12)+'" rx="7" fill="#7DF9FF" stroke="#E0F7FF" stroke-width="1.5"/><circle cx="'+(qx+fB*.85)+'" cy="'+(py-17+(fB+12)/2)+'" r="'+(fB*.27)+'" fill="#04111F" class="ledb"/><text x="'+(qx+fB*1.45)+'" y="'+(py-17+fB+3)+'" style="font:900 '+fB+'px Pretendard;fill:#04111F">가동 중</text>';}
     var y0=py+(t.ccp?10:0);
     s+='<text class="stName" x="'+X+'" y="'+(y0+fN+8)+'" text-anchor="middle" style="font-size:'+fN+'px'+(t.ccp?';fill:#FFE4E6':'')+'">'+e(t.nm)+'</text>';
     s+='<text class="stSub" x="'+X+'" y="'+(y0+fN+fS+16)+'" text-anchor="middle" style="font-size:'+fS+'px">'+e(fitT(t.eq,fS,cw-16))+'</text>';
-    if(!gen){var yb=y0+fN+fS+fB+26;s+='<circle cx="'+(px+18)+'" cy="'+(yb-fB*.36)+'" r="7" fill="'+c+'"/><text class="stBadge" x="'+(px+32)+'" y="'+yb+'" fill="'+c+'" style="font-size:'+fB+'px">'+e(fitT(st.lab||STX[st.st],fB,cw-44))+'</text>';
+    if(!gen){var yb=y0+fN+fS+fB+26;s+='<circle cx="'+(px+18)+'" cy="'+(yb-fB*.36)+'" r="7" fill="'+c+'"'+(foc?' class="ledb"':'')+'/><text class="stBadge" x="'+(px+32)+'" y="'+yb+'" fill="'+c+'" style="font-size:'+fB+'px">'+e(fitT(st.lab||STX[st.st],fB,cw-44))+'</text>';
       s+='<text class="stVal" x="'+X+'" y="'+(yb+fV+8)+'" text-anchor="middle" fill="#FDE68A" style="font-size:'+fV+'px">'+e(fitT(st.val||'',fV,cw-14))+'</text>';}
     else s+='<text class="stBadge" x="'+X+'" y="'+(y0+fN+fS+fB+22)+'" text-anchor="middle" fill="#7C8AA5" style="font-size:'+fS+'px">● 일반 공정</text>';
     s+='</g>';
