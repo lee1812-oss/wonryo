@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v030|2026-12-16 10:23-->
+<!--APPVER:v031|2026-12-16 10:32-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -36,6 +36,7 @@ v027(12/15): 품목별 생산 기록(급냉·금속·생산량·소비기한·�
 v028(12/16): 내포장·생산량을 실제 흐름대로: 컨베이어 옆 랙 쟁반의 성형 생지 → 봉지에 담기 → 실링기가 눌러 봉함(열선 빛) → 실링된 벌크 봉지가 금속검출 통과 → 외포장대에서 박스에 담기·테이프 봉함 박스 적재. 성형 컨베이어 위 상자(롤러 덮개) 삭제, 반죽은 한 벨트를 따라 모양 잡혀 랙으로. 내포장·외포장도 그날 앞 공정 기록이 들어오면 계속 움직임.
 v029(12/16): 냉동·냉장 카드의 큰 온도 숫자를 오른쪽 「현황판 실시간」 사진과 같은 장면의 판독값으로 맞춤(카메라 PC cam v047이 보내는 사진마다 그 장면을 바로 읽어 같이 보냄, live v045). 실시간이 끊기면 예전처럼 서버 기록값. 상태(정상·일시 상승)는 서버 기준 그대로.
 v030(12/16): 실시간 사진은 들어오는데 그 장면 숫자를 못 읽을 때는 큰 온도 아래 줄에 「사진 판독 안 됨」을 붙여 사진과 숫자가 다른 이유를 보여 줌(live v046: 한 장면 못 읽어도 10초는 마지막 판독 유지).
+v031(12/16): 카메라 PC 부담 때문에 현황판 판독을 5초마다로 줄임(cam v048) → 큰 온도 아래 줄에 그 판독 시각(초까지)을 「현황판 판독」으로 표시.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -314,7 +315,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v030',BUILT='2026-12-16 10:23';
+var APP_VER='v031',BUILT='2026-12-16 10:32';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -944,17 +945,17 @@ function sparkD(d){var p=(FZ.ser[d.id]||[]).filter(function(x){return fzPt(d,x[1
    숨긴 live.html이 카메라 PC에서 사진과 함께 받는 판독(info.val)을 1초마다 읽어 큰 숫자·막대를 바로 고침.
    사진이 15초 넘게 안 들어오거나(실시간 끊김) 숫자를 못 읽으면 서버 기록값으로 돌아감. 상태 글자(정상·일시 상승)는 서버 판단 그대로. */
 function fzLiveV(id){var P=PAN[id];return P&&P.lv!=null&&Date.now()-(P.lvAt||0)<15000?P.lv:null;}
-function fzLiveMeta(){return kd().toISOString().slice(11,19)+' 실시간 · 사진과 같은 장면';}
+function fzLiveMeta(id){var P=PAN[id];return kd(P&&P.lvRead||Date.now()).toISOString().slice(11,19)+' 현황판 판독';}
 function fzNumC(d,k,v,old){return old?'#64748B':(k==='bad'||(v!=null&&v>d.limit+6))?'#EF4444':'#7DF9FF';}
 function fzBars(d,v,show){var bars='';for(var i=0;i<12;i++){var tv=d.lo!=null?(d.lo-2+i*(d.limit-d.lo+5)/11):(d.limit-8+i*1.5),on=v!=null&&v>=tv;var bc=tv>d.limit+3?'#EF4444':tv>d.limit||(d.lo!=null&&tv<d.lo)?'#F59E0B':'#22C55E';bars+='<i style="'+(on&&show?'background:'+bc+';box-shadow:0 0 .35rem '+bc:'')+'"></i>'}return bars;}
 function fzSync(id){var fv=$('fv_'+id);if(!fv)return;var d=null;(FZ.devs||[]).forEach(function(x){if(x.id===id)d=x});if(!d)return;
   var L=fzLiveV(id),P=PAN[id];if(L==null){if(P&&(P.synced||!!P.lvMiss!==!!P.missShown)){P.synced=0;render();}return;}
   P.synced=1;var t=f1(L);if(fv.firstChild&&fv.firstChild.nodeValue!==t){fv.firstChild.nodeValue=t;var s=fzState(d);fv.style.setProperty('--c2',fzNumC(d,FZC[s[0]],L,false));var fb=$('fb_'+id);if(fb)fb.innerHTML=fzBars(d,L,true);}
-  var fm=$('fm_'+id);if(fm)fm.textContent=fzLiveMeta();}
+  var fm=$('fm_'+id);if(fm)fm.textContent=fzLiveMeta(id);}
 function drawFz(R){var h='';
   R.fl.forEach(function(d){var s=fzState(d),k=FZC[s[0]],c=COL[k],L=fzLiveV(d.id),vv=L!=null?L:d.v,show=vv!=null&&(L!=null||s[1]!=='신호 끊김');var old=L==null&&show&&(s[1]==='숫자 못 읽음'||s[1]==='제상 중');
     var bars=fzBars(d,vv,show);
-    var P0=PAN[d.id];if(P0)P0.missShown=!!(L==null&&P0.lvMiss);var meta=L!=null?fzLiveMeta():(P0&&P0.missShown&&s[1]!=='신호 끊김')?((d.vt?hmT(d.vt)+' 측정':'측정값 없음')+' · 사진 판독 안 됨'):s[1]==='신호 끊김'?(d.seen?hmT(d.seen)+'부터 신호 없음':'신호 없음'):!d.vt?'측정값 없음':old?(hmT(d.vt)+' 마지막 값'):hmT(d.vt)+' 측정';
+    var P0=PAN[d.id];if(P0)P0.missShown=!!(L==null&&P0.lvMiss);var meta=L!=null?fzLiveMeta(d.id):(P0&&P0.missShown&&s[1]!=='신호 끊김')?((d.vt?hmT(d.vt)+' 측정':'측정값 없음')+' · 사진 판독 안 됨'):s[1]==='신호 끊김'?(d.seen?hmT(d.seen)+'부터 신호 없음':'신호 없음'):!d.vt?'측정값 없음':old?(hmT(d.vt)+' 마지막 값'):hmT(d.vt)+' 측정';
     h+='<section class="card fz"><div class="ch" style="--c:#0E7490"><span>'+e(d.label)+'</span><span class="st'+(k==='wait'||k==='bad'?' blink':'')+'" style="--c:'+c+'"><i></i>'+e(s[1])+'</span></div>'+
       '<div class="fbig fbx"><div class="fv seg7" id="fv_'+d.id+'" style="--c2:'+fzNumC(d,k,vv,old)+'">'+(show?f1(vv):'--.-')+'<small>℃</small></div>'+panBox(d.id)+'</div><div class="fm2"><span id="fm_'+d.id+'">'+e(meta)+'</span> · 기준 '+e(fzStd(d))+'</div><div class="fbar" id="fb_'+d.id+'">'+bars+'</div>'+sparkD(d)+'</section>';});
   if(!R.fl.length){var pids=Object.keys(PAN).sort(function(a,b){return FZ_ORDER.indexOf(FZ_NAME[a]||PAN[a].nm)-FZ_ORDER.indexOf(FZ_NAME[b]||PAN[b].nm)});
@@ -1020,7 +1021,7 @@ function drawItems(R){var M=R.M,h='',n=M.order.length,EC=M.ec||{},PR=(EC.req&&EC
 function render(){var R=compute();drawLeds(R);drawGauges(R);drawFlow(R);drawFz(R);drawItems(R);}
 
 /* ---------- 실시간 카메라 ---------- */
-var camF=null,PAN={},lastFzR=null,PANURL='https://lee1812-oss.github.io/drawbread/freezer/live.html?v=046&ro=1';
+var camF=null,PAN={},lastFzR=null,PANURL='https://lee1812-oss.github.io/drawbread/freezer/live.html?v=047&ro=1';
 /* v007: 「실시간 웹캠」 칸을 없애고, 냉동고 지킴이 실시간 화면(live.html)을 화면 밖에 숨겨 두고
    각 냉동고의 노란 숫자 칸(현황판 온도 표시) 둘레만 잘라 냉동고 카드 안에 그림. 카메라 연결 수는 예전과 같음(1개 창). */
 function camInit(){camF=document.createElement('iframe');camF.id='camHide';camF.title='냉동·냉장 창고 현황판 카메라(숨김)';camF.setAttribute('aria-hidden','true');camF.tabIndex=-1;camF.src=PANURL;document.body.appendChild(camF);setInterval(panTick,1000);}
@@ -1030,7 +1031,7 @@ function panTick(){var d;try{d=camF&&camF.contentDocument}catch(x){d=null}if(!d)
     var nm=t.querySelector('.nm');P.nm=nm?nm.textContent:'';var c=d.getElementById('c_'+id);P.chip=c?c.textContent:'';var v=d.getElementById('v_'+id);P.val=v?String(v.childNodes[0]&&v.childNodes[0].nodeValue||'').trim():'';
     var b=d.getElementById('b_'+id);P.roi=b&&b.style.display==='block'&&/%$/.test(b.style.left)?{nx:parseFloat(b.style.left)/100,ny:parseFloat(b.style.top)/100,nw:parseFloat(b.style.width)/100,nh:parseFloat(b.style.height)/100}:null;
     /* v029: live.html v045부터 실시간이면 v_ 칸에 「보낸 사진과 같은 장면」을 카메라 PC가 바로 읽은 값을 쓰고 data-src='lv' 표시. 그때만 큰 온도에 씀 */
-    var vs=v&&v.getAttribute('data-src');P.lvMiss=vs==='lvmiss';var lvOn=vs==='lv',lv=lvOn&&/^-?\d+(\.\d+)?$/.test(P.val)?parseFloat(P.val):NaN;if(isFinite(lv)){P.lv=lv;P.lvAt=Date.now();}else P.lv=null;
+    var vs=v&&v.getAttribute('data-src');P.lvMiss=vs==='lvmiss';var lvOn=vs==='lv',lv=lvOn&&/^-?\d+(\.\d+)?$/.test(P.val)?parseFloat(P.val):NaN;if(isFinite(lv)){P.lv=lv;P.lvAt=Date.now();P.lvRead=parseInt(v.getAttribute('data-at'),10)||Date.now();}else P.lv=null;
     var im=d.getElementById('i_'+id),src=im&&im.getAttribute('src');if(src&&src!==P.src){P.src=src;P.at=Date.now();var I=new Image();I.onload=function(){P.img=I;panDraw(id)};I.src=src;}else panDraw(id);});
   if(add&&lastFzR&&!lastFzR.fl.length)drawFz(lastFzR);
   Object.keys(PAN).forEach(fzSync);}
