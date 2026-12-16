@@ -23,7 +23,7 @@
      종료 신호를 보낼 때 그날 생산·CCP 기록(No.46 출력과 같은 양식 글, @표기)을 만들어 종료 줄 안(pm)에 같이 담음 →
      사무실 PC 감시(khaccp_watch.ps1)가 받으면 print\outbox\posbank 에 넣고, 출력 대기 폴더가 사무실 포스뱅크(COM-LEE 00 포스뱅크)로 1장 출력.
      값은 키오스크 입력값 그대로(바꾸지 않음), 판정은 앱 한계기준 검사(ccpRowState) 그대로. 글 만들기가 실패해도 종료 신호는 그대로 보냄. */
-  const VER = 'v006', BUILT = '2026-12-16 18:20';   /* v006: 종료 때 생산·CCP 기록을 같이 보내 사무실 포스뱅크로 출력 · v005 (생산실 앱 v036): 품목제조보고 전 제품·원료 생지 문구 */
+  const VER = 'v006', BUILT = '2026-12-16 18:05';   /* v006: 종료 때 생산·CCP 기록을 같이 보내 사무실 포스뱅크로 출력 · v005 (생산실 앱 v036): 품목제조보고 전 제품·원료 생지 문구 */
   const SV = {
     ok: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2E7D32"/><path d="M6.5 12.5l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     warn: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.2L23 21.5H1z" fill="#E65100"/><path d="M12 9v6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.5" fill="#fff"/></svg>',
