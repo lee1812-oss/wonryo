@@ -2,7 +2,7 @@
 <html lang="ko"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>육안검사일지 v102 — 빵을그리다(주)</title>
+<title>육안검사일지 v103 — 빵을그리다(주)</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -327,7 +327,7 @@ table.data-table td.num{text-align:right;font-family:'DM Mono',monospace;font-si
   <div class="sb-brand">
     <div class="sb-brand-name">📋 육안검사일지</div>
     <div class="sb-brand-sub">빵을그리다(주) · HACCP 관리</div>
-    <div style="margin-top:6px;font-size:12.5px;font-weight:800;color:#fff;background:#1f4e79;display:inline-block;padding:3px 9px;border-radius:7px;white-space:nowrap">v102 · 2026.12.16 09:32 업데이트</div>
+    <div style="margin-top:6px;font-size:12.5px;font-weight:800;color:#fff;background:#1f4e79;display:inline-block;padding:3px 9px;border-radius:7px;white-space:nowrap">v103 · 2026.12.16 10:59 업데이트</div>
   </div>
 
   <div class="sb-section">메뉴</div>
@@ -5013,7 +5013,7 @@ function init(){
 //   · 신규 입력에서 품목만 고르면 고정값 자동 반영, 수정 가능 / 변동값만 손으로 입력
 //   · 2026-09-14 이후 일지는 신양식(A4 가로, 18열)으로 입력·인쇄, 그 이전 일지는 기존 양식 그대로 조회·인쇄
 // ═══════════════════════════════════════════════════════════════════
-const APP_VER        = 'v102';
+const APP_VER        = 'v103';
 const NEW_FORM_START_DEFAULT = '2026-09-14';
 function NEW_FORM_START_(){ return (typeof cfg==='object' && cfg && isValidDate(cfg.newFormStart)) ? cfg.newFormStart : NEW_FORM_START_DEFAULT; }
 const ALLERGEN_LIST  = ['난류','우유','메밀','땅콩','대두','밀','고등어','게','새우','돼지고기','복숭아','토마토','아황산류','호두','닭고기','쇠고기','오징어','조개류','잣'];
@@ -9187,4 +9187,31 @@ setTimeout(inspPostLast, 3000); setInterval(inspPostLast, 30000);
 })();
 </script>
 
+
+<script>
+/* v103 (2026-12-16) 품목표 보관 기준 보정 — 이혜영 상무님 결정 12/16 「코코넛 슈가 실온 반영 / 특란 실온 유통 입고 관리는 냉장」
+   · 지난 일지 기록(entries)은 고치지 않고 품목표(itemMaster)만 보정. 열 때마다 확인(같은 값이면 아무것도 안 함) */
+(function(){
+  const NOTE_CS='상무님 결정 12/16: 상온 원료';
+  const NOTE_EGG='상무님 결정 12/16: 실온 유통으로 입고, 입고 후 냉장 관리';
+  function fix(){
+    if(typeof itemMaster==='undefined' || !Array.isArray(itemMaster)) return 0;
+    let n=0;
+    itemMaster.forEach(m=>{ if(String(m.name||'').replace(/\s+/g,'')==='코코넛슈가' && !(m.store==='실온' && m.storeManual && m.storeReason===NOTE_CS)){ m.store='실온'; m.storeManual=true; m.storeReason=NOTE_CS; n++; } });
+    const eggs=itemMaster.filter(m=>String(m.name||'').replace(/\s+/g,'')==='W5특란');
+    if(eggs.length){
+      const keep = eggs.find(m=>m.id==='id_1781786275829_3ayow') || eggs.slice().sort((a,b)=>String((b.lastUse||{}).date||'').localeCompare(String((a.lastUse||{}).date||'')))[0];
+      eggs.filter(m=>m!==keep).forEach(d=>{ ['certRefCode','allergen','code','spec','unit','cert'].forEach(f=>{ if((keep[f]===undefined||keep[f]===''||keep[f]===0) && d[f]) keep[f]=d[f]; }); const i=itemMaster.indexOf(d); if(i>=0){ itemMaster.splice(i,1); n++; } });
+      if(!(keep.store==='냉장' && keep.storeManual && keep.storeReason===NOTE_EGG)){ keep.store='냉장'; keep.storeManual=true; keep.storeReason=NOTE_EGG; keep.note=(keep.note&&!/실온 유통/.test(keep.note)?keep.note+' / ':'')+'실온 유통으로 입고, 입고 후 냉장 관리(공급처 알누리·(주)서울푸드시스템)'; n++; }
+    }
+    if(n){ try{ saveItems(); }catch(e){} try{ if(typeof renderItems==='function') renderItems(); }catch(e){} }
+    return n;
+  }
+  window.v103FixItems=fix;
+  const FLAG='wonryo_v103_store_fix';
+  function go(){ try{ if(localStorage.getItem(FLAG)) return; if(typeof itemMaster==='undefined'||!itemMaster.length) return; fix(); localStorage.setItem(FLAG, new Date().toISOString()); }catch(e){ console.warn('v103 보정', e); } }
+  if(document.readyState==='complete') setTimeout(go,1500); else window.addEventListener('load',()=>setTimeout(go,1500));
+  setTimeout(go, 6000);
+})();
+</script>
 </body></html>
