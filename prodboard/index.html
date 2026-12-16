@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v033|2026-12-16 10:44-->
+<!--APPVER:v034|2026-12-16 17:59-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -39,6 +39,7 @@ v030(12/16): 실시간 사진은 들어오는데 그 장면 숫자를 못 읽을
 v031(12/16): 카메라 PC 부담 때문에 현황판 판독을 5초마다로 줄임(cam v048) → 큰 온도 아래 줄에 그 판독 시각(초까지)을 「현황판 판독」으로 표시.
 v032(12/16): 큰 온도 = 카메라의 화면용 빠른 판독과 정식 판독 중 더 최근 값(live v048, 빠른 판독은 믿음도 65% 이상만). 45초마다 받는 서버값 때문에 사진보다 늦던 것 해소. 숫자 색이 회색으로 남던 것 고침.
 v033(12/16): live v049 연결(빠른 판독은 직전·정식 판독과 0.5℃ 이내일 때만 숫자로 씀).
+ v034(12/16): 최근 입력 기록을 시간 오름차순으로(최신 기록이 맨 아래). 최근 24건, 넘치면 오래된 쪽이 위로 가려짐.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -317,7 +318,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v033',BUILT='2026-12-16 10:44';
+var APP_VER='v034',BUILT='2026-12-16 17:59';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -1017,8 +1018,8 @@ function drawItems(R){var M=R.M,h='',n=M.order.length,EC=M.ec||{},PR=(EC.req&&EC
     h+='<div class="irow2"><div class="in"><div class="v">'+e(short(it.name))+'</div><div class="s">'+e(c+' · '+kind)+'</div><div class="s s2">'+e(it.ws?'시작 입력 '+hmOf(it.ws)+' '+(it.by||''):'')+'</div></div>'+cs2.map(cell).join('')+'</div>';});
   $('ilist').className='ilist n'+Math.min(n,4);
   $('ilist').innerHTML=h;$('itemsN').textContent=M.order.length?M.order.length+'품목 · K-HACCP 일지·품목보고 기준':'';
-  var fh='';M.ev.slice(0,24).forEach(function(ev){fh+='<div class="fi'+(ev.bad&&ev.bad.length?' bad':'')+'"><span class="tm mono">'+e(ev.tm||'')+'</span><div class="tx">'+ev.tx.replace(/class="tag"/g,'class="tg"')+(ev.who?'<small>'+e(ev.who)+'</small>':'')+'</div></div>'});
-  $('feed').innerHTML=fh||'<div class="empty" style="font-size:.95rem">'+(R.today?'오늘 입력된 기록이 아직 없습니다':'기록 없음')+'</div>';$('feedN').textContent=M.ev.length?M.ev.length+'건 · 최신순':'';}
+  var fh='';/* v034: 최신 기록이 맨 아래(시간 오름차순). 최근 24건만, 넘치면 오래된 쪽이 위로 가려짐 */M.ev.slice(0,24).reverse().forEach(function(ev){fh+='<div class="fi'+(ev.bad&&ev.bad.length?' bad':'')+'"><span class="tm mono">'+e(ev.tm||'')+'</span><div class="tx">'+ev.tx.replace(/class="tag"/g,'class="tg"')+(ev.who?'<small>'+e(ev.who)+'</small>':'')+'</div></div>'});
+  $('feed').innerHTML=fh||'<div class="empty" style="font-size:.95rem">'+(R.today?'오늘 입력된 기록이 아직 없습니다':'기록 없음')+'</div>';$('feedN').textContent=M.ev.length?M.ev.length+'건 · 최신 기록이 아래':'';var fdE=$('feed');fdE.scrollTop=fdE.scrollHeight;}
 
 function render(){var R=compute();drawLeds(R);drawGauges(R);drawFlow(R);drawFz(R);drawItems(R);}
 
