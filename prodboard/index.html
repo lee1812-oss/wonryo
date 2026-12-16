@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v032|2026-12-16 10:41-->
+<!--APPVER:v033|2026-12-16 10:44-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -38,6 +38,7 @@ v029(12/16): 냉동·냉장 카드의 큰 온도 숫자를 오른쪽 「현황�
 v030(12/16): 실시간 사진은 들어오는데 그 장면 숫자를 못 읽을 때는 큰 온도 아래 줄에 「사진 판독 안 됨」을 붙여 사진과 숫자가 다른 이유를 보여 줌(live v046: 한 장면 못 읽어도 10초는 마지막 판독 유지).
 v031(12/16): 카메라 PC 부담 때문에 현황판 판독을 5초마다로 줄임(cam v048) → 큰 온도 아래 줄에 그 판독 시각(초까지)을 「현황판 판독」으로 표시.
 v032(12/16): 큰 온도 = 카메라의 화면용 빠른 판독과 정식 판독 중 더 최근 값(live v048, 빠른 판독은 믿음도 65% 이상만). 45초마다 받는 서버값 때문에 사진보다 늦던 것 해소. 숫자 색이 회색으로 남던 것 고침.
+v033(12/16): live v049 연결(빠른 판독은 직전·정식 판독과 0.5℃ 이내일 때만 숫자로 씀).
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -316,7 +317,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v032',BUILT='2026-12-16 10:41';
+var APP_VER='v033',BUILT='2026-12-16 10:44';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -1022,7 +1023,7 @@ function drawItems(R){var M=R.M,h='',n=M.order.length,EC=M.ec||{},PR=(EC.req&&EC
 function render(){var R=compute();drawLeds(R);drawGauges(R);drawFlow(R);drawFz(R);drawItems(R);}
 
 /* ---------- 실시간 카메라 ---------- */
-var camF=null,PAN={},lastFzR=null,PANURL='https://lee1812-oss.github.io/drawbread/freezer/live.html?v=048&ro=1';
+var camF=null,PAN={},lastFzR=null,PANURL='https://lee1812-oss.github.io/drawbread/freezer/live.html?v=049&ro=1';
 /* v007: 「실시간 웹캠」 칸을 없애고, 냉동고 지킴이 실시간 화면(live.html)을 화면 밖에 숨겨 두고
    각 냉동고의 노란 숫자 칸(현황판 온도 표시) 둘레만 잘라 냉동고 카드 안에 그림. 카메라 연결 수는 예전과 같음(1개 창). */
 function camInit(){camF=document.createElement('iframe');camF.id='camHide';camF.title='냉동·냉장 창고 현황판 카메라(숨김)';camF.setAttribute('aria-hidden','true');camF.tabIndex=-1;camF.src=PANURL;document.body.appendChild(camF);setInterval(panTick,1000);}
