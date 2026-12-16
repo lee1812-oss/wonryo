@@ -414,3 +414,10 @@
   8. 승인: entry.approve{by,at}, 목록 머리 「✍ 승인 대기 n건」(#v102apBtn). 승인 전 인쇄는 승인자 서명 그림(_signImgCache[2])·이름 빼고 비고에 「승인 전」. 승인 뒤 핵심 값이 바뀌면 approve 지우고 approveVoid 남김.
 - 김명우 과장 PC용: 드라이브 빵을그리다\재고관리 20261216_육안검사일지_최종본_v102_김명우과장PC용_v005.html(v004와 같은 내장 자료·_snapId). 과장님 PC 교체는 상무님 결정 후.
 - 시험: example.com 시험 탭에서 백업(12/11) 넣고 냉동 -17.0℃ 이탈·기록지·미판정 일괄·승인·인쇄까지 확인, 시험 자료 지움. 배포 주소 v102 표시 확인.
+
+
+## 오늘 작업 종료 → 사무실 포스뱅크 자동 출력 (생산실 앱 v039, field_dayend.js v006, 2026-12-16 Aside)
+- 이혜영 상무님 요청 「키오스크에서 작업을 종료하면 내 00포스뱅크 영수증 프린터로 출력되도록」.
+- 「오늘 작업 종료 보내기」 때 그날 생산·CCP 기록 글(No.46 kiosk_daily_print.js kdpBuild와 같은 @양식, 값은 입력값 그대로·판정은 ccpRowState)을 만들어 dayend 줄 n.pm에 같이 담음(실패해도 종료 신호는 그대로).
+- 사무실 PC 감시 khaccp_watch.ps1(2분마다)이 받으면 print\outbox\posbank\YYYYMMDD_HHMM_작업종료기록.txt → 출력 대기 폴더(1분마다)가 「COM-LEE 00 포스뱅크」로 1장. 같은 종료 신호는 한 번만(state dePrinted). pm이 없으면(옛 판) 「출력할 기록 글이 없습니다」 안내 한 장.
+- 시험: window.__dayEnd.printText('YYYY-MM-DD')로 글만 확인(보내지 않음).
