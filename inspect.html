@@ -2,7 +2,7 @@
 <html lang="ko"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>육안검사일지 v101 — 빵을그리다(주)</title>
+<title>육안검사일지 v102 — 빵을그리다(주)</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -327,7 +327,7 @@ table.data-table td.num{text-align:right;font-family:'DM Mono',monospace;font-si
   <div class="sb-brand">
     <div class="sb-brand-name">📋 육안검사일지</div>
     <div class="sb-brand-sub">빵을그리다(주) · HACCP 관리</div>
-    <div style="margin-top:6px;font-size:12.5px;font-weight:800;color:#fff;background:#1f4e79;display:inline-block;padding:3px 9px;border-radius:7px;white-space:nowrap">v101 · 2026.12.15 16:50 업데이트</div>
+    <div style="margin-top:6px;font-size:12.5px;font-weight:800;color:#fff;background:#1f4e79;display:inline-block;padding:3px 9px;border-radius:7px;white-space:nowrap">v102 · 2026.12.16 09:32 업데이트</div>
   </div>
 
   <div class="sb-section">메뉴</div>
@@ -5013,7 +5013,7 @@ function init(){
 //   · 신규 입력에서 품목만 고르면 고정값 자동 반영, 수정 가능 / 변동값만 손으로 입력
 //   · 2026-09-14 이후 일지는 신양식(A4 가로, 18열)으로 입력·인쇄, 그 이전 일지는 기존 양식 그대로 조회·인쇄
 // ═══════════════════════════════════════════════════════════════════
-const APP_VER        = 'v101';
+const APP_VER        = 'v102';
 const NEW_FORM_START_DEFAULT = '2026-09-14';
 function NEW_FORM_START_(){ return (typeof cfg==='object' && cfg && isValidDate(cfg.newFormStart)) ? cfg.newFormStart : NEW_FORM_START_DEFAULT; }
 const ALLERGEN_LIST  = ['난류','우유','메밀','땅콩','대두','밀','고등어','게','새우','돼지고기','복숭아','토마토','아황산류','호두','닭고기','쇠고기','오징어','조개류','잣'];
@@ -8744,6 +8744,446 @@ setTimeout(inspPostLast, 3000); setInterval(inspPostLast, 30000);
     if(el0 && last0 && (!el0.value || el0.value === ((typeof cfg === 'object' && cfg && cfg.signer1) || ''))) el0.value = last0;
   }catch(e){}
   window.__bnjAc = { hit, checkerOptions, itemOptions };
+})();
+</script>
+
+<style>
+/* v102 인증원 평가 14번 보완 */
+.v102p{margin:0 0 10px;border:2px solid #fca5a5;background:#fff7f7;border-radius:12px;padding:12px 14px;font-size:16px;line-height:1.5;color:#1f2937}
+.v102p.ok{border-color:#86efac;background:#f0fdf4}
+.v102p .v102t{font-size:18px;font-weight:800;margin-bottom:6px}
+.v102p.ng .v102t{color:#b91c1c}.v102p.ok .v102t{color:#15803d}
+.v102p .v102l{margin:4px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.v102p .v102l b{min-width:84px}
+.v102p .cb{background:#fee2e2;color:#991b1b;border-radius:6px;padding:1px 8px;font-weight:700}
+.v102p .cw{background:#ffedd5;color:#9a3412;border-radius:6px;padding:1px 8px;font-weight:700}
+.v102p .v102b{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.v102p .v102b button{font-size:16px;min-height:44px;padding:6px 14px}
+.v102p .ap{color:#15803d;font-weight:800}
+.v2ed .v102tl{display:block;margin:1px auto 0;font-size:9px;font-weight:800;border-radius:4px;padding:0 2px;cursor:pointer;white-space:nowrap;user-select:none}
+.v2ed .v102tl.need{background:#fee2e2;color:#b91c1c}.v2ed .v102tl.ok{background:#dcfce7;color:#15803d}.v2ed .v102tl.no{background:#ffedd5;color:#9a3412}
+.v2ed .v102dev{display:inline-block;font-size:9px;font-weight:800;border-radius:4px;padding:1px 3px;cursor:pointer;background:#fee2e2;color:#b91c1c;white-space:nowrap}
+.v2ed .v102dev.ok{background:#dcfce7;color:#15803d}
+.v2ed .v102hint{font-size:8.5px;font-weight:700;color:#1d4ed8;background:#dbeafe;border-radius:3px;padding:0 2px;cursor:pointer;white-space:nowrap}
+.v2ed select[data-f="passResult"]:has(option[value=""]:checked){background:#ffedd5;color:#b45309;font-weight:800}
+.v102m{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:99999;display:flex;align-items:center;justify-content:center}
+.v102m .bx{background:#fff;border-radius:14px;max-width:640px;width:94%;max-height:90vh;overflow:auto;padding:20px 22px;font-size:17px;line-height:1.55;color:#111827;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.v102m h3{margin:0 0 6px;font-size:20px}
+.v102m label{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-bottom:1px solid #eef0f3;cursor:pointer}
+.v102m input[type=checkbox]{width:22px;height:22px;flex:0 0 22px;margin-top:2px}
+.v102m .row{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.v102m .row input,.v102m .row select{font-size:17px;min-height:44px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px}
+.v102m .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.v102m .btns button{font-size:17px;min-height:50px;padding:6px 18px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;cursor:pointer}
+.v102m .btns .pri{background:#1f4e79;color:#fff;border-color:#1f4e79}
+.v102m .btns .bad{background:#b91c1c;color:#fff;border-color:#b91c1c}
+.v102m .note{font-size:14px;color:#4b5563;margin:4px 0 8px}
+.v102m table{width:100%;border-collapse:collapse;font-size:15px}
+.v102m td,.v102m th{border-bottom:1px solid #e5e7eb;padding:6px 4px;text-align:left}
+.v102al .v102chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.v102al .v102chips span{border:1px solid #cbd5e1;border-radius:14px;padding:2px 9px;font-size:13px;cursor:pointer;user-select:none;background:#fff}
+.v102al .v102chips span.on{background:#1f4e79;color:#fff;border-color:#1f4e79}
+</style>
+<script>
+/* ══ v102 (2026-12-16) 인증원 평가 선행요건 14번(원·부재료 입고검사) 보완 ══
+   근거: 식약처 「HACCP 평가(심사) 매뉴얼」 14번 기준·관리·현장, 육안검사일지 기준·자동화 매뉴얼 v002(이혜영 상무 12/16 결정)
+   2026-12-16 이후 일지에만 적용(지난 기록은 그대로 둠 — 지난 기록을 고치면 기록 조작이 되므로).
+   1. 빠진 칸 점검판: 입력 화면 위에 「꼭 채울 것 / 확인 권장」을 바로 보여 주고, 「작성 완료」 때 빠진 칸이 있으면 알림. 목록에는 「미완료」.
+   2. 차량 온도기록지 확인(냉장·냉동 품목, 공급처 차량별 ○/×) — 차량온도 칸 아래.
+   3. 차량온도·소비기한은 지난 기록으로 자동 채우지 않음(실제로 잰 값·포장 표시만). 소비기한은 「○○ 맞음」을 눌러 직접 확인.
+   4. 판정 기본값 없앰(「선택」) — 「미판정 → 적합」 버튼으로 한 번에. 육안 ×가 있으면 적합 불가.
+   5. 온도 이탈(냉동 -18℃ 초과, 냉장 10℃ 초과)인데 적합이면 판단 근거 4가지 + 판단자 기록 필수(매뉴얼 v002).
+   6. 보관구분은 품목표 기준으로 자동, 다르면 빨간 테두리.
+   7. 알레르기: 품목표에 원료별로 한 번 등록(22종 고르기 + 근거·확인일·확인자). 일지에 라벨 값을 적으면 품목표가 비어 있을 때 자동 등록, 다르면 「품목표와 다름」.
+      품목 관리 → 「원료별 알레르기 관리표」 인쇄.
+   8. 승인 기록: 승인 전 일지는 인쇄할 때 승인자 서명 그림을 찍지 않음. 목록 → 「승인 대기」에서 박태일·이혜영 상무 등 이름으로 승인(시각 기록). 승인 뒤 고치면 승인이 풀림.
+*/
+(function(){
+  const V102_START = '2026-12-16';
+  const SIGNERS = ['박태일','이혜영','황정기','김영복'];
+  const JUDGES = ['김명우','서재우','이정현','김기수','오승태','박태일','이혜영'];
+  const pad = n => String(n).padStart(2,'0');
+  const hmNow = () => { const d=new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); };
+  const nowStr = () => { const d=new Date(); return localISO(d)+' '+hmNow(); };
+  const curDate = () => (document.getElementById('f_date')?.value||'');
+  const applies = d => !d || !isValidDate(d) || d >= V102_START;
+  const isCold = r => !!r && (r.store==='냉동' || r.store==='냉장');
+  const tnum = v => { const s=String(v==null?'':v).replace(/−/g,'-').replace(/[^\d.\-]/g,''); if(!s||s==='-'||s==='.') return null; const n=parseFloat(s); return isNaN(n)?null:n; };
+  function tempDev(r){ const t=tnum(r.vehicleTemp); if(t==null) return false; if(r.store==='냉동') return t > -18; if(r.store==='냉장') return t > 10; return false; }
+  function devDone(r){ const d=r.devNote||{}; return !!(d.melt && d.frozen && d.pack && d.tlog && d.by); }
+  function masterOf(r){ if(!r) return null; if(r.id){ const m=itemMaster.find(i=>i.id===r.id); if(m) return m; } try{ return r.name ? matchMasterByName(r.name) : null; }catch(e){ return null; } }
+  const normA = s => String(s||'').replace(/\s+/g,'').split(/[,·\/]/).filter(Boolean).sort().join(',');
+
+  function rowIssues(r, e){
+    const out = []; if(!r || !r.name) return out;
+    if(!String(r.qty||'').trim()) out.push(['b','수량']);
+    if(!String(r.expiry||'').trim()) out.push(['b','소비기한']);
+    else if(r._auto && r._auto.expiry) out.push(['b','소비기한 자동값 확인']);
+    if(!r.store) out.push(['b','보관구분']);
+    if(isCold(r)){
+      const vt = String(r.vehicleTemp||'').trim() || String((e&&e.vehicleTemp)||'').trim();
+      if(!vt) out.push(['b','차량온도']);
+      else if(r._auto && r._auto.vehicleTemp) out.push(['b','차량온도 자동값 확인']);
+      if(r.tlog!=='○' && r.tlog!=='×') out.push(['b','온도기록지 확인']);
+      else if(r.tlog==='×') out.push(['w','온도기록지 없음(공급처 요청)']);
+    }
+    const m = masterOf(r);
+    if(m && m.store && r.store && m.store!==r.store) out.push(['w','보관구분이 품목표와 다름']);
+    const anyX = r.chk && Object.values(r.chk).includes('×');
+    if(!r.passResult) out.push(['b','판정']);
+    else if(r.passResult==='적합' && anyX) out.push(['b','육안 ×인데 적합']);
+    if(r.passResult==='적합' && tempDev(r) && !devDone(r)) out.push(['b','온도 이탈 판단 근거']);
+    if(r.passResult==='부적합' && (!r.unfitAction || r.unfitAction==='해당없음')) out.push(['b','부적합 조치']);
+    const al = String(r.allergen||'').trim();
+    if(!al) out.push(['w', (m && m.allergen) ? '알레르기' : '알레르기(품목표 미등록·라벨 확인)']);
+    else if(m && m.allergen && normA(al)!==normA(m.allergen)) out.push(['w','알레르기가 품목표와 다름(원료 변경?)']);
+    if(r.certOk==='×') out.push(['w','성적서 미수령']);
+    return out;
+  }
+  function entryIssues(e){
+    const out = [];
+    if(!isValidDate(e.date)) out.push(['b','입고날짜']);
+    if(!String(e.checker||'').trim()) out.push(['b','검사자']);
+    if(!String(e.inspTime||'').trim()) out.push(['w','검사 시각']);
+    const items = (e.items||[]).filter(i=>i && i.name);
+    if(!items.length) out.push(['b','품목']);
+    const agg = {}; const order = [];
+    items.forEach(r=>rowIssues(r,e).forEach(([lv,t])=>{ const k=lv+'|'+t; if(!(k in agg)){ agg[k]=0; order.push(k); } agg[k]++; }));
+    order.forEach(k=>{ const i=k.indexOf('|'); const lv=k.slice(0,i), t=k.slice(i+1); out.push([lv, agg[k]>1 ? `${t} ${agg[k]}줄` : t]); });
+    if(items.some(i=>i.passResult==='부적합')){ const nc=e.nc||{}; if(!nc.content) out.push(['b','부적합 내용']); if(!nc.action) out.push(['b','개선조치']); if(!nc.confirm) out.push(['b','조치 확인자']); }
+    return out;
+  }
+  window.v102EntryIssues = entryIssues;
+
+  // ── 1) 목록의 「누락」 표시: 12/16 이후 일지는 새 기준으로 ──
+  const _em = entryMissing;
+  entryMissing = function(e){
+    try{ if(e && isValidDate(e.date) && e.date >= V102_START) return entryIssues(e).filter(x=>x[0]==='b').map(x=>x[1]); }catch(err){}
+    return _em.apply(this, arguments);
+  };
+
+  // ── 2) 자동 채움: 차량온도·소비기한은 지난 기록으로 채우지 않음, 보관구분·알레르기는 품목표 ──
+  const _ap = applyProfileToRow;
+  applyProfileToRow = function(row){
+    const r = _ap.apply(this, arguments);
+    try{
+      if(!applies(curDate())) return r;
+      if(row._auto){
+        if(row._auto.expiry){ row.expiry=''; delete row._auto.expiry; }
+        if(row._auto.vehicleTemp && !row._vtBySup){ row.vehicleTemp=''; delete row._auto.vehicleTemp; }
+      }
+      const m = row.id ? itemMaster.find(i=>i.id===row.id) : null;
+      if(m && m.store && !row._storeUser) row.store = m.store;
+      if(m && m.allergen && !row.allergen) row.allergen = m.allergen;
+      if(!isCold(row)) row.tlog = '-'; else if(row.tlog==='-' || row.tlog==null) row.tlog = '';
+      if(supTlog[row.supplier] && isCold(row) && !row.tlog) row.tlog = supTlog[row.supplier];
+    }catch(e){}
+    return r;
+  };
+  const supTlog = {};   // 같은 차량(공급처)의 기록지 확인을 다른 품목에도
+  // 공급업체별 차량온도: 지난 기록 값을 미리 넣지 않음(그 날 잰 값만)
+  const _est = ensureSupTemps;
+  ensureSupTemps = function(){
+    const before = new Set(Object.keys(supTemps));
+    const sups = _est.apply(this, arguments);
+    try{ if(applies(curDate())) sups.forEach(s=>{ const t=supTemps[s]; if(!t || before.has(s)) return; ['frz','chl'].forEach(c=>{ if(t.auto && t.auto[c]){ t.hint=t.hint||{}; t.hint[c]=t[c]; t[c]=''; t.auto[c]=false; } }); }); }catch(e){}
+    return sups;
+  };
+
+  const _nr = v2edNewRow;
+  v2edNewRow = function(){
+    const r = _nr.apply(this, arguments);
+    if(applies(curDate())){ r.passResult = ''; r.unfitAction = ''; if(r.tlog==null) r.tlog=''; }
+    return r;
+  };
+
+  // ── 3) 입력 줄 표시 ──
+  const _rh = v2edRowHTML;
+  v2edRowHTML = function(r, idx){
+    let h = _rh.apply(this, arguments);
+    if(!r || !applies(curDate())) return h;
+    try{
+      const D = `data-row="${r._rowId}"`;
+      if(!r.passResult) h = h.replace(/(<select data-f="passResult"[^>]*>)<option value="적합" selected>/, '$1<option value="" selected>선택</option><option value="적합">');
+      if(isCold(r)){
+        const tl = r.tlog||'';
+        h = h.replace(/(<input data-f="vehicleTemp"[^>]*>)/, `$1<span class="v102tl ${tl==='○'?'ok':tl==='×'?'no':'need'}" data-f="tlog" ${D} title="차량 온도기록지(운행 중 온도) 확인 — 누를 때마다 ○ 확인 → × 기록지 없음 → 빈칸">기록지 ${tl||'?'}</span>`);
+      }
+      if(tempDev(r) && r.passResult!=='부적합'){
+        const ok = devDone(r);
+        h = h.replace(/<input data-f="unfitAction"[^>]*>/, `<span class="v102dev ${ok?'ok':''}" data-f="devnote" ${D} title="온도 이탈 — 판단 근거 기록">${ok?'이탈·육안적합 ✓':'⚠ 이탈 근거'}</span>`);
+        h = h.replace(/(<input data-f="vehicleTemp"[^>]*?)style="/, '$1style="color:#b91c1c !important;');
+      }
+      const m = masterOf(r);
+      if(m && m.store && r.store && m.store!==r.store) h = h.replace('<td style="padding-left:4px">', `<td style="padding-left:4px;background:#fff1f2;outline:2px solid #f87171;outline-offset:-2px" title="품목표 보관: ${esc(m.store)} — 품목표가 틀렸으면 품목 관리에서 고쳐 주세요">`);
+      if(!r.expiry && r._hintExp) h = h.replace(/(<input data-f="expiry"[^>]*>)/, `$1<span class="v102hint" data-f="usehint" ${D} title="포장에 적힌 소비기한이 ${esc(r._hintExp)}와 같으면 누르세요">${esc(r._hintExp.slice(2))} 맞음</span>`);
+      if(!r.allergen) h = h.replace(/(<input data-f="allergen"[^>]*?)placeholder="없음"/, `$1placeholder="${(m&&m.allergen)?'없음':'라벨 확인'}" style="background:#fff7ed"`);
+    }catch(e){}
+    return h;
+  };
+
+  // 표 머리 기준 문구에 온도기록지 추가
+  const _eh = v2edEntryHTML;
+  v2edEntryHTML = function(){
+    let h = _eh.apply(this, arguments);
+    if(applies(curDate())) h = h.replace('■ 제조년월일은 표시된 경우만, 미표시 「-」', '■ 제조년월일은 표시된 경우만, 미표시 「-」 &nbsp;|&nbsp; ■ 냉장·냉동은 차량 온도기록지 확인(○ 확인 / × 없음)');
+    return h;
+  };
+
+  // ── 4) 클릭: 기록지·소비기한 확인·이탈 근거·보관 직접 변경 ──
+  document.addEventListener('click', ev=>{
+    const el = ev.target && ev.target.closest ? ev.target.closest('.v2ed [data-f]') : null; if(!el) return;
+    const f = el.dataset.f, rid = el.dataset.row; if(!rid) return;
+    const r = v2edRow(rid); if(!r) return;
+    if(f==='store'){ r._storeUser = true; setTimeout(()=>{ if(!isCold(r)) r.tlog='-'; else if(r.tlog==='-') r.tlog=supTlog[r.supplier]||''; renderV2Editor(rid); v102Refresh(); },0); return; }
+    if(f==='tlog'){
+      ev.preventDefault(); ev.stopPropagation();
+      const nv = r.tlog==='○' ? '×' : (r.tlog==='×' ? '' : '○');
+      entryItems.forEach(x=>{ if(isCold(x) && (x.supplier||'')===(r.supplier||'')) x.tlog = nv; });
+      supTlog[r.supplier||''] = nv;
+      renderV2Editor(rid); autoSaveSoon(); v102Refresh(); return;
+    }
+    if(f==='usehint'){ ev.preventDefault(); ev.stopPropagation(); r.expiry = r._hintExp; if(r._auto) delete r._auto.expiry; renderV2Editor(rid,'expiry'); autoSaveSoon(); v102Refresh(); return; }
+    if(f==='devnote'){ ev.preventDefault(); ev.stopPropagation(); openDevModal(r); return; }
+  }, true);
+  document.addEventListener('change', ev=>{ const el=ev.target; if(el && el.closest && el.closest('.v2ed') && el.dataset && el.dataset.f==='passResult') setTimeout(v102Refresh, 50); }, true);
+  document.addEventListener('input', ev=>{ const el=ev.target; if(el && el.closest && el.closest('.v2ed')) { clearTimeout(window.__v102T); window.__v102T=setTimeout(v102Refresh, 700); } }, true);
+
+  function modal(html){ const w=document.createElement('div'); w.className='v102m'; w.innerHTML=`<div class="bx">${html}</div>`; document.body.appendChild(w); return w; }
+
+  function openDevModal(r){
+    const d = r.devNote || {};
+    const t = tnum(r.vehicleTemp);
+    const lim = r.store==='냉동' ? '−18℃ 이하' : '10℃ 이하';
+    const chk = cfgChecker();
+    const w = modal(`<h3>⚠ 차량온도 이탈 — 판단 근거 기록</h3>
+      <div class="note"><b>${esc(r.name)}</b> · ${esc(r.supplier||'')} · ${esc(r.store)} 기준 ${lim} · 잰 값 <b style="color:#b91c1c">${t}℃</b><br>
+      아래 4가지가 모두 맞아야 「적합」으로 받을 수 있습니다. 하나라도 아니면 「부적합」으로 처리하고 박태일 상무님께 바로 보고합니다.</div>
+      <label><input type="checkbox" id="v1m_melt" ${d.melt?'checked':''}><span>1. 녹은 흔적·물기·재결정(성에 덩어리)이 없다</span></label>
+      <label><input type="checkbox" id="v1m_frozen" ${d.frozen?'checked':''}><span>2. 제품이 단단히 언(냉장은 차가운) 상태다</span></label>
+      <label><input type="checkbox" id="v1m_pack" ${d.pack?'checked':''}><span>3. 포장 파손·눌림이 없다</span></label>
+      <label><input type="checkbox" id="v1m_tlog" ${d.tlog?'checked':''}><span>4. 차량 온도기록지(운행 중 온도)를 확인했고 계속 이탈하지 않았다</span></label>
+      <div class="row"><span>5. 판단자</span><select id="v1m_by"><option value="">고르기</option>${JUDGES.map(n=>`<option ${ (d.by||chk)===n?'selected':''}>${n}</option>`).join('')}</select>
+        <span>6. 품온(잰 경우)</span><input id="v1m_core" value="${esc(d.core||'')}" placeholder="예: -19.5" style="width:110px">℃</div>
+      <div class="note" style="margin-top:8px">저장하면 판정 칸 옆에 「온도이탈·육안적합(판단자 시각)」이 남고, 공급처 통보와 박태일 상무님 당일 확인 대상입니다.</div>
+      <div class="btns"><button data-x="c">취소</button><button class="bad" data-x="n">부적합으로 처리</button><button class="pri" data-x="s">근거 저장 · 적합</button></div>`);
+    w.addEventListener('click', ev=>{
+      const b = ev.target.closest('[data-x]'); if(!b) return; const x = b.dataset.x;
+      if(x==='c'){ w.remove(); return; }
+      if(x==='n'){ r.passResult='부적합'; r.unfitAction='격리 보관 후 재검사'; w.remove(); setTimeout(()=>{ renderEntryItems(); renderV2Editor(r._rowId,'unfitAction'); refreshNcCard(); autoSaveSoon(); v102Refresh(); },0); return; }
+      const g = id => w.querySelector('#'+id);
+      const nd = { melt:g('v1m_melt').checked, frozen:g('v1m_frozen').checked, pack:g('v1m_pack').checked, tlog:g('v1m_tlog').checked, by:g('v1m_by').value, core:g('v1m_core').value.trim(), at: nowStr(), temp: r.vehicleTemp };
+      if(!(nd.melt && nd.frozen && nd.pack && nd.tlog)){ alert('4가지가 모두 맞지 않으면 적합으로 받을 수 없습니다.\n「부적합으로 처리」를 눌러 주세요.'); return; }
+      if(!nd.by){ alert('판단자를 골라 주세요.'); return; }
+      r.devNote = nd; r.passResult = '적합'; r.unfitAction = `온도이탈·육안적합(${nd.by} ${nd.at.slice(11)})`;
+      if(isCold(r) && r.tlog!=='○'){ entryItems.forEach(xx=>{ if(isCold(xx) && (xx.supplier||'')===(r.supplier||'')) xx.tlog='○'; }); supTlog[r.supplier||'']='○'; }
+      w.remove(); renderV2Editor(r._rowId); autoSaveSoon(); v102Refresh();
+    });
+  }
+  function cfgChecker(){ return (document.getElementById('f_checker')?.value||'').trim(); }
+
+  // ── 5) 점검판 ──
+  function liveEntry(){ try{ const x = entryFromForm(); return x.entry || null; }catch(e){ return null; } }
+  function panelHTML(){
+    const e = liveEntry();
+    if(!e) return entryItems.length ? '' : '';
+    if(!applies(e.date)) return '';
+    const iss = entryIssues(e); const b = iss.filter(x=>x[0]==='b'), w = iss.filter(x=>x[0]==='w');
+    const undec = entryItems.filter(r=>r.name && !r.passResult).length;
+    const old = window.__editingEntryId ? entries.find(x=>x.id===window.__editingEntryId) : null;
+    const ap = old && old.approve;
+    return `<div class="v102p ${b.length?'ng':'ok'}" id="v102Panel">
+      <div class="v102t">${b.length ? `⛔ 아직 빠진 칸 ${b.length}가지 — 채우면 「작성 완료」` : '✅ 인증원 기준 점검 통과 — 빠진 칸 없음'}</div>
+      ${b.length?`<div class="v102l"><b>꼭 채울 것</b>${b.map(x=>`<span class="cb">${esc(x[1])}</span>`).join('')}</div>`:''}
+      ${w.length?`<div class="v102l"><b>확인 권장</b>${w.map(x=>`<span class="cw">${esc(x[1])}</span>`).join('')}</div>`:''}
+      <div class="v102b">${undec?`<button type="button" class="btn btn-secondary" data-v102="passall">미판정 ${undec}개 → 적합 (육안 모두 ○인 줄만)</button>`:''}
+      ${ap?`<span class="ap">✍ 승인 ${esc(ap.by)} ${esc(String(ap.at||'').slice(5))}</span>`:(old && !b.length ? `<span style="color:#6b7280">승인은 「일지 목록 → 승인 대기」에서</span>`:'')}</div></div>`;
+  }
+  function v102Refresh(){
+    try{
+      const host = typeof v2edEl==='function' ? v2edEl() : null; if(!host || !host.parentNode) return;
+      let p = document.getElementById('v102Wrap');
+      if(!p){ p = document.createElement('div'); p.id='v102Wrap'; host.parentNode.insertBefore(p, host); }
+      p.innerHTML = applies(curDate()) ? panelHTML() : '';
+    }catch(e){}
+  }
+  window.v102Refresh = v102Refresh;
+  document.addEventListener('click', ev=>{
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-v102="passall"]') : null; if(!b) return;
+    let n=0, skip=0;
+    entryItems.forEach(r=>{ if(!r.name || r.passResult) return; const anyX = r.chk && Object.values(r.chk).includes('×'); if(anyX || tempDev(r)){ skip++; return; } r.passResult='적합'; r.unfitAction='해당없음'; n++; });
+    renderV2Editor(); autoSaveSoon(); v102Refresh();
+    showToast(`${n}개 품목을 적합으로 판정했습니다${skip?` · ${skip}개는 육안 × 또는 온도 이탈이라 직접 판정해 주세요`:''}`, skip?'info':'success');
+  });
+  const _rv = renderV2Editor;
+  renderV2Editor = function(){ const x = _rv.apply(this, arguments); try{ v102Refresh(); const hint=document.getElementById('v2edHint'); if(hint && applies(curDate()) && !hint.dataset.v102){ hint.dataset.v102='1'; hint.innerHTML += ' · <b style="color:#b91c1c">v102: 차량온도·소비기한은 실제 값만(지난 값 자동 채움 없음), 냉장·냉동은 「기록지」 확인, 판정은 직접 선택</b>'; } }catch(e){} return x; };
+  const _as = autoSaveEntry;
+  autoSaveEntry = function(){ const x = _as.apply(this, arguments); setTimeout(v102Refresh, 0); return x; };
+
+  // ── 6) 승인 보존·해제 ──
+  function coreSig(e){ return (e.date||'') + JSON.stringify((e.items||[]).filter(i=>i&&i.name).map(i=>[i.name,i.qty,i.unit,i.expiry,i.mfg,i.store,String(i.vehicleTemp||''),i.tlog||'',i.passResult||'',i.unfitAction||'',i.allergen||'',i.certOk||'',i.chk||{}])) + JSON.stringify(e.nc||{}); }
+  const _eff = entryFromForm;
+  entryFromForm = function(){
+    const r = _eff.apply(this, arguments);
+    try{
+      if(r.entry){
+        const id = window.__editingEntryId; const old = id ? entries.find(x=>x.id===id) : null;
+        if(old && old.approve){
+          if(coreSig(old)===coreSig(r.entry)) r.entry.approve = old.approve;
+          else { r.entry.approveVoid = { was: old.approve, at: nowStr() }; if(!window.__v102voidShown){ window.__v102voidShown = id; setTimeout(()=>showToast('승인된 일지를 고쳐서 승인이 풀렸습니다 — 다시 승인을 받아 주세요','info'), 0); } }
+        } else if(old && old.approveVoid) r.entry.approveVoid = old.approveVoid;
+      }
+    }catch(e){}
+    return r;
+  };
+
+  // ── 7) 작성 완료: 빠진 칸이 있으면 알림 ──
+  const _se = saveEntry;
+  saveEntry = function(){
+    try{
+      const e = liveEntry();
+      if(e && applies(e.date)){
+        const b = entryIssues(e).filter(x=>x[0]==='b');
+        if(b.length){
+          const stay = confirm(`아직 빠진 칸이 있습니다.\n\n- ${b.map(x=>x[1]).join('\n- ')}\n\n[확인] 지금 마저 쓰기\n[취소] 나중에 쓰기 (입력한 내용은 저장되고, 목록에 「미완료」로 표시됩니다)`);
+          if(stay){ v102Refresh(); document.getElementById('v102Wrap')?.scrollIntoView({behavior:'smooth', block:'start'}); return; }
+        }
+      }
+    }catch(err){}
+    return _se.apply(this, arguments);
+  };
+
+  // ── 8) 마무리 때 일지 알레르기 → 품목표 (품목표가 비어 있을 때만) ──
+  const _fe = finalizeEntryEdit;
+  finalizeEntryEdit = function(){
+    const date = _fe.apply(this, arguments);
+    try{
+      const id = window.__editingEntryId; const e = id ? entries.find(x=>x.id===id) : null;
+      if(e && applies(e.date)){
+        let n = 0;
+        (e.items||[]).forEach(it=>{ const a=String(it.allergen||'').trim(); if(!a || !it.id) return; const m=itemMaster.find(x=>x.id===it.id); if(m && !String(m.allergen||'').trim()){ m.allergen=a; m.alSrc='제품 라벨(입고 일지)'; m.alDate=e.date; m.alBy=e.checker||''; n++; } });
+        if(n){ saveItems(); showToast(`알레르기 정보 ${n}개 품목을 품목표에 등록했습니다(입고 라벨 기준)`, 'success'); }
+      }
+    }catch(err){}
+    return date;
+  };
+
+  // ── 9) 인쇄: 미판정 표시, 온도기록지·승인을 비고에, 승인 전엔 승인자 서명 그림 빼기 ──
+  const _pf = buildPrintFormV2;
+  buildPrintFormV2 = function(entry, blankRows){
+    if(typeof blankRows==='number' || !entry || !isValidDate(entry.date) || entry.date < V102_START) return _pf.apply(this, arguments);
+    const c = JSON.parse(JSON.stringify(entry));
+    c.items = (c.items||[]).map(i=>Object.assign(i, { passResult: i.passResult || '미판정' }));
+    const sup = {};
+    (entry.items||[]).forEach(i=>{ if(!isCold(i)) return; const k=i.supplier||'-'; (sup[k]=sup[k]||new Set()).add(i.tlog||'?'); });
+    const tl = Object.entries(sup).map(([s,set])=>`${s} ${set.has('×')?'×':(set.has('?')||set.has('')?'미확인':'○')}`).join(', ');
+    const ap = entry.approve ? `승인 ${entry.approve.by} ${String(entry.approve.at||'').slice(5)}` : '승인 전';
+    c.note = [tl ? `차량 온도기록지: ${tl}` : '', c.note||'', ap].filter(Boolean).join(' / ');
+    const cache = window._signImgCache; let saved, touched=false;
+    const s3 = cfg.signer3;
+    if(cache && !entry.approve){ saved = cache[2]; cache[2] = ''; touched = true; }
+    cfg.signer3 = entry.approve ? entry.approve.by : '';
+    try{ return _pf.call(this, c, blankRows); }
+    finally{ if(touched) cache[2] = saved; cfg.signer3 = s3; }
+  };
+
+  // ── 10) 승인 대기 (일지 목록) ──
+  function pendingList(){ return entries.filter(e=>isValidDate(e.date) && e.date >= V102_START && !e.approve).sort((a,b)=>a.date<b.date?-1:1); }
+  function paintApBtn(){ const n = pendingList().length; const el = document.getElementById('v102apN'); if(el) el.textContent = n; }
+  function addApBtn(){
+    const box = document.getElementById('listHeaderBtns'); if(!box || document.getElementById('v102apBtn')) return;
+    box.insertAdjacentHTML('afterbegin', `<button class="btn btn-primary" id="v102apBtn" title="12/16 이후 일지 승인(검토·승인자 이름과 시각 기록)">✍ 승인 대기 <b id="v102apN">0</b>건</button>`);
+    document.getElementById('v102apBtn').addEventListener('click', openApprove);
+    paintApBtn();
+  }
+  function openApprove(){
+    const list = pendingList();
+    const rows = list.map(e=>{ const b = entryIssues(e).filter(x=>x[0]==='b'); return `<tr><td>${b.length?'':`<input type="checkbox" data-ap="${e.id}" checked>`}</td><td style="white-space:nowrap">${e.date} (${safeDayStr(e.date)})</td><td>${esc((e.items||[]).length)}품목 · ${esc(e.checker||'')}</td><td>${b.length?`<span style="color:#b91c1c;font-weight:700">미완료: ${esc(b.map(x=>x[1]).join(', '))}</span>`:'<span style="color:#15803d;font-weight:700">작성 완료</span>'}</td></tr>`; }).join('');
+    const w = modal(`<h3>✍ 육안검사일지 승인</h3>
+      <div class="note">작성이 끝난 일지만 승인할 수 있습니다(미완료는 김명우 과장님이 먼저 채움). 승인하면 이름과 시각이 일지와 인쇄물에 남고, 승인 뒤 일지를 고치면 승인이 풀립니다.</div>
+      ${list.length?`<table><tr><th></th><th>입고일</th><th>내용</th><th>상태</th></tr>${rows}</table>`:'<div style="padding:12px 0">승인할 일지가 없습니다.</div>'}
+      <div class="row"><span>승인자</span><select id="v1ap_by"><option value="">고르기</option>${SIGNERS.map(n=>`<option>${n}</option>`).join('')}</select></div>
+      <div class="btns"><button data-x="c">닫기</button>${list.length?'<button class="pri" data-x="ok">고른 일지 승인</button>':''}</div>`);
+    w.addEventListener('click', ev=>{
+      const b = ev.target.closest('[data-x]'); if(!b) return;
+      if(b.dataset.x==='c'){ w.remove(); return; }
+      const by = w.querySelector('#v1ap_by').value; if(!by){ alert('승인자를 골라 주세요.'); return; }
+      const ids = [...w.querySelectorAll('[data-ap]:checked')].map(x=>x.dataset.ap); if(!ids.length){ alert('승인할 일지를 골라 주세요.'); return; }
+      const at = nowStr();
+      ids.forEach(id=>{ const e = entries.find(x=>x.id===id); if(e){ e.approve = { by, at }; delete e.approveVoid; e.updatedAt = new Date().toISOString(); } });
+      saveEntries(); w.remove(); paintApBtn(); try{ refreshListIfActive(); }catch(e){}
+      showToast(`${ids.length}건 승인했습니다 (${by} ${at.slice(5)})`, 'success');
+    });
+  }
+  window.v102OpenApprove = openApprove;
+
+  // ── 11) 품목 관리: 알레르기 22종 고르기 + 근거·확인일·확인자, 관리표 인쇄 ──
+  function paintChips(){ const inp=document.getElementById('im_allergen'); const box=document.querySelector('.v102al .v102chips'); if(!inp||!box) return; const cur=inp.value.split(/[,·]/).map(x=>x.trim()); box.querySelectorAll('[data-al]').forEach(s=>s.classList.toggle('on', cur.includes(s.dataset.al))); }
+  function injectItemModal(){
+    const inp = document.getElementById('im_allergen'); if(!inp || document.getElementById('im_alSrc')) return;
+    const g = inp.closest('.form-group') || inp.parentNode;
+    const div = document.createElement('div'); div.className = 'v102al';
+    div.innerHTML = `<div class="v102chips">${ALLERGEN_LIST.concat(['없음']).map(a=>`<span data-al="${a}">${a}</span>`).join('')}</div>
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><select id="im_alSrc" class="form-select" style="flex:1;min-width:150px"><option value="">확인 근거</option><option>제품 라벨(한글표시사항)</option><option>원료 규격서·성적서</option><option>공급처 회신</option><option>제품 라벨(입고 일지)</option></select>
+      <input type="date" id="im_alDate" class="form-input" style="width:150px" title="확인일"><input id="im_alBy" class="form-input" style="width:110px" placeholder="확인자"></div>
+      <div style="font-size:12px;color:#4b5563;margin-top:4px">포장 라벨의 「알레르기 유발물질」 표시를 그대로 고르고, 없으면 「없음」. 원료나 공급처가 바뀌면 다시 확인합니다.</div>`;
+    g.appendChild(div);
+    div.addEventListener('click', ev=>{ const s=ev.target.closest('[data-al]'); if(!s) return; const a=s.dataset.al; let cur=inp.value.split(/[,·]/).map(x=>x.trim()).filter(Boolean); if(a==='없음') cur = cur.includes('없음')?[]:['없음']; else { cur=cur.filter(x=>x!=='없음'); cur = cur.includes(a)?cur.filter(x=>x!==a):cur.concat(a); } inp.value=cur.join(', '); paintChips(); });
+    inp.addEventListener('input', paintChips);
+  }
+  const _oim = openItemModal;
+  openItemModal = function(itemId){
+    const x = _oim.apply(this, arguments);
+    try{ injectItemModal(); const it = itemId ? itemMaster.find(i=>i.id===itemId) : null;
+      document.getElementById('im_alSrc').value = (it&&it.alSrc)||''; document.getElementById('im_alDate').value = (it&&it.alDate)||''; document.getElementById('im_alBy').value = (it&&it.alBy)||''; paintChips(); }catch(e){}
+    return x;
+  };
+  const _si = saveItem;
+  saveItem = function(){
+    let id='', name='', src='', dt='', by='', al='', prevAl='';
+    try{ id=document.getElementById('im_id').value; name=document.getElementById('im_name').value.trim(); src=document.getElementById('im_alSrc')?.value||''; dt=document.getElementById('im_alDate')?.value||''; by=(document.getElementById('im_alBy')?.value||'').trim(); al=document.getElementById('im_allergen').value.trim(); const p=itemMaster.find(i=>i.id===id); prevAl=p?String(p.allergen||''):''; }catch(e){}
+    const x = _si.apply(this, arguments);
+    try{
+      const m = id ? itemMaster.find(i=>i.id===id) : itemMaster.slice().reverse().find(i=>i.name===name);
+      if(m){ const changed = normA(al)!==normA(prevAl); m.alSrc = src || (changed && al ? (m.alSrc||'') : (m.alSrc||'')); m.alDate = dt || (changed && al ? localISO(new Date()) : (m.alDate||'')); m.alBy = by || (m.alBy||''); saveItems(); }
+    }catch(e){}
+    return x;
+  };
+  function printAllergenReport(opt){ opt = opt||{};
+    const list = itemMaster.slice().filter(m=>m && m.name).sort((a,b)=>String(a.supplier||'').localeCompare(String(b.supplier||''),'ko') || String(a.name).localeCompare(String(b.name),'ko'));
+    const T='border:1px solid #8c8c8c;padding:3px 4px;vertical-align:middle;font-size:9.5px;', H=T+'background:#cce0ff;font-weight:700;text-align:center;', C=T+'text-align:center;';
+    let nReg=0, nNone=0, nTodo=0;
+    const rows = list.map((m,i)=>{
+      const a = String(m.allergen||'').trim(); let st, col;
+      if(!a){ st='라벨 확인 필요'; col='#c2410c'; nTodo++; } else if(a==='없음'){ st='함유 없음'; col='#15803d'; nNone++; } else { st='함유'; col='#b91c1c'; nReg++; }
+      let coa=''; if(!opt.noCoa){ try{ coa = coaStatus(m).label; }catch(e){} }
+      return `<tr><td style="${C}">${i+1}</td><td style="${T}font-weight:700">${esc(m.name)}</td><td style="${T}">${esc(m.supplier||'')}</td><td style="${C}">${esc(m.store||'')}</td>
+        <td style="${T}${a&&a!=='없음'?'color:#b91c1c;font-weight:800':''}">${esc(a)}</td><td style="${C}color:${col};font-weight:800;white-space:nowrap">${st}</td>
+        <td style="${T}font-size:8.5px">${esc(m.alSrc||'')}</td><td style="${C}white-space:nowrap">${esc(m.alDate||'')}</td><td style="${C}">${esc(m.alBy||'')}</td>${opt.noCoa?'':`<td style="${T}font-size:8.5px">${esc(coa)}</td>`}</tr>`;
+    }).join('');
+    const today_ = localISO(new Date());
+    const html = `<div style="font-family:'Noto Sans KR',sans-serif;color:#111;padding:4mm 2mm">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #e06666;padding-bottom:4px">
+        <div><div style="font-size:9px;color:#444">HACCP 선행요건 기록 — 원·부재료 관리</div><div style="font-size:18px;font-weight:900">원료별 알레르기 유발물질 관리표</div></div>
+        <div style="text-align:right;font-size:9.5px">출력일 ${today_} · 총 ${list.length}품목<br>함유 ${nReg} · 없음 ${nNone} · <b style="color:#c2410c">라벨 확인 필요 ${nTodo}</b></div></div>
+      <div style="font-size:9px;line-height:1.5;margin:5px 0">■ 근거: 식약처 HACCP 평가(심사) 매뉴얼 14번 입고 관리항목 「알레르기 유발 물질 함유 정보」, 원·부자재 보관 시 알레르기 원료 구분 보관 &nbsp;|&nbsp; ■ 포장 라벨의 알레르기 표시를 그대로 적고, 원료·공급처가 바뀌면 다시 확인 &nbsp;|&nbsp; ■ 「함유」 원료는 보관 시 구분(같은 선반이면 아래 칸)</div>
+      <div style="font-size:9px;margin-bottom:5px"><b>알레르기 유발물질(표시 대상)</b>: ${ALLERGEN_LIST.join(' · ')}</div>
+      <table style="width:100%;border-collapse:collapse"><thead><tr><th style="${H}width:4%">No</th><th style="${H}width:${opt.noCoa?24:20}%">원료명</th><th style="${H}width:14%">공급업체</th><th style="${H}width:5%">보관</th><th style="${H}width:${opt.noCoa?16:13}%">알레르기 함유</th><th style="${H}width:10%">상태</th><th style="${H}width:${opt.noCoa?13:11}%">확인 근거</th><th style="${H}width:8%">확인일</th><th style="${H}width:6%">확인자</th>${opt.noCoa?'':`<th style="${H}width:9%">시험성적서</th>`}</tr></thead><tbody>${rows}</tbody></table>
+      <table style="width:46%;margin:8px 0 0 auto;border-collapse:collapse"><tr><td style="${H}">작성</td><td style="${H}">검토</td><td style="${H}">승인</td></tr><tr><td style="${T}height:38px"></td><td style="${T}"></td><td style="${T}"></td></tr></table></div>`;
+    doPrint(html, `원료별 알레르기 관리표 ${today_}`);
+  }
+  window.printAllergenReport = printAllergenReport;
+  function addItemsBtn(){
+    if(document.getElementById('v102alBtn')) return;
+    const ref = [...document.querySelectorAll('#page-items button')].find(b=>/printCoaHalfReport/.test(b.getAttribute('onclick')||''));
+    if(ref) ref.insertAdjacentHTML('afterend', `<button class="btn btn-secondary btn-sm" id="v102alBtn" onclick="printAllergenReport()" title="원료별 알레르기 함유·확인 근거·성적서 상태를 A4로 인쇄">⚠️ 원료별 알레르기 관리표</button>`);
+  }
+
+  // ── 시작 ──
+  function boot(){ addApBtn(); addItemsBtn(); setInterval(paintApBtn, 15000); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(boot, 300)); else setTimeout(boot, 300);
+  const _gp = goPage;
+  goPage = function(){ const x = _gp.apply(this, arguments); try{ addApBtn(); addItemsBtn(); paintApBtn(); setTimeout(v102Refresh, 50); }catch(e){} return x; };
 })();
 </script>
 
