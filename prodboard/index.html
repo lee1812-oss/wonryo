@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v034|2026-12-16 17:59-->
+<!--APPVER:v035|2026-12-16 18:02-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -40,6 +40,7 @@ v031(12/16): 카메라 PC 부담 때문에 현황판 판독을 5초마다로 줄
 v032(12/16): 큰 온도 = 카메라의 화면용 빠른 판독과 정식 판독 중 더 최근 값(live v048, 빠른 판독은 믿음도 65% 이상만). 45초마다 받는 서버값 때문에 사진보다 늦던 것 해소. 숫자 색이 회색으로 남던 것 고침.
 v033(12/16): live v049 연결(빠른 판독은 직전·정식 판독과 0.5℃ 이내일 때만 숫자로 씀).
  v034(12/16): 최근 입력 기록을 시간 오름차순으로(최신 기록이 맨 아래). 최근 24건, 넘치면 오래된 쪽이 위로 가려짐.
+ v035(12/16): 기록 칸을 카드 높이에 맞춰(.feedcard) 맨 아래 최신 기록이 화면 밖으로 잘리지 않게. 넘치면 오래된 기록부터 위로 가려짐.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -239,6 +240,7 @@ main{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,3fr) minmax(0,.
 .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;color:var(--ink2);font-size:1rem;text-align:center;padding:.6rem}
 .empty b{color:var(--ink);font-size:1.1rem}
 .feed{flex:1;min-height:0;overflow:hidden}
+.feedcard{display:flex;flex-direction:column}/* v034: 기록 칸 높이를 카드 안으로 묶어 맨 아래(최신)가 잘리지 않게 */
 .fi{display:grid;grid-template-columns:3.3rem minmax(0,1fr);gap:.45rem;padding:.28rem .6rem;border-bottom:1px solid #15223B}
 .fi .tm{font-size:.92rem;color:#7DF9FF}
 .fi .tx{font-size:.86rem;line-height:1.25;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -312,13 +314,13 @@ body.stack .gauge{flex:none}
   </main>
   <section class="bottom">
     <section class="card items"><div class="ch" style="--c:#7C3AED"><span>품목별 생산 기록</span><span class="st" style="--c:var(--ink2)" id="itemsN"></span></div><div class="ilist" id="ilist"></div></section>
-    <section class="card"><div class="ch" style="--c:#0E7490"><span>최근 입력 기록</span><span class="st" style="--c:var(--ink2)" id="feedN"></span></div><div class="feed" id="feed"></div></section>
+    <section class="card feedcard"><div class="ch" style="--c:#0E7490"><span>최근 입력 기록</span><span class="st" style="--c:var(--ink2)" id="feedN"></span></div><div class="feed" id="feed"></div></section>
   </section>
 </div>
 <script>
 (function(){
 'use strict';
-var APP_VER='v034',BUILT='2026-12-16 17:59';
+var APP_VER='v035',BUILT='2026-12-16 18:02';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -1020,6 +1022,7 @@ function drawItems(R){var M=R.M,h='',n=M.order.length,EC=M.ec||{},PR=(EC.req&&EC
   $('ilist').innerHTML=h;$('itemsN').textContent=M.order.length?M.order.length+'품목 · K-HACCP 일지·품목보고 기준':'';
   var fh='';/* v034: 최신 기록이 맨 아래(시간 오름차순). 최근 24건만, 넘치면 오래된 쪽이 위로 가려짐 */M.ev.slice(0,24).reverse().forEach(function(ev){fh+='<div class="fi'+(ev.bad&&ev.bad.length?' bad':'')+'"><span class="tm mono">'+e(ev.tm||'')+'</span><div class="tx">'+ev.tx.replace(/class="tag"/g,'class="tg"')+(ev.who?'<small>'+e(ev.who)+'</small>':'')+'</div></div>'});
   $('feed').innerHTML=fh||'<div class="empty" style="font-size:.95rem">'+(R.today?'오늘 입력된 기록이 아직 없습니다':'기록 없음')+'</div>';$('feedN').textContent=M.ev.length?M.ev.length+'건 · 최신 기록이 아래':'';var fdE=$('feed');fdE.scrollTop=fdE.scrollHeight;}
+window.addEventListener('resize',function(){var f=document.getElementById('feed');if(f)f.scrollTop=f.scrollHeight;});
 
 function render(){var R=compute();drawLeds(R);drawGauges(R);drawFlow(R);drawFz(R);drawItems(R);}
 
