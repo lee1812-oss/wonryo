@@ -19,7 +19,11 @@
      ④ 막혔을 때 공유 저장소에 「종료 막힘」 줄(code dayendblk~날짜~시각, 같은 날 같은 내용은 한 번) → 사무실 PC 감시(khaccp_watch.ps1)가 상무님 텔레그램으로 한 번 알림. */
   /* v004 (2026-12-15, 생산실 앱 v035): 소비기한 기준을 식품안전나라 기준표(window.FSK, field_patch.js 맨 위)와 맞춤 — ① 「기준과 다른 소비기한」을 [확인 필요]로(생산량 입력·ECOUNT 저장 때 「이대로 저장」 확인을 받은 줄 = 직접 수정은 통과)
      ② 소비기한 빈칸 품목에 식품안전나라 제안 날짜 표시(생산량 화면 「제안대로 저장」), 미등록 생지는 「직접 입력 필요」 ③ 연도 오타(예: 2207년) = [입력 필요]. */
-  const VER = 'v005', BUILT = '2026-12-15 05:52';   /* v005 (생산실 앱 v036): 품목제조보고 전 제품·원료 생지 문구 */
+  /* v006 (2026-12-16, 생산실 앱 v039, 이혜영 상무님 「키오스크에서 작업을 종료하면 내 00포스뱅크 영수증 프린터로 출력되도록」):
+     종료 신호를 보낼 때 그날 생산·CCP 기록(No.46 출력과 같은 양식 글, @표기)을 만들어 종료 줄 안(pm)에 같이 담음 →
+     사무실 PC 감시(khaccp_watch.ps1)가 받으면 print\outbox\posbank 에 넣고, 출력 대기 폴더가 사무실 포스뱅크(COM-LEE 00 포스뱅크)로 1장 출력.
+     값은 키오스크 입력값 그대로(바꾸지 않음), 판정은 앱 한계기준 검사(ccpRowState) 그대로. 글 만들기가 실패해도 종료 신호는 그대로 보냄. */
+  const VER = 'v006', BUILT = '2026-12-16 18:20';   /* v006: 종료 때 생산·CCP 기록을 같이 보내 사무실 포스뱅크로 출력 · v005 (생산실 앱 v036): 품목제조보고 전 제품·원료 생지 문구 */
   const SV = {
     ok: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2E7D32"/><path d="M6.5 12.5l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     warn: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.2L23 21.5H1z" fill="#E65100"/><path d="M12 9v6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.5" fill="#fff"/></svg>',
@@ -323,12 +327,88 @@
     ov(h); ovClose.L = L; missOpen = false; paint();
     if (B.length && !dry) recordBlock(D, L);
   }
+  /* v006 출력용 글: 사무실 dashboard\kiosk_daily_print.js kdpData·kdpBuild와 같은 내용·양식 */
+  function prData(D) {
+    const L = (ccpS().logs || {}); const G = t => L[D + '|' + t] || null;
+    const live = g => (g && g.rows || []).filter(r => !(g.del || []).includes(r.id));
+    const has = (r, fs) => fs.some(f => r[f] !== '' && r[f] != null && String(r[f]).trim() !== '');
+    const short = n => String(n || '').replace(/^(D|DB|Db)\./, '').replace(/^\[비상품\]\s*/, '').trim();
+    const st = (type, sec, r) => { try { const x = ccpRowState(type, sec, r, D) || {}; return { bad: x.bad || [], miss: !!x.miss }; } catch (e) { return { bad: null, miss: false }; } };
+    const sg = rows => [...new Set(rows.map(r => r.sg).filter(Boolean))].join('·');
+    const note = g => { const a = []; if (g && g.dev && !/^이탈\s*내용\s*없음$/.test(g.dev.trim())) a.push('이탈내용: ' + g.dev); if (g && g.act && !/^특이\s*사항\s*없음$/.test(g.act.trim())) a.push('개선조치: ' + g.act); return a; };
+    const S0 = x => (x === '' || x == null) ? '' : String(x).trim();
+    const tmin = t => { const m = String(t || '').match(/^(\d{1,2}):(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : 9999; };
+    const out = {};
+    let pr = live(G('prod')).filter(r => has(r, ['box', 'ea', 'np'])).map(r => ({ n: short(r.name), box: S0(r.box), ea: S0(r.ea), np: S0(r.np), kg: r.unit === 'kg' }));
+    if (!pr.length) { try { const by = ccpProdByDate()[D] || {}; pr = Object.values(by).map(x => ({ n: short(x.name), box: x.ec ? String(Math.round(x.ec * 1000) / 1000) : '', ea: '', np: '', kg: false })); } catch (e) { } }
+    out.prod = pr;
+    { const g = G('oven'), rows = live(g).filter(r => has(r, ['time', 'temp', 'min', 'core']));
+      if (rows.length) { const tagOrd = t => t === '시작' ? 0 : t === '종료' ? 2 : 1; const m = new Map(); rows.forEach(r => { const k = r.code || r.name; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+        out.oven = { sg: sg(rows), note: note(g), items: [...m.values()].map(rs => { rs.sort((a, b) => tmin(a.time) - tmin(b.time) || tagOrd(a.tag) - tagOrd(b.tag)); return { n: short(rs[0].name), rows: rs.map(r => Object.assign({ tag: S0(r.tag), time: S0(r.time), temp: S0(r.temp), min: S0(r.min), core: S0(r.core) }, st('oven', 'rows', r))) }; }) }; } }
+    { const g = G('freeze'), rows = live(g).filter(r => has(r, ['t1', 'v1', 't2', 'v2']));
+      if (rows.length) out.freeze = { sg: sg(rows), note: note(g), rows: rows.map(r => Object.assign({ n: short(r.name), t1: S0(r.t1), v1: S0(r.v1), t2: S0(r.t2), v2: S0(r.v2) }, st('freeze', 'rows', r))) }; }
+    { const g = G('mix'), rows = live(g).filter(r => has(r, ['start', 'kg', 'temp', 'room', 'end']));
+      if (rows.length) { const m = new Map(); rows.forEach(r => { if (!m.has(r.name)) m.set(r.name, []); m.get(r.name).push(r); });
+        out.mix = { sg: sg(rows), note: note(g), items: [...m.entries()].map(([n, rs]) => { rs.sort((a, b) => tmin(a.start) - tmin(b.start)); return { n: short(n), rows: rs.map(r => Object.assign({ start: S0(r.start), kg: S0(r.kg), temp: S0(r.temp), room: S0(r.room), end: S0(r.end) }, st('mix', 'rows', r))) }; }) }; } }
+    { const g = G('metal'), rows = live(g).filter(r => has(r, ['time', 'fe', 'sus', 'p', 'fep', 'susp'])), pass = (g && g.pass || []).filter(p => has(p, ['passed', 'det']));
+      if (rows.length || pass.length) {
+        const kOrd = k => k === 'pre' ? 0 : k === 'post' ? 2 : 1; const named = {};
+        rows.forEach(r => { if (r.kind === 'item' && r.code) named[r.code] = r.name; }); pass.forEach(p => { if (p.code && !named[p.code]) named[p.code] = p.name; });
+        const m = new Map(); rows.forEach(r => { const k = r.code || '_'; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }); pass.forEach(p => { if (!m.has(p.code)) m.set(p.code, []); });
+        out.metal = { sg: sg(rows), note: note(g), groups: [...m.entries()].map(([code, rs]) => { rs.sort((a, b) => kOrd(a.kind) - kOrd(b.kind) || tmin(a.time) - tmin(b.time)); const p = pass.find(x => x.code === code);
+          return { n: short(named[code] || (code === '_' ? '공통' : code)), rows: rs.map(r => Object.assign({ kind: r.kind, time: S0(r.time), fe: S0(r.fe), sus: S0(r.sus), p: S0(r.p), fep: S0(r.fep), susp: S0(r.susp) }, st('metal', 'rows', r))), pass: p ? Object.assign({ passed: S0(p.passed), det: S0(p.det) }, st('metal', 'pass', p)) : null }; }) }; } }
+    return out;
+  }
+  function prJudge(list) {
+    if (!list.length || list.some(x => x.bad === null)) return null;
+    const bads = [...new Set(list.flatMap(x => x.bad))];
+    if (bads.length) return '@JUDGE 기준 이탈 확인|' + bads.join(', ');
+    if (list.some(x => x.miss)) return '@JUDGE 빈칸 확인|입력 안 된 칸이 있습니다';
+    return '@JUDGE 적합|한계기준 이탈 없음 (앱 검사 기준)';
+  }
+  function prBuild(D, d, by, ts) {
+    const v = x => (x === '' || x == null) ? '-' : String(x).replace(/\|/g, '/');
+    const kst = new Date(new Date(ts).getTime() + 9 * 3600e3).toISOString(); const hm0 = kst.slice(11, 16), md0 = (+kst.slice(5, 7)) + '/' + (+kst.slice(8, 10));
+    const wd = '일월화수목금토'[new Date(D + 'T12:00:00Z').getUTCDay()];
+    const [yy, mm, dd] = D.split('-').map(Number);
+    const Lx = [`@DATE ${yy}년 ${mm}월 ${dd}일 (${wd})`, `@SUBT 오늘 작업 종료 ${hm0}` + (by ? ' · 작업자 ' + String(by).replace(/\|/g, '/') : '')];
+    let n = 0;
+    if (d.prod && d.prod.length) { n++; const kg = d.prod.some(r => r.kg); Lx.push(`@SEC 생산품목|${d.prod.length}건`, `@GRID 품목:46|박스${kg ? '^/kg' : ''}|낱개|비상품`); d.prod.forEach(r => Lx.push(`@ROW ${v(r.n)}|${v(r.box)}|${v(r.ea)}|${v(r.np)}`)); }
+    const tail = (s, all) => { s.note.forEach(t => Lx.push('@NOTE ' + t)); const j = prJudge(all); if (j) Lx.push(j); };
+    if (d.oven) { n++; Lx.push('@SEC 오븐 가열|CCP-1B'); if (d.oven.sg) Lx.push('@KV 기록|' + d.oven.sg); const all = [];
+      d.oven.items.forEach(it => { Lx.push('@ITEM ' + it.n, '@GRID 구분:22|시각|온도^℃|시간^(분)|품온^℃'); it.rows.forEach(r => { all.push(r); Lx.push(`@ROW ${v(r.tag)}|${v(r.time)}|${v(r.temp)}|${v(r.min)}|${v(r.core)}`); }); });
+      tail(d.oven, all); }
+    if (d.freeze) { n++; Lx.push('@SEC 급속냉동|CCP-1B'); if (d.freeze.sg) Lx.push('@KV 기록|' + d.freeze.sg);
+      const tm = s => { const m = String(s || '').match(/^(\d{1,2}):(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+      const dur = r => { const a = tm(r.t1), b = tm(r.t2); if (a == null || b == null) return '-'; let x = b - a; if (x <= 0) x += 1440; return x >= 60 ? Math.floor(x / 60) + '시간' + (x % 60 ? ' ' + x % 60 + '분' : '') : x + '분'; };
+      d.freeze.rows.forEach(r => { Lx.push('@ITEM ' + r.n, `@KV 냉동 전|${v(r.t1)}   ${r.v1 ? r.v1 + '℃' : '-'}`, `@KV 냉동 후|${v(r.t2)}   ${r.v2 ? r.v2 + '℃' : '-'}`, `@BIG 급냉 시간|${dur(r)}`); });
+      tail(d.freeze, d.freeze.rows); }
+    if (d.mix) { n++; Lx.push('@SEC 크림·마늘 배합|CCP-1B'); if (d.mix.sg) Lx.push('@KV 기록|' + d.mix.sg); const all = [];
+      d.mix.items.forEach(it => { Lx.push('@ITEM ' + it.n, '@GRID 시작|배합^kg|품온^℃|작업장^℃|소진'); it.rows.forEach(r => { all.push(r); Lx.push(`@ROW ${v(r.start)}|${v(r.kg)}|${v(r.temp)}|${v(r.room)}|${v(r.end)}`); }); });
+      tail(d.mix, all); }
+    if (d.metal) { n++; Lx.push('@SEC 금속검출|CCP-2P'); if (d.metal.sg) Lx.push('@KV 기록|' + d.metal.sg); const all = [];
+      const kn = k => k === 'pre' ? '작업 전' : k === 'post' ? '작업 후' : '제품';
+      d.metal.groups.forEach(gp => { Lx.push('@ITEM ' + gp.n);
+        if (gp.rows.length) { Lx.push('@GRID 구분:24|Fe|STS|제품만|제품^+Fe|제품^+STS');
+          gp.rows.forEach(r => { all.push(r); const it = r.kind === 'item'; Lx.push(`@ROW ${kn(r.kind)}^${v(r.time)}|${v(r.fe)}|${v(r.sus)}|${it ? v(r.p) : '-'}|${it ? v(r.fep) : '-'}|${it ? v(r.susp) : '-'}`); });
+          Lx.push('@NOTE 기준: 시편(Fe·STS) O = 검출 · 제품만 X = 미검출'); }
+        if (gp.pass) { all.push(gp.pass); Lx.push(`@KV 통과량|${v(gp.pass.passed)}`, `@KV 검출량|${v(gp.pass.det)}`); } });
+      tail(d.metal, all); }
+    if (!n) Lx.push('@JUDGE 입력 없음|이 날짜에 키오스크 생산·CCP 입력이 없습니다');
+    Lx.push('@SIGN 작성|확인', `@FOOT 「오늘 작업 종료」 자동 출력 · ${md0} ${hm0}`);
+    return Lx.join('\n');
+  }
+  async function printMk(D, by, ts) {
+    try { if (typeof sharePull === 'function') await Promise.race([Promise.resolve(sharePull()), new Promise(r => setTimeout(r, 6000))]); } catch (e) {}
+    return prBuild(D, prData(D), by, ts);
+  }
   async function send() {
     const D = D0(); await pull(true); const L = check(R.rows || [], D);
     if (blocking(L).length) { openCheck(); return; }   /* 그 사이 빈칸이 생겼으면 보내지 않음 */
     const ts = new Date().toISOString(); const by = who();
-    const row = { ts, week: '', code: 'dayend~' + D + '~' + ts, name: '오늘 작업 종료', kind: 'plog', note: JSON.stringify({ x: 'dayend', n: JSON.stringify({ d: D, by, miss: [], ver: VER }) }) };
     ov('<div class="ld">조조에게 보내는 중…</div>');
+    let pm = ''; try { pm = await printMk(D, by, ts); if (pm.length > 30000) pm = pm.slice(0, 30000); } catch (e) { pm = ''; }   /* v006: 사무실 포스뱅크 출력용 글 */
+    const row = { ts, week: '', code: 'dayend~' + D + '~' + ts, name: '오늘 작업 종료', kind: 'plog', note: JSON.stringify({ x: 'dayend', n: JSON.stringify({ d: D, by, miss: [], ver: VER, pm }) }) };
     try { const sh = shareCfg(); await shareApi({ rows: [row], user: (S.settings && S.settings.reporter) || '', device: sh.device });
       try { const l = JSON.parse(localStorage.getItem('wonryo_dayend') || '[]').filter(x => x.d >= D).concat({ d: D, ts, by }).slice(-20); localStorage.setItem('wonryo_dayend', JSON.stringify(l)); } catch (e) {}
       ovClose(); toast('보냈습니다. ' + whenTxt(cfgOf(R.rows)), 3500); await pull(true); paint();
@@ -341,7 +421,7 @@
 
   const tag = () => { try { const sm = document.querySelector('#fld .rqbar small'); if (sm && !sm.querySelector('.dend-ver')) sm.insertAdjacentHTML('beforeend', '<span class="dend-ver"> · 오늘 작업 종료 ' + VER + ' · ' + BUILT + '</span>'); } catch (e) {} };
   const _r = fieldRender; fieldRender = function () { const r = _r.apply(this, arguments); try { tag(); if (FLD.open && FLD.step === 'home' && isToday()) { paint(); pull(false).then(paint); } } catch (e) {} return r; };
-  window.__dayEnd = { VER, BUILT, pull, check, status, blocking, missCount, open: openCheck, go, _R: () => R };
+  window.__dayEnd = { VER, BUILT, pull, check, status, blocking, missCount, open: openCheck, go, _R: () => R, printText: D => prBuild(D || D0(), prData(D || D0()), who(), new Date().toISOString()) };
   schedule();
   try { if (typeof FLD !== 'undefined' && FLD.open) fieldRender(); } catch (e) {}
 })();
