@@ -399,3 +399,18 @@
   2. 품명 칸(itemNameList·allItemsList 칸, 일지 목록 품명 검색 filterItemName)을 누르면 품목 목록(최근 입고 순)이 바로 뜨고, 글자 일부·초성·공급업체로 찾는다. 고르면 input·change 이벤트를 보내 원래 처리(matchMasterByName → v2edApplyMaster)로 공급업체·규격·보관 등이 채워진다. 초성으로 칠 때만 첫 줄이 미리 골라져 Enter = 첫 품목, 새 품명을 그대로 칠 때는 Enter가 친 글자 그대로.
 - 화면 왼쪽 위에 「v101 · 2026.12.15 16:50 업데이트」 표시.
 - 김명우 과장 PC용 파일: 드라이브 빵을그리다\재고관리 20261215_육안검사일지_최종본_v101_김명우과장PC용_v004.html (v003과 같은 내장 자료·같은 _snapId라 과장님 PC의 기존 입력을 덮지 않음).
+
+
+## ✅ 육안검사 v102 (2026-12-16 Aside 조조) — 인증원 평가 14번(원·부재료 입고검사) 보완
+- 요청: 이혜영 상무님 「문제가 없도록 일지를 수정해서 만들어줘, 나머지 부분들도 보완」(식약처 HACCP 평가(심사) 매뉴얼 소규모 14번 기준·관리·현장 점검 뒤).
+- 방식: inspect.html 맨 끝 <style>+<script> 블록(v102) 하나 추가, 원래 함수는 감싸기만 함. **2026-12-16 이후 일지에만 적용**(V102_START), 지난 기록은 그대로.
+  1. 점검판(#v102Wrap, 입력 표 위): 꼭 채울 것(빨강)/확인 권장(주황). entryMissing도 12/16 이후는 새 기준. 「작성 완료」(saveEntry) 때 빠진 칸 있으면 confirm.
+  2. 차량 온도기록지: 줄 필드 tlog('○'/'×'/''/실온 '-'), 차량온도 칸 아래 「기록지」 눌러 바꿈(같은 공급처 냉장·냉동 줄 함께). 인쇄 비고에 「차량 온도기록지: 공급처 ○」.
+  3. 자동 채움 중지: applyProfileToRow 뒤 _auto.expiry·_auto.vehicleTemp 값 지움, ensureSupTemps의 이력 공급처 온도도 비움(hint로만 보관). 소비기한 예상은 「YY-MM-DD 맞음」 칩(data-f=usehint).
+  4. 판정: v2edNewRow passResult ''(「선택」), 점검판 「미판정 → 적합」(육안 ×·온도 이탈 줄 제외). 육안 ×인데 적합이면 막음.
+  5. 온도 이탈(냉동 >-18, 냉장 >10)+적합 → 줄 필드 devNote{melt,frozen,pack,tlog,by,core,at,temp} 필수(모달), unfitAction에 「온도이탈·육안적합(판단자 시각)」.
+  6. 보관구분: 품목표 store 우선(_storeUser면 사용자 값), 다르면 빨간 테두리.
+  7. 알레르기: 품목 수정 창에 22종 칩 + alSrc·alDate·alBy. 마무리(finalizeEntryEdit) 때 일지 알레르기 → 비어 있는 품목표에 자동 등록. 품목 관리 「⚠️ 원료별 알레르기 관리표」(printAllergenReport, opt.noCoa).
+  8. 승인: entry.approve{by,at}, 목록 머리 「✍ 승인 대기 n건」(#v102apBtn). 승인 전 인쇄는 승인자 서명 그림(_signImgCache[2])·이름 빼고 비고에 「승인 전」. 승인 뒤 핵심 값이 바뀌면 approve 지우고 approveVoid 남김.
+- 김명우 과장 PC용: 드라이브 빵을그리다\재고관리 20261216_육안검사일지_최종본_v102_김명우과장PC용_v005.html(v004와 같은 내장 자료·_snapId). 과장님 PC 교체는 상무님 결정 후.
+- 시험: example.com 시험 탭에서 백업(12/11) 넣고 냉동 -17.0℃ 이탈·기록지·미판정 일괄·승인·인쇄까지 확인, 시험 자료 지움. 배포 주소 v102 표시 확인.
