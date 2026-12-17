@@ -23,7 +23,7 @@
      종료 신호를 보낼 때 그날 생산·CCP 기록(No.46 출력과 같은 양식 글, @표기)을 만들어 종료 줄 안(pm)에 같이 담음 →
      사무실 PC 감시(khaccp_watch.ps1)가 받으면 print\outbox\posbank 에 넣고, 출력 대기 폴더가 사무실 포스뱅크(COM-LEE 00 포스뱅크)로 1장 출력.
      값은 키오스크 입력값 그대로(바꾸지 않음), 판정은 앱 한계기준 검사(ccpRowState) 그대로. 글 만들기가 실패해도 종료 신호는 그대로 보냄. */
-  const VER = 'v007', BUILT = '2026-12-18 01:28'; /* v007: 오븐 없는 품목(육쪽마늘빵·마늘바게트) 「오븐 기록 없음」 제외 · 배합 소스 입수 막힘 제외 · 크림배합(D2) 빈칸 점검 추가 */   /* v006: 종료 때 생산·CCP 기록을 같이 보내 사무실 포스뱅크로 출력 · v005 (생산실 앱 v036): 품목제조보고 전 제품·원료 생지 문구 */
+  const VER = 'v008', BUILT = '2026-12-18 03:20'; /* v008: 마늘배합 CCP 아님(P185) — D2 빈칸 점검은 크림만, 마늘은 배합량만 확인 */ /* v007: 오븐 없는 품목(육쪽마늘빵·마늘바게트) 「오븐 기록 없음」 제외 · 배합 소스 입수 막힘 제외 · 크림배합(D2) 빈칸 점검 추가 */   /* v006: 종료 때 생산·CCP 기록을 같이 보내 사무실 포스뱅크로 출력 · v005 (생산실 앱 v036): 품목제조보고 전 제품·원료 생지 문구 */
   const SV = {
     ok: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2E7D32"/><path d="M6.5 12.5l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     warn: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.2L23 21.5H1z" fill="#E65100"/><path d="M12 9v6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.5" fill="#fff"/></svg>',
@@ -206,11 +206,15 @@
     L.push(ent('금속검출 (D3)', 'metal', mtItems.length || mtMiss.length ? mtMiss : null, '품목 ' + mtItems.length + '개 작업 전·제품·작업 후 입력됨', '오늘 기록 없음'));
     /* 크림배합 (D2) v007 (2026-12-18): 육쪽마늘빵처럼 배합 CCP 품목을 만든 날은 배합 줄(보관시작·배합량·품온·작업장온도·소진시간)이 다 있어야 K-HACCP D2가 자동으로 써짐 */
     { const xi = logOf(rows, D, 'mix'); const xr = []; if (xi && !xi.skip) { const del = new Set(xi.del || []); (xi.rows || []).forEach(r => { if (del.has(r.id) || !/^mix:/.test(String(r.code || ''))) return; if (!(r.start || r.kg || r.temp || r.room || r.end)) return; xr.push(r); }); }
+      /* v008 (2026-12-18, 상무님 결정 P185): 마늘배합(마늘소스)은 CCP 아님 — 크림 줄만 D2 빈칸 점검, 마늘 줄은 배합량(kg, 생산작업일지용)만 확인 */
+      const isGar = r => /마늘/.test(String(r.name || '')) && !/크림|빵|바게트/.test(String(r.name || ''));
+      const xg = xr.filter(isGar); for (let i = xr.length - 1; i >= 0; i--) if (isGar(xr[i])) xr.splice(i, 1);
       const miss = []; const LB = { start: '보관시작', kg: '배합량', temp: '품온', room: '작업장온도', end: '소진시간' };
       xr.forEach(r => { const w = Object.keys(LB).filter(f => !String(r[f] || '').trim()).map(f => LB[f]); if (w.length) miss.push(short(r.name || '배합') + ' ' + (r.start || '') + ' ' + w.join('·') + ' 빈칸'); });
-      const need = [...new Set([...worked, ...(P.all || []).filter(r => r.key && (Number(r.box) || Number(r.ea) || Number(r.np))).map(r => r.key)])].filter(c => { const o = ccpAt(c); return o && o.mix; });
+      const need = [...new Set([...worked, ...(P.all || []).filter(r => r.key && (Number(r.box) || Number(r.ea) || Number(r.np))).map(r => r.key)])].filter(c => { const o = ccpAt(c); return o && o.mix && !isGar({ name: nm(c) }); });
       if (need.length && !xr.length) miss.push('배합 기록 없음 (' + need.map(nm).join(', ') + ')');
-      if (xr.length || need.length) L.push(ent('크림배합 (D2)', 'mix', miss, xr.length + '줄 소진시간까지 입력됨')); }
+      if (xr.length || need.length) L.push(ent('크림배합 (D2)', 'mix', miss, xr.length + '줄 소진시간까지 입력됨'));
+      if (xg.length) { const gm = xg.filter(r => !String(r.kg || '').trim()).map(r => short(r.name || '마늘배합') + ' ' + (r.start || '') + ' 배합량 빈칸'); L.push(ent('마늘소스 배합 기록 (CCP 아님)', 'mix', gm, xg.length + '줄 · 냉동마늘 해동일지도 작성')); } }
     /* 급속냉동 (D4): 생지만. 급냉 전·후 시각·온도, 생지를 만들었는데 급냉 기록 없음 */
     { const fr = []; if (fi && !fi.skip) { const del = new Set(fi.del || []); (fi.rows || []).forEach(r => { if (!r.code || del.has(r.id) || !(r.t1 || r.v1 || r.t2 || r.v2)) return; if (D >= '2026-12-01' && !isRaw(r.name || nmOf[r.code])) return; fr.push(r); }); }
       const miss = []; fr.forEach(r => { const w = []; if (!r.t1 || !r.v1) w.push('급냉 전 시각·온도'); if (!r.t2 || !r.v2) w.push('급냉 후 시각·온도'); if (w.length) miss.push(short(r.name || nmOf[r.code] || r.code) + ' ' + w.join(', ')); });
@@ -393,7 +397,7 @@
       const dur = r => { const a = tm(r.t1), b = tm(r.t2); if (a == null || b == null) return '-'; let x = b - a; if (x <= 0) x += 1440; return x >= 60 ? Math.floor(x / 60) + '시간' + (x % 60 ? ' ' + x % 60 + '분' : '') : x + '분'; };
       d.freeze.rows.forEach(r => { Lx.push('@ITEM ' + r.n, `@KV 냉동 전|${v(r.t1)}   ${r.v1 ? r.v1 + '℃' : '-'}`, `@KV 냉동 후|${v(r.t2)}   ${r.v2 ? r.v2 + '℃' : '-'}`, `@BIG 급냉 시간|${dur(r)}`); });
       tail(d.freeze, d.freeze.rows); }
-    if (d.mix) { n++; Lx.push('@SEC 크림·마늘 배합|CCP-1B'); if (d.mix.sg) Lx.push('@KV 기록|' + d.mix.sg); const all = [];
+    if (d.mix) { n++; Lx.push('@SEC 배합 (크림=CCP-1B · 마늘=기록)'); if (d.mix.sg) Lx.push('@KV 기록|' + d.mix.sg); const all = [];
       d.mix.items.forEach(it => { Lx.push('@ITEM ' + it.n, '@GRID 시작|배합^kg|품온^℃|작업장^℃|소진'); it.rows.forEach(r => { all.push(r); Lx.push(`@ROW ${v(r.start)}|${v(r.kg)}|${v(r.temp)}|${v(r.room)}|${v(r.end)}`); }); });
       tail(d.mix, all); }
     if (d.metal) { n++; Lx.push('@SEC 금속검출|CCP-2P'); if (d.metal.sg) Lx.push('@KV 기록|' + d.metal.sg); const all = [];
