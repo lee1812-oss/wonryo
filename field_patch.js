@@ -4012,3 +4012,11 @@
     } catch (e) { close(); toast('처리 중 문제가 생겨 멈췄습니다: ' + e.message); } }, true);
   try { if (FLD.open) fieldRender(); } catch (e) {}
 })();
+
+
+/* v042 (2026-12-18, 상무님 결정 P185): 마늘배합은 CCP 아님 — 배합 단계 이름 「크림배합 · 마늘 기록」, 마늘 설정값 칸에는 한계기준(배합량·품온·작업장) 표시 안 함(kg은 생산작업일지용으로 기록) */
+(function () { if (!window.FIELD_APP) return;
+  const gar = x => /마늘/.test(String(x || '')) && !/크림|빵|바게트/.test(String(x || ''));
+  try { FLD_T.mix.nm = '크림배합 · 마늘 기록'; } catch (e) {}
+  try { const _ff2 = fldFieldsFor; fldFieldsFor = function (type, mode) { const a = _ff2.apply(this, arguments); try { if (type === 'mix' && Array.isArray(a) && typeof FLD !== 'undefined' && gar(FLD.code || FLD.name)) return a.map(x => Object.assign({}, x, { lim: '' })); } catch (e) {} return a; }; } catch (e) {}
+})();
