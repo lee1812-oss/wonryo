@@ -41,7 +41,7 @@ v032(12/16): 큰 온도 = 카메라의 화면용 빠른 판독과 정식 판독 
 v033(12/16): live v049 연결(빠른 판독은 직전·정식 판독과 0.5℃ 이내일 때만 숫자로 씀).
  v034(12/16): 최근 입력 기록을 시간 오름차순으로(최신 기록이 맨 아래). 최근 24건, 넘치면 오래된 쪽이 위로 가려짐.
  v035(12/16): 기록 칸을 카드 높이에 맞춰(.feedcard) 맨 아래 최신 기록이 화면 밖으로 잘리지 않게. 넘치면 오래된 기록부터 위로 가려짐.
- v036(12/16): 넘치는 오래된 기록은 통째로 빼서 기록 칸 위쪽에 반쯤 잘린 줄이 안 보이게. v037(12/17): 작업 시작 기록에 고친 시각(at)이 있으면 그 시각을 시작 시각으로 씀(키오스크에서 늦게 누른 경우). 마늘빵(육쪽마늘빵·마늘바게트 등) 작업 날은 분할·둥글리기 자리를 「크림충진·마늘소스」(빵에 크림충진·마늘소스 찍기) 공정과 그림으로 바꿔 보여 줌. v038(12/17): 그림을 둥근 육쪽마늘빵으로 — 여섯 갈래 칼집에 크림 충진 → 원형 스텐볼 마늘소스에 윗면 찍기 → 랙으로 이동. v039(12/17): 마늘소스는 빵을 뒤집어 윗면을 스텐볼에 찍고 다시 바로 세워 랙으로(뒤집힌 동안은 빵 바닥이 보임). v040(12/17): CCP 크림·마늘 배합을 계량·배합 바로 다음(위 줄 두 번째)으로 옮김 — 배합 완성 후 2시간 이내 소진이 CCP. 원료 보관은 아래 줄 맨 왼쪽에서 위로 계량·배합에 연결. v041(12/17): 크림·마늘 배합 CCP 설비 그림을 테이블 냉장고 위 스텐볼(크림·마늘소스) + 2시간 타이머로. 크림·마늘 제품 작업 날은 기록이 없어도 크게(가동) 표시, 타이머는 소진 안 한 배합 중 가장 먼저 만든 것 기준 남은 시간(20분 이하·초과는 빨강).
+ v036(12/16): 넘치는 오래된 기록은 통째로 빼서 기록 칸 위쪽에 반쯤 잘린 줄이 안 보이게. v037(12/17): 작업 시작 기록에 고친 시각(at)이 있으면 그 시각을 시작 시각으로 씀(키오스크에서 늦게 누른 경우). 마늘빵(육쪽마늘빵·마늘바게트 등) 작업 날은 분할·둥글리기 자리를 「크림충진·마늘소스」(빵에 크림충진·마늘소스 찍기) 공정과 그림으로 바꿔 보여 줌. v038(12/17): 그림을 둥근 육쪽마늘빵으로 — 여섯 갈래 칼집에 크림 충진 → 원형 스텐볼 마늘소스에 윗면 찍기 → 랙으로 이동. v039(12/17): 마늘소스는 빵을 뒤집어 윗면을 스텐볼에 찍고 다시 바로 세워 랙으로(뒤집힌 동안은 빵 바닥이 보임). v040(12/17): CCP 크림·마늘 배합을 계량·배합 바로 다음(위 줄 두 번째)으로 옮김 — 배합 완성 후 2시간 이내 소진이 CCP. 원료 보관은 아래 줄 맨 왼쪽에서 위로 계량·배합에 연결. v041(12/17): 크림·마늘 배합 CCP 설비 그림을 테이블 냉장고 위 스텐볼(크림·마늘소스) + 2시간 타이머로. 크림·마늘 제품 작업 날은 기록이 없어도 크게(가동) 표시, 타이머는 소진 안 한 배합 중 가장 먼저 만든 것 기준 남은 시간(20분 이하·초과는 빨강). v042(12/17): 왼쪽 CCP 카드 중 오늘 생산과 관련된 것(금일 공정 없음이 아닌 것)을 노랑 테두리·점선·빛·「오늘 생산」 표로 강조, 크림·마늘 배합 카드에 2시간 타이머 줄.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -99,6 +99,11 @@ main{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,3fr) minmax(0,.
 /* CCP 계기판 */
 .gauge{flex:1;display:flex;flex-direction:column}
 /* v012: 금일 공정 없음 */
+.gauge.today{border:2px solid #FACC15;box-shadow:0 0 16px rgba(250,204,21,.45),inset 0 0 18px rgba(250,204,21,.10);animation:tdGlow 2.4s ease-in-out infinite}
+.gauge.today::after{content:'';position:absolute;inset:4px;border:1.5px dashed rgba(250,204,21,.7);border-radius:.55rem;pointer-events:none;z-index:3}
+.gauge.today .ch{background:linear-gradient(90deg,#8A6500,#2A2005);color:#FEF3C7;border-bottom-color:#CA8A04}
+.ch .tday{font-size:.66rem;font-weight:900;padding:.05rem .4rem;border-radius:.25rem;background:#FACC15;color:#1F1500;letter-spacing:.02em}
+@keyframes tdGlow{0%,100%{box-shadow:0 0 10px rgba(250,204,21,.30),inset 0 0 14px rgba(250,204,21,.08)}50%{box-shadow:0 0 22px rgba(250,204,21,.65),inset 0 0 20px rgba(250,204,21,.16)}}
 .gauge.off{flex:.62;background:#0B1324;border-color:#1E293B}
 .gauge.off .ch .tag{background:#475569}
 .gauge.off .ch{color:#94A3B8}
@@ -321,7 +326,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v041',BUILT='2026-12-17 13:04';
+var APP_VER='v042',BUILT='2026-12-17 13:13';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -986,7 +991,7 @@ function arc(p,col){p=Math.max(0,Math.min(1,p));var a0=Math.PI*.75,a1=a0+Math.PI
 function gauge(o){var c=COL[o.st];
   if(o.off)return '<section class="card gauge off"><div class="ch" style="--c:#334155"><span class="tag">CCP</span><span>'+o.nm+'</span><span class="st" style="--c:#94A3B8"><i></i>금일 공정 없음</span></div>'+
    '<div class="offb"><b>금일 공정 없음</b><span>'+e(o.why)+'</span></div></section>';
-  return '<section class="card gauge" style="--c:'+c+'"><div class="ch" style="--c:'+c+'"><span class="tag">CCP</span><span>'+o.nm+'</span><span class="st'+(o.st==='run'||o.st==='wait'||o.st==='bad'?' blink':'')+'" style="--c:'+c+'"><i></i>'+e(o.lab)+'</span></div>'+
+  return '<section class="card gauge'+(o.today?' today':'')+'" style="--c:'+c+'"><div class="ch" style="--c:'+c+'"><span class="tag">CCP</span><span>'+o.nm+'</span>'+(o.today?'<span class="tday">오늘 생산</span>':'')+'<span class="st'+(o.st==='run'||o.st==='wait'||o.st==='bad'?' blink':'')+'" style="--c:'+c+'"><i></i>'+e(o.lab)+'</span></div>'+
    '<div class="gb"><div class="dial">'+'<svg viewBox="0 0 100 100">'+arc(o.p,c)+'</svg><div class="dv"><b class="seg7" style="--c:'+c+'">'+e(o.dv)+'</b><small>'+e(o.du)+'</small></div></div>'+
    '<div class="gi"><div class="big seg7" style="--c:'+(o.st==='none'?'#64748B':'#E8EEF8')+'">'+e(o.big)+'<small>'+e(o.bu)+'</small></div><div class="l1">'+e(o.l1)+'</div><div class="l2">'+e(o.l2)+'</div>'+
    '<div class="segs">'+o.segs.map(function(x){return '<i'+(x?' class="on" style="--c:'+COL[x]+'"':'')+'></i>'}).join('')+'</div></div></div></section>';}
@@ -994,16 +999,16 @@ function drawGauges(R){
   var h='',ov=R.ov,lo=ov.rows.slice().sort(function(a,b){return String(b.mt||b.at).localeCompare(String(a.mt||a.at))})[0];
   var L=lo?ovenLim(lo.name):null,t=lo?num(lo.temp):null;
   var segs=[];R.started.forEach(function(c){var it=R.M.items[c];if(it.req.indexOf('oven')<0)return;['시작','중간','종료'].forEach(function(tag){var r=it.ov.filter(function(x){return x.tag===tag})[0];segs.push(r?(badOf('oven',r).length?'bad':'ok'):'')})});
-  h+=gauge({off:R.noT.oven,why:'오늘 품목에 오븐 가열 제품이 없습니다',nm:'오븐 가열',st:R.S.oven.st,lab:R.S.oven.lab,p:t!=null?(t-120)/80:0,dv:t!=null?String(t):'---',du:'가열 ℃',big:lo&&num(lo.core)!=null?String(lo.core):'--',bu:'℃ 품온',
+  h+=gauge({today:R.today&&R.nStart>0,off:R.noT.oven,why:'오늘 품목에 오븐 가열 제품이 없습니다',nm:'오븐 가열',st:R.S.oven.st,lab:R.S.oven.lab,p:t!=null?(t-120)/80:0,dv:t!=null?String(t):'---',du:'가열 ℃',big:lo&&num(lo.core)!=null?String(lo.core):'--',bu:'℃ 품온',
     l1:lo?(lo.time+' '+trunc(short(lo.name),9)+' '+(lo.tag||'')+(num(lo.min)!=null?' · '+lo.min+'분':'')):'아직 측정 없음',l2:'기준 '+(L?L.t+'±'+L.tt+'℃ · '+L.m+'±'+L.mt+'분':'제품별 160~170℃')+' · 품온 85~99℃',segs:segs.length?segs.slice(0,12):[0,0,0,0,0,0]});
   var mx=R.mx,lm=mx.rows[mx.rows.length-1],mt0=lm?num(lm.temp):null;
-  h+=gauge({off:R.noT.mix,why:'오늘 크림·마늘 배합 품목이 없습니다',nm:'크림·마늘 배합',st:R.S.mix.st,lab:R.S.mix.lab,p:mt0!=null?mt0/30:0,dv:mt0!=null?String(mt0):'--',du:'품온 ℃',big:lm&&lm.kg?String(lm.kg):'--',bu:'kg',
-    l1:lm?((lm.start||'')+'~'+(lm.end||'진행')+' '+(lm.name||'')):'아직 측정 없음',l2:'기준 10~50kg · 5~25℃ · 작업장 24℃↓',segs:mx.rows.slice(0,8).map(function(x){return badOf('mix',x).length?'bad':(x.end?'ok':'run')}).concat([0,0,0,0,0,0]).slice(0,6)});
+  h+=gauge({today:R.today&&R.nStart>0,off:R.noT.mix,why:'오늘 크림·마늘 배합 품목이 없습니다',nm:'크림·마늘 배합',st:R.S.mix.st,lab:R.S.mix.lab,p:mt0!=null?mt0/30:0,dv:mt0!=null?String(mt0):'--',du:'품온 ℃',big:lm&&lm.kg?String(lm.kg):'--',bu:'kg',
+    l1:(R.S.mix.tm&&!(lm&&lm.end))?('⏱ '+R.S.mix.tm.txt+' · '+R.S.mix.tm.lbl):(lm?((lm.start||'')+'~'+(lm.end||'진행')+' '+(lm.name||'')):'아직 측정 없음'),l2:'기준 10~50kg · 5~25℃ · 작업장 24℃↓',segs:mx.rows.slice(0,8).map(function(x){return badOf('mix',x).length?'bad':(x.end?'ok':'run')}).concat([0,0,0,0,0,0]).slice(0,6)});
   var fr=R.fr,lf=fr.rows[fr.rows.length-1],fv=lf?num(lf.v2!=null&&lf.v2!==''?lf.v2:lf.v1):null,du=lf?dur(lf.t1,lf.t2):null;
-  h+=gauge({off:R.noT.freeze,why:'오늘 생지(급속냉동) 품목이 없습니다',nm:'급속냉동',st:R.S.freeze.st,lab:R.S.freeze.lab,p:fv!=null?(-fv-20)/20:0,dv:fv!=null?f1(fv):'--',du:'냉동 ℃',big:du!=null?(Math.floor(du/60)+':'+('0'+du%60).slice(-2)):'--',bu:lf&&lf.t2?'냉동 시간':'진행 중',
+  h+=gauge({today:R.today&&R.nStart>0,off:R.noT.freeze,why:'오늘 생지(급속냉동) 품목이 없습니다',nm:'급속냉동',st:R.S.freeze.st,lab:R.S.freeze.lab,p:fv!=null?(-fv-20)/20:0,dv:fv!=null?f1(fv):'--',du:'냉동 ℃',big:du!=null?(Math.floor(du/60)+':'+('0'+du%60).slice(-2)):'--',bu:lf&&lf.t2?'냉동 시간':'진행 중',
     l1:lf?((lf.t1||'')+(lf.t2?' → '+lf.t2:' 투입 · 진행 중')+(fr.rows.length>1?' 외 '+(fr.rows.length-1)+'건':' 급냉')):'생지 생산일에만 기록',l2:'기준 -30~-35℃ · 1~24시간',segs:fr.rows.slice(0,8).map(function(x){return badOf('freeze',x).length?'bad':(x.v2?'ok':'run')}).concat([0,0,0,0,0,0]).slice(0,6)});
   var needM=R.started.filter(function(c){return R.M.items[c].req.indexOf('metal')>=0}),doneM=needM.filter(function(c){return R.M.items[c].pass.length});
-  h+=gauge({off:R.noT.metal,why:'오늘 금속검출 대상 품목이 없습니다',nm:'금속검출',st:R.S.metal.st,lab:R.S.metal.lab,p:needM.length?doneM.length/needM.length:0,dv:needM.length?doneM.length+'-'+needM.length:'--',du:'품목 완료',big:String(R.passSum||0),bu:'개 통과',
+  h+=gauge({today:R.today&&R.nStart>0,off:R.noT.metal,why:'오늘 금속검출 대상 품목이 없습니다',nm:'금속검출',st:R.S.metal.st,lab:R.S.metal.lab,p:needM.length?doneM.length/needM.length:0,dv:needM.length?doneM.length+'-'+needM.length:'--',du:'품목 완료',big:String(R.passSum||0),bu:'개 통과',
     l1:'검출 '+R.mt.pass.reduce(function(a,x){return a+(num(x.det)||0)},0)+'개 · 감도 확인 '+R.mt.rows.filter(function(x){return x.kind!=='item'}).length+'회',l2:'기준 시편 검출 · 제품 미검출',segs:needM.map(function(c){var it=R.M.items[c];return it.pass.length?(it.bad.length?'bad':'ok'):(it.mt.length?'run':'')}).concat([0,0,0,0,0,0]).slice(0,Math.max(6,needM.length))});
   $('gauges').innerHTML=h;
 }
