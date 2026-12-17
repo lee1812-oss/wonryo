@@ -802,7 +802,7 @@
       a = card('data-fq3="mix:start"', '🥣', '배합 시작', open.start, '<span class="vv">' + esc((open.kg || '—') + 'kg · 품온 ' + (open.temp || '—') + '℃') + '</span>', true);
       b = card('data-fq3="none"', '⏳', '사용 중', el != null ? dur(el) : '—', (gar ? '<span class="lim">해동 후 48시간 안 사용' : '<span class="lim' + (left != null && left < 0 ? ' warnt' : '') + '">' + (left != null && left >= 0 ? hm(mm(open.start) + 120) + '까지 다 쓰기<br>남은 ' + dur(left) : '⚠ 2시간 지남 — 바로 소진 기록')) + '</span>', false, ' mid');
       c = card('data-fq3="mix:end"', '✅', '소진', { t: '눌러서 저장', ph: 1 }, '<span class="vv">다 쓴 시각</span>', false); target = 'mix:end'; }
-    else { const Lx = lim(); a = card('data-fq3="mix:start"', '🥣', '배합 시작', { t: done.length ? '다음 배치' : '눌러서 저장', ph: 1 }, (gar ? '<span class="lim">CCP 아님 · 냉동마늘 해동일지 확인</span>' : '<span class="lim">배합량 ' + esc(((Lx.mixKg || [10, 50]).join('~'))) + 'kg · 작업장 ' + esc(Lx.room || 24) + '℃ 이하</span>'), false);
+    else { const Lx = lim(); a = card('data-fq3="mix:start"', '🥣', '배합 시작', { t: done.length ? '다음 배치' : '눌러서 저장', ph: 1 }, (gar ? '<span class="lim">CCP 아님 · 냉동마늘 해동일지 확인</span>' : '<span class="lim">품온 5~25℃ · 작업장 ' + esc(Lx.room || 24) + '℃ 이하 · 2시간 안 소진</span>'), false);
       b = card('data-fq3="none"', '⏳', '사용 중', done.length ? '오늘 ' + done.length + '배치' : '—', (gar ? '<span class="lim">해동 후 48시간 안 사용<br>다시 얼리지 않기</span>' : '<span class="lim">배합 후 2시간 안에 다 쓰기</span>'), false, ' mid');
       c = card('data-fq3="none"', '✅', '소진', last ? last.end : { t: '배합 뒤에', ph: 1 }, last ? '<span class="vv">' + esc(dur((mm(last.end) - mm(last.start) + 1440) % 1440)) + ' 만에 다 씀</span>' : '', !!last); target = 'mix:start'; }
     return { html: row3(a, b, c), target }; };
