@@ -23,7 +23,7 @@
      종료 신호를 보낼 때 그날 생산·CCP 기록(No.46 출력과 같은 양식 글, @표기)을 만들어 종료 줄 안(pm)에 같이 담음 →
      사무실 PC 감시(khaccp_watch.ps1)가 받으면 print\outbox\posbank 에 넣고, 출력 대기 폴더가 사무실 포스뱅크(COM-LEE 00 포스뱅크)로 1장 출력.
      값은 키오스크 입력값 그대로(바꾸지 않음), 판정은 앱 한계기준 검사(ccpRowState) 그대로. 글 만들기가 실패해도 종료 신호는 그대로 보냄. */
-  const VER = 'v006', BUILT = '2026-12-16 18:05';   /* v006: 종료 때 생산·CCP 기록을 같이 보내 사무실 포스뱅크로 출력 · v005 (생산실 앱 v036): 품목제조보고 전 제품·원료 생지 문구 */
+  const VER = 'v007', BUILT = '2026-12-18 01:28'; /* v007: 오븐 없는 품목(육쪽마늘빵·마늘바게트) 「오븐 기록 없음」 제외 · 배합 소스 입수 막힘 제외 · 크림배합(D2) 빈칸 점검 추가 */   /* v006: 종료 때 생산·CCP 기록을 같이 보내 사무실 포스뱅크로 출력 · v005 (생산실 앱 v036): 품목제조보고 전 제품·원료 생지 문구 */
   const SV = {
     ok: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2E7D32"/><path d="M6.5 12.5l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     warn: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.2L23 21.5H1z" fill="#E65100"/><path d="M12 9v6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.5" fill="#fff"/></svg>',
@@ -129,7 +129,7 @@
       const isM = !!(r.expManual || (window.FSK && FSK.isMan(r.key, D, r.exp))), yr = why.length > 0;   /* v004: 작업자가 「이대로 저장」 확인한 직접 수정 줄은 막지 않음(「소비기한 기준 확인」에 주황으로 표시) */
       if (pt && pt.d != null) { const e2 = addD(D, pt.d); if (!exp) exp = e2; else if (exp !== e2) { if (isM && !yr) { manl.push({ k: r.key, nm, v: exp, s: fs, e2 }); } else if (pt.m) { held.push({ key: r.key, nm, why: (yr ? why.join(', ') + ' · ' : '') + '소비기한 ' + exp + '이 ' + (fs && fs.k === 'std' ? '식품안전나라 기준 ' + fs.m + '개월(' + e2 + ')' : '지난 기록(' + e2 + ')') + '과 다름 — 날짜를 다시 확인하거나 생산량 화면에서 「이대로 저장」 확인' }); return; } else exp = e2; } }
       const kg = /kg/i.test(r.unit), qty = kg ? box : (box ? box * r.pack : 0) + ea + np, bad = np || Number(r.bad) || 0;
-      if (box && !kg && !r.pack) why.push('입수(박스당 개수) 모름');
+      if (box && !kg && !r.pack && !/배합|소스/.test(r.name || '')) why.push('입수(박스당 개수) 모름');   /* v007: 크림·마늘 배합(소스)은 박스가 아니라 배합 수 — 작업자가 고칠 수 없어 막지 않음(K-HACCP 생산작업일지 반영 방식은 사무실 결정 P181) */
       if (!exp) why.push(fs && fs.v ? '소비기한 빈칸 (식품안전나라 ' + fs.m + '개월 제안 ' + fs.v + ' → 생산량 화면 「제안대로 저장」)' : fs && fs.k === 'none' ? '소비기한 직접 입력 필요(' + (fs.sub === 'unrep' ? '품목제조보고 전 제품 — 이혜영 상무님 확인' : fs.sub === 'dough' ? '몽블랑·빅몽블랑 원료 생지, 사내 사용기한' : '식품안전나라 기준이 없는 품목') + ')' : pt ? '소비기한 빈칸' : '소비기한 직접 입력 필요(소비기한 기준이 없는 품목)'); else if (exp <= D && !/배합|소스/.test(r.name || '')) why.push('소비기한이 생산일 이전');
       if (qty > 20000 || box > 2000) why.push('수량 자릿수 확인');
       if (bad > Math.max(qty, 1)) why.push('불량이 생산량보다 많음');
@@ -181,7 +181,10 @@
         if (!post || !post.time || !post.fe || !post.sus) w.push('작업 후 점검');
         if (w.length) mtMiss.push(nm(c) + ' ' + w.join(', ')); }); }
     /* 오븐 제품은 오븐 → 금속으로 끝: 한쪽만 있으면 다른 쪽이 빠진 것 */
-    if (!ovItems.length && mtItems.length) ovMiss.push('오븐 기록 없음 (금속검출한 품목: ' + mtItems.map(nm).join(', ') + ')');
+    /* v007 (2026-12-18): 오븐 CCP가 없는 품목(육쪽마늘빵·마늘바게트 등 빵 입고 품목)은 금속만 하므로 「오븐 기록 없음」에서 뺌 — 12/17 「오븐 가열」이 계속 떠서 작업 종료가 막힘 */
+    const ccpAt = c => { const sv = window.__ccpCtxD; window.__ccpCtxD = D; try { const it = (typeof prodItem === 'function' && prodItem(c)) || { code: c, name: nmOf[c] || '' }; return typeof ccpOf === 'function' ? (ccpOf(it) || {}) : null; } catch (e) { return null; } finally { window.__ccpCtxD = sv; } };
+    const mtOv = mtItems.filter(c => { const o = ccpAt(c); return !o || o.oven; });
+    if (!ovItems.length && mtOv.length) ovMiss.push('오븐 기록 없음 (금속검출한 품목: ' + mtOv.map(nm).join(', ') + ')');
     if (ovItems.length && !mtItems.length) mtMiss.push('금속검출 기록 없음 (오븐 품목: ' + ovItems.map(nm).join(', ') + ')');
     /* 생산작업일지 (K-HACCP) = 생산량 입력 */
     const heldKey = new Set(P.held.map(h => h.key)), okKey = new Set(P.ok.map(h => h.key)); const worked = [...new Set([...ovItems, ...mtItems])];
@@ -201,6 +204,13 @@
       const lst = dl.filter(x => { const k = x.k + '|' + x.v; if (seen2.has(k)) return false; seen2.add(k); return true; }).map(x => x.nm + ' ' + sd(x.v) + (x.man ? ' — 직접 수정(작업자 확인함) · 식품안전나라 ' : ' — 식품안전나라 ') + x.s.m + '개월(' + sd(x.s.v) + ')과 다름');
       if (lst.length) L.push(ent('소비기한 기준 확인', 'qty', lst, '', '', 'warn')); }
     L.push(ent('금속검출 (D3)', 'metal', mtItems.length || mtMiss.length ? mtMiss : null, '품목 ' + mtItems.length + '개 작업 전·제품·작업 후 입력됨', '오늘 기록 없음'));
+    /* 크림배합 (D2) v007 (2026-12-18): 육쪽마늘빵처럼 배합 CCP 품목을 만든 날은 배합 줄(보관시작·배합량·품온·작업장온도·소진시간)이 다 있어야 K-HACCP D2가 자동으로 써짐 */
+    { const xi = logOf(rows, D, 'mix'); const xr = []; if (xi && !xi.skip) { const del = new Set(xi.del || []); (xi.rows || []).forEach(r => { if (del.has(r.id) || !/^mix:/.test(String(r.code || ''))) return; if (!(r.start || r.kg || r.temp || r.room || r.end)) return; xr.push(r); }); }
+      const miss = []; const LB = { start: '보관시작', kg: '배합량', temp: '품온', room: '작업장온도', end: '소진시간' };
+      xr.forEach(r => { const w = Object.keys(LB).filter(f => !String(r[f] || '').trim()).map(f => LB[f]); if (w.length) miss.push(short(r.name || '배합') + ' ' + (r.start || '') + ' ' + w.join('·') + ' 빈칸'); });
+      const need = [...new Set([...worked, ...(P.all || []).filter(r => r.key && (Number(r.box) || Number(r.ea) || Number(r.np))).map(r => r.key)])].filter(c => { const o = ccpAt(c); return o && o.mix; });
+      if (need.length && !xr.length) miss.push('배합 기록 없음 (' + need.map(nm).join(', ') + ')');
+      if (xr.length || need.length) L.push(ent('크림배합 (D2)', 'mix', miss, xr.length + '줄 소진시간까지 입력됨')); }
     /* 급속냉동 (D4): 생지만. 급냉 전·후 시각·온도, 생지를 만들었는데 급냉 기록 없음 */
     { const fr = []; if (fi && !fi.skip) { const del = new Set(fi.del || []); (fi.rows || []).forEach(r => { if (!r.code || del.has(r.id) || !(r.t1 || r.v1 || r.t2 || r.v2)) return; if (D >= '2026-12-01' && !isRaw(r.name || nmOf[r.code])) return; fr.push(r); }); }
       const miss = []; fr.forEach(r => { const w = []; if (!r.t1 || !r.v1) w.push('급냉 전 시각·온도'); if (!r.t2 || !r.v2) w.push('급냉 후 시각·온도'); if (w.length) miss.push(short(r.name || nmOf[r.code] || r.code) + ' ' + w.join(', ')); });
