@@ -1943,9 +1943,17 @@
   /* 그날 생산(이카운트로 보낸 생산량 기준) — 초안이나 저장한 요청이 있으면 그것 */
   function prodOf(d) {
     const dr = draft(d); if (dr && dr.prod) return dr.prod;
-    const q = store().req[d]; if (q && q.prod && q.x !== 0 && !(dr && dr.fresh)) { const o = {}; q.prod.forEach(p => { o[p.c] = p.q; }); return o; }
+    const q = store().req[d]; if (q && q.prod && q.x !== 0 && !(dr && dr.fresh)) { const o = {}; q.prod.forEach(p => { o[p.c] = p.q; }); return Object.assign(o, newProd(d)); }
     const o = {}; try { const by = ccpProdByDate()[d] || {}; Object.values(by).forEach(x => { if (x.ec > 0 && x.code) o[x.code] = r1(x.ec, 3); }); } catch (e) {} return o;
   }
+  /* v040 (2026-12-17 조조, 이혜영 상무님 「마늘소스 쪽이 이카운트·K-HACCP에 안 들어간다」):
+     아침에 ECOUNT 입력을 한 번 저장(12/17 09:04 데니쉬 생지 37)한 뒤 저녁에 보낸 생산량(육쪽마늘빵·마늘바게트·크림·마늘소스, 18:08)이
+     ECOUNT 입력 화면에 안 들어오고 「저장됨」으로만 보였음 → 저장한 요청에 없는 새 생산을 자동으로 더하고 「다시 저장」을 띄움.
+     저장할 때 그때 보낸 생산 코드(seen)를 같이 남겨, 직원이 일부러 뺀 제품은 다시 붙지 않게 함. */
+  function newProd(d) { const q = store().req[d]; if (!q || !q.prod || q.x === 0) return {}; const dr = draft(d); if (dr && (dr.prod || dr.fresh)) return {};
+    const have = new Set(q.prod.map(p => p.c).concat(q.seen || [])); const o = {};
+    try { const by = ccpProdByDate()[d] || {}; Object.values(by).forEach(x => { if (x.ec > 0 && x.code && !have.has(x.code)) o[x.code] = r1(x.ec, 3); }); } catch (e) {} return o; }
+  window.__ec2NewProd = d => newProd(d || fldD());
   /* 평소대로 계산한 원료 사용량(이카운트 수량): 자주 쓰는 것(≥60%)과 가끔 쓰는 것 */
   function calc(prod) {
     const out = {};
@@ -1956,10 +1964,11 @@
   function rows(d) {
     const prod = prodOf(d), C = calc(prod), dr = draft(d) || { cons: {}, addM: [] }, q = store().req[d];
     const saved = {}; if (!dr.fresh && q && q.cons && q.x !== 0) q.cons.forEach(c => { saved[c.c] = c; });
+    const NP = newProd(d), Cn = Object.keys(NP).length ? calc(NP) : null;   /* v040: 저장 뒤 새 생산분 원료는 저장값에 더함 */
     const codes = new Set([...Object.keys(C), ...(dr.addM || []), ...Object.keys(saved)]);
     return [...codes].map(c => { const k = C[c] || { c, n: (MATS[c] || saved[c] || {}).n || c, u: (MATS[c] || saved[c] || {}).u ?? 0, ec: 0, occ: 0, by: [] };
       const usual = toShow(k.u, k.ec), occ = toShow(k.u, k.occ);
-      let v = dr.cons && dr.cons[c] != null ? dr.cons[c] : (saved[c] ? saved[c].v : usual);
+      let v = dr.cons && dr.cons[c] != null ? dr.cons[c] : (saved[c] ? (Cn && Cn[c] ? Number(saved[c].v || 0) + toShow(k.u, Cn[c].ec) : saved[c].v) : usual);
       return { c, n: k.n, u: k.u, usual, occ, v: Number(v) || 0, by: k.by, rcp: k.rcp, added: !C[c] || (!k.ec && !k.occ) };
     }).sort((a, b) => (a.u === 'g') - (b.u === 'g') || (b.usual > 0) - (a.usual > 0) || String(a.n).localeCompare(String(b.n), 'ko'));
   }
@@ -2084,6 +2093,8 @@
 
   function statusHtml(d) {
     const s = stateOf(d), E = store(), q = E.req[d], dn = E.done[d];
+    const NP = Object.keys(newProd(d));
+    if (NP.length) return '<div class="st chg">🆕 <b>저장한 뒤 새로 보낸 생산 ' + NP.length + '개가 더해졌어요</b><br>' + esc(NP.map(c => short(prodName(c))).join(', ')) + '<br>원료 양을 확인하고 아래 <b>「저장」을 한 번 더</b> 눌러 주세요. 다시 저장해야 이카운트에 들어갑니다.</div>';
     const t = x => { try { const z = new Date(x); return (z.getMonth() + 1) + '/' + z.getDate() + ' ' + String(z.getHours()).padStart(2, '0') + ':' + String(z.getMinutes()).padStart(2, '0'); } catch (e) { return ''; } };
     if (s === 'wait') return '<div class="st wait">📨 <b>저장됨 · 조조 입력 기다리는 중</b><br>' + esc(q.who || '') + ' · ' + t(q.ts) + ' 저장. 고쳐서 다시 저장해도 돼요.</div>';
     if (s === 'chg') return '<div class="st chg">✏️ <b>이카운트에 넣은 뒤 다시 고쳐 저장했어요</b><br>조조가 이카운트 전표' + (dn.slip ? ' (' + esc(dn.slip) + ')' : '') + '를 고칠 거예요.</div>';
@@ -2175,7 +2186,8 @@
     const xm = P.filter(p => !p.e && !xSemi('p', p.c)).length + C.filter(z => !z.e && !xSemi('m', z.c)).length;
     const ch = R.filter(r => r.usual > 0 && Math.abs(r.v - r.usual) >= Math.max(1, r.usual * 0.005)).length;
     if (!confirm(D2(d) + ' ECOUNT 생산입고Ⅱ 자료를 저장할까요?\n\n제품 ' + P.length + '개 · 원료 ' + C.length + '개' + (ch ? ' (평소와 다른 원료 ' + ch + '개)' : ' (모두 평소대로)') + '\n소비기한: ' + (xm ? '빈 줄 ' + xm + '개 (비운 채 저장돼요)' : '모두 들어 있어요') + '\n저장하면 조조가 이카운트에 넣어요.')) return;
-    const Q = { ts: new Date().toISOString(), who: whoNow(), date: d, prod: P, cons: C, n: C.length, ch, xv: XV, xm };
+    let seen = []; try { seen = Object.values(ccpProdByDate()[d] || {}).filter(x => x.ec > 0 && x.code).map(x => x.code); } catch (e) {}
+    const Q = { ts: new Date().toISOString(), who: whoNow(), date: d, prod: P, cons: C, n: C.length, ch, xv: XV, xm, seen };
     const E = store(); E.req[d] = Q; delete E.draft[d]; save(true); share('ec2req', d, Q);
     toast('저장했어요 · 조조가 이카운트에 넣을게요'); paint();
   }
@@ -2196,7 +2208,8 @@
   /* ── 생산실 첫 화면에 들어가는 버튼 ── */
   function homeBtn() { if (!FLD.open || FLD.step !== 'home') return; const box = document.getElementById('fld'); if (!box || box.querySelector('.ec2-go')) return;
     const d = fldD(), s = stateOf(d);
-    const tag = s === 'done' ? '<em class="d">입력 완료</em>' : s === 'wait' ? '<em>저장됨</em>' : s === 'chg' ? '<em class="c">다시 저장됨</em>' : '';
+    const nn = Object.keys(newProd(d)).length;
+    const tag = nn ? '<em class="c">새 생산 ' + nn + '개 · 다시 저장</em>' : s === 'done' ? '<em class="d">입력 완료</em>' : s === 'wait' ? '<em>저장됨</em>' : s === 'chg' ? '<em class="c">다시 저장됨</em>' : '';
     const html = '<button type="button" class="ec2-go" data-e2go="1"><img src="ecount_logo.png" alt="ECOUNT"><span>ECOUNT 입력 (생산입고Ⅱ)<small>실제로 쓴 원료 양 · 소비기한 · 인쇄 · K-HACCP와 상관없음</small></span>' + tag + '</button>';
     const anchor = box.querySelector('.fapp-foot') || box.querySelector('details') ;
     if (anchor && anchor.parentNode) anchor.insertAdjacentHTML('beforebegin', html); else { const last = box.lastElementChild; (last || box).insertAdjacentHTML('beforeend', html); }
@@ -2985,7 +2998,7 @@
    - 윗줄: 화면 폭이 좁으면 단계적으로 줄인다(1 여백 → 2 글자 숨김(아이콘만) → 3 글자 작게 → 4 더 작게 → 5 전체 축소). 줄바꿈이 없어질 때까지.
    - 기록·버튼 동작은 건드리지 않는다. 이 블록을 지우면 예전 모양으로 돌아간다. */
 (function () { if (!window.FIELD_APP) return;
-  const FHX_VER = 'v038', FHX_BUILT = '2026-12-16 07:40'; /* v038 (2026-12-16): 「＋ 원료 넣기」에 묵지 코드 2개 — MUKJI_1 낱개(개), MUKJI_30 1봉 30개(봉). 기록용(이카운트 품목 없음 → 조조 생산입고Ⅱ 입력 때 빼고 보고) */  /* v034 (2026-12-14): 「오늘 작업 종료」 빈칸이 있으면 종료 안 됨 + 첫 화면 「아직 안 쓴 것 N건」 띠 + 지금 채우기 (field_dayend.js v003) */  /* v033 (2026-12-14): 「오늘 작업 종료」 확인 창 = K-HACCP 도구와 같은 기준(생산작업일보 소비기한) + 실제 처리 시각 안내 (field_dayend.js v002) */  /* v032 (2026-12-14): 첫 화면 「오늘 작업 종료」 버튼(field_dayend.js) — 빈칸 확인 후 조조에게 K-HACCP·이카운트 입력 요청, 진행 상황 표시 */   /* v031 (2026-12-14): 생산입고Ⅱ 「＋ 원료 넣기」에 데니시트(SD01) 추가 */   /* v030 (2026-12-11): CCP 일지 「🧹 품목 정리」 — 떠 있으면 안 되는 품목(오븐 제품의 급냉 줄 등)을 직원이 사유를 골라 빼고, 「↩ 다시 넣기」로 되살림(기록·서버 변경 기록 남김) */   /* v029 (2026-12-11): CCP 품목별 흐름 — 같은 날 생지(급냉→금속)와 오븐 제품(오븐→금속)을 같이 만들 때 오븐 제품에 급냉이 뜨지 않게, 생지 급냉 중에도 오븐 제품 금속검출이 「지금 할 차례」로 같이 뜨게 (맨 끝 블록·수기 일지 B) */   /* v028 (2026-12-04): 직원 모드 — 직원 로그인 휴대폰은 생산실·CCP 화면만 (맨 아래 블록) */   /* v027 (2026-12-04): 터치 최우선 블록 기본 꺼짐 — 키오스크 터치 전혀 안 됨 신고, 원인 분리용 */    /* v026 (2026-12-04): 새 판 자동 받기 — 서버 파일이 바뀌면 5분 넘게 안 만지고 첫 화면·단계 화면일 때만 조용히 새로 고침(입력 중엔 안 함). 키오스크가 옛 판으로 남아 12/01 오븐 기준이 안 보이던 문제 */    /* v025 (2026-12-04): 터치 최우선 — 손가락이 닿아 있는 동안 자동 새로 그리기 미루기·놓친 터치 대신 누르기·길게 누르기 메뉴 막기 (맨 끝 블록) + 오븐 가열 한계기준 12/01부터 몽블랑·빅몽블랑 160±3℃ (index.html 기준표·수기 일지 B) */   /* v024 (2026-12-04): CCP QR(field.html)로 처음 여는 휴대폰은 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호) → 통합 재고관리 비밀번호 없이 생산실 앱 열림 (field.html·field_staff.json) */   /* v023 (2026-12-02): 빅크로와상 낱개(DBA4 DB.빅크로와상 1EA) 품목 추가 — 작업 시작·오븐 가열·생산량 입력 */   /* v022 (2026-12-01): 오븐·급냉·금속 일지 위 품목 버튼 어느 것을 눌러도 「✕ 빼기」가 나오게 (예전엔 작업 시작 기록이 있는 품목만, 품목 고른 뒤 빼기 v002) */   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
+  const FHX_VER = 'v040', FHX_BUILT = '2026-12-17 18:16'; /* v038 (2026-12-16): 「＋ 원료 넣기」에 묵지 코드 2개 — MUKJI_1 낱개(개), MUKJI_30 1봉 30개(봉). 기록용(이카운트 품목 없음 → 조조 생산입고Ⅱ 입력 때 빼고 보고) */  /* v034 (2026-12-14): 「오늘 작업 종료」 빈칸이 있으면 종료 안 됨 + 첫 화면 「아직 안 쓴 것 N건」 띠 + 지금 채우기 (field_dayend.js v003) */  /* v033 (2026-12-14): 「오늘 작업 종료」 확인 창 = K-HACCP 도구와 같은 기준(생산작업일보 소비기한) + 실제 처리 시각 안내 (field_dayend.js v002) */  /* v032 (2026-12-14): 첫 화면 「오늘 작업 종료」 버튼(field_dayend.js) — 빈칸 확인 후 조조에게 K-HACCP·이카운트 입력 요청, 진행 상황 표시 */   /* v031 (2026-12-14): 생산입고Ⅱ 「＋ 원료 넣기」에 데니시트(SD01) 추가 */   /* v030 (2026-12-11): CCP 일지 「🧹 품목 정리」 — 떠 있으면 안 되는 품목(오븐 제품의 급냉 줄 등)을 직원이 사유를 골라 빼고, 「↩ 다시 넣기」로 되살림(기록·서버 변경 기록 남김) */   /* v029 (2026-12-11): CCP 품목별 흐름 — 같은 날 생지(급냉→금속)와 오븐 제품(오븐→금속)을 같이 만들 때 오븐 제품에 급냉이 뜨지 않게, 생지 급냉 중에도 오븐 제품 금속검출이 「지금 할 차례」로 같이 뜨게 (맨 끝 블록·수기 일지 B) */   /* v028 (2026-12-04): 직원 모드 — 직원 로그인 휴대폰은 생산실·CCP 화면만 (맨 아래 블록) */   /* v027 (2026-12-04): 터치 최우선 블록 기본 꺼짐 — 키오스크 터치 전혀 안 됨 신고, 원인 분리용 */    /* v026 (2026-12-04): 새 판 자동 받기 — 서버 파일이 바뀌면 5분 넘게 안 만지고 첫 화면·단계 화면일 때만 조용히 새로 고침(입력 중엔 안 함). 키오스크가 옛 판으로 남아 12/01 오븐 기준이 안 보이던 문제 */    /* v025 (2026-12-04): 터치 최우선 — 손가락이 닿아 있는 동안 자동 새로 그리기 미루기·놓친 터치 대신 누르기·길게 누르기 메뉴 막기 (맨 끝 블록) + 오븐 가열 한계기준 12/01부터 몽블랑·빅몽블랑 160±3℃ (index.html 기준표·수기 일지 B) */   /* v024 (2026-12-04): CCP QR(field.html)로 처음 여는 휴대폰은 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호) → 통합 재고관리 비밀번호 없이 생산실 앱 열림 (field.html·field_staff.json) */   /* v023 (2026-12-02): 빅크로와상 낱개(DBA4 DB.빅크로와상 1EA) 품목 추가 — 작업 시작·오븐 가열·생산량 입력 */   /* v022 (2026-12-01): 오븐·급냉·금속 일지 위 품목 버튼 어느 것을 눌러도 「✕ 빼기」가 나오게 (예전엔 작업 시작 기록이 있는 품목만, 품목 고른 뒤 빼기 v002) */   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
   const st = document.createElement('style');
   st.textContent = [
     '#fld .fld-top{flex-wrap:wrap;row-gap:4px}',

@@ -421,3 +421,8 @@
 - 「오늘 작업 종료 보내기」 때 그날 생산·CCP 기록 글(No.46 kiosk_daily_print.js kdpBuild와 같은 @양식, 값은 입력값 그대로·판정은 ccpRowState)을 만들어 dayend 줄 n.pm에 같이 담음(실패해도 종료 신호는 그대로).
 - 사무실 PC 감시 khaccp_watch.ps1(2분마다)이 받으면 print\outbox\posbank\YYYYMMDD_HHMM_작업종료기록.txt → 출력 대기 폴더(1분마다)가 「COM-LEE 00 포스뱅크」로 1장. 같은 종료 신호는 한 번만(state dePrinted). pm이 없으면(옛 판) 「출력할 기록 글이 없습니다」 안내 한 장.
 - 시험: window.__dayEnd.printText('YYYY-MM-DD')로 글만 확인(보내지 않음).
+
+## ECOUNT 입력 저장 뒤 새 생산 자동 더하기 (생산실 앱 v040, field_patch.js, 2026-12-17 조조)
+- 사례: 12/17 09:04 ECOUNT 입력을 「데니쉬200 생지 37」로 저장한 뒤 18:08에 육쪽마늘빵 16·마늘바게트 15·크림소스 1.7·마늘소스 4.3을 보냈는데, ECOUNT 입력 화면은 저장본만 보여 「저장됨」으로 남음 → No.44가 저장본만 이카운트에 넣을 뻔함.
+- 고침: prodOf가 저장본(req.prod)에 그날 보낸 생산(ccpProdByDate) 중 저장본에 없는 품목을 더함(newProd). 원료는 저장값 + 새 품목의 평소 양. 화면 맨 위 「저장한 뒤 새로 보낸 생산 n개」 안내, 첫 화면 버튼 「새 생산 n개 · 다시 저장」(주황). 다시 저장해야 ec2req가 바뀜.
+- 저장할 때 그때 보낸 생산 코드를 req.seen에 남김 → 직원이 「빼기」로 뺀 품목은 다시 붙지 않음. 조조용 window.__ec2NewProd(날짜).
