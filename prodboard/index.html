@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v047|2026-12-17 13:58-->
+<!--APPVER:v048|2026-12-17 14:02-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -343,7 +343,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v047',BUILT='2026-12-17 13:58';window.PB_APPVER=APP_VER;/* v045: 자동 갱신 블록이 읽도록 밖으로 내보냄 */
+var APP_VER='v048',BUILT='2026-12-17 14:02';window.PB_APPVER=APP_VER;/* v045: 자동 갱신 블록이 읽도록 밖으로 내보냄 */
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -808,12 +808,12 @@ var MCH={
 };
 
 /* ---------- 공정 배치 (빵을그리다 공장 기준) v006: 2줄 배치 + 화면 폭에 맞춰 가로로 펼침 ---------- */
-var MIXT=null,MIXLIVE=null;/* v041: 크림·마늘 배합 타이머 값(그리기 직전에 넣음) */
+var MIXT=null,MIXLIVE=null,MIX_T0=Date.now();/* v048: 기록 없을 때 보기 타이머는 화면을 연(새로고침한) 순간 120분에서 시작 *//* v041: 크림·마늘 배합 타이머 값(그리기 직전에 넣음) */
 /* v044: 타이머 1초마다 — 배합 기록이 있으면 실제 남은 분, 없으면 120분 → 0분 줄어드는 보기(1초에 1분, 0분 뒤 다시 120분) */
 setInterval(function(){var T=MIXLIVE;if(!T)return;var ts=document.querySelectorAll('#flowSvg .mixT'),bs=document.querySelectorAll('#flowSvg .mixBar');if(!ts.length)return;var rem;
   if(T.startM!=null){var k=new Date(Date.now()+9*3600e3);rem=120-((k.getUTCHours()*60+k.getUTCMinutes()+k.getUTCSeconds()/60)-T.startM);}
-  else if(T.demo){var k2=new Date(Date.now()+9*3600e3),nm=k2.getUTCHours()*60+k2.getUTCMinutes()+k2.getUTCSeconds()/60,el=((nm-(T.anchorM||0))%121+121)%121;rem=120-el;}else return;
-  var r=T.demo?Math.ceil(rem-1e-9):Math.ceil(rem),wn=rem<=20,col=wn?'#F87171':'#7DF9FF';
+  else if(T.demo){var el=Math.floor((Date.now()-MIX_T0)/60000)%121;rem=120-el;}else return;
+  var r=T.demo?rem:Math.ceil(rem),wn=rem<=20,col=wn?'#F87171':'#7DF9FF';
   ts.forEach(function(x){x.textContent=(r>=0?r:'+'+(-r))+'분';x.style.fill=col;});
   document.querySelectorAll('#gauges .mixL').forEach(function(x){x.textContent='⏱ '+(r>=0?r:'+'+(-r))+'분 · '+(r>=0?(T.demo?'배합 후 120분 타이머':'소진까지 남은 시간'):'120분 초과');});
   bs.forEach(function(b){b.setAttribute('width',(+b.getAttribute('data-w')*Math.max(0,Math.min(1,rem/120))).toFixed(1));b.setAttribute('fill',wn?'#EF4444':'#22C55E');});},1000);
