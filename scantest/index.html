@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>생산실 바코드 시험 v003 (키오스크 생산일지 따라 하기)</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>생산실 바코드 시험 v004 (키오스크 생산일지 따라 하기)</title><style>
 *{box-sizing:border-box}body{margin:0;font-family:'Pretendard','Malgun Gothic',sans-serif;background:#f3f1ee;color:#1d1d1d;font-size:17px;word-break:keep-all}
 .top{background:#5b3a22;color:#fff;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .top h1{margin:0;font-size:22px}.ver{background:#BF913C;color:#fff;border-radius:6px;padding:3px 9px;font-size:14px;font-weight:700;white-space:nowrap}
@@ -24,7 +24,7 @@ input[type=text]{font-size:17px;padding:10px;width:100%;border:2px solid #bbb;bo
 .small{font-size:14px;color:#444}
 @media(max-width:1250px){.wrap{grid-template-columns:1fr}}
 </style></head><body>
-<div class="top"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h1>생산실 바코드 시험 · 키오스크 생산일지 따라 하기</h1><span class="ver">v003 · 2026.12.17 11:58</span></div><div style="display:flex;gap:10px;align-items:center"><button class="topbtn" id="tClr">기록 지우기</button><button class="topbtn" id="tRe">새로고침</button><div class="clock" id="clk">--:--:--</div></div></div>
+<div class="top"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h1>생산실 바코드 시험 · 키오스크 생산일지 따라 하기</h1><span class="ver">v004 · 2026.12.17 13:05</span></div><div style="display:flex;gap:10px;align-items:center"><button class="topbtn" id="tClr">기록 지우기</button><button class="topbtn" id="tRe">새로고침</button><div class="clock" id="clk">--:--:--</div></div></div>
 <div class="wrap">
 <div>
  <div class="card">
@@ -33,6 +33,7 @@ input[type=text]{font-size:17px;padding:10px;width:100%;border:2px solid #bbb;bo
   <div class="seg" id="segS"><button data-v="무선" class="on">무선</button><button data-v="유선">유선</button></div>
   <div>찍는 자리</div>
   <div class="seg" id="segL"><button data-v="키오스크 옆" class="on">키오스크 옆</button><button data-v="오븐 앞">오븐 앞</button><button data-v="급냉고 앞">급냉고 앞</button><button data-v="금속검출기 앞">금속검출기 앞</button><button data-v="그 밖의 곳">그 밖의 곳</button></div>
+  <div id="cur" style="margin-top:10px;padding:12px 14px;border-radius:10px;font-size:20px;font-weight:800"></div>
   <div id="big">시험 카드를 찍어 보세요</div>
   <div class="seg" style="margin-top:10px"><button id="bSpk" class="on">소리로 읽기 켜짐</button></div>
  </div>
@@ -42,6 +43,7 @@ input[type=text]{font-size:17px;padding:10px;width:100%;border:2px solid #bbb;bo
  </div>
 </div>
 <div>
+ <div class="card" style="margin-bottom:14px"><h2>품목별 찍힌 시각 (일지 칸에 들어갈 시각)</h2><div class="logbox"><table><thead><tr><th>품목</th><th>오븐 시작</th><th>중간</th><th>종료</th><th>급냉 넣음</th><th>꺼냄</th><th>금속 통과</th></tr></thead><tbody id="pit"></tbody></table></div></div>
  <div class="card"><h2>생산일지 순서대로 찍기 (찍으면 자동으로 「됨」)</h2><div id="steps"></div></div>
  <div class="card warn" style="margin-top:14px"><h2 style="color:#8a4b00">주의: 생산일지 화면에서는 찍지 않기</h2><div>지금 생산일지 앱은 바코드를 아직 받지 못합니다. 생산일지 화면이 앞에 있을 때 찍으면 글자와 Enter가 그 화면에 들어가 엉뚱한 버튼이 눌릴 수 있습니다. 찍기 전 위쪽 초록 띠 「준비됨」을 꼭 확인해 주세요.</div></div>
  <div class="card" style="margin-top:14px"><h2>자동 판정 기준</h2><div class="small">
@@ -52,9 +54,12 @@ input[type=text]{font-size:17px;padding:10px;width:100%;border:2px solid #bbb;bo
   5. 영문은 모두 대문자로 받습니다. 한글 입력 상태에서 찍혀 글자가 깨져 들어오면 「한글 상태」로 표시하고 원래 글자로 되살립니다.</div></div>
 </div></div>
 <script>
-const MEAN={"1234567890":"숫자만 시험","BG-OV-S":"오븐 시작","BG-OV-E":"오븐 종료","BG-MD-B":"금속검출 작업 전 점검","BG-MD-A":"금속검출 작업 후 점검","BG-FZ-I":"급냉고 넣음","BG-FZ-O":"급냉고 꺼냄","BG-P-01":"품목 예시 1","BG-W-01":"작업자 예시 1","ABCXYZ":"한글 상태 시험 (영문만)"};
-const STEPS=[{t:'작업자 카드 → 「작업자 예시 1」 (나중: 작업자 자동 선택)',c:'BG-W-01'},{t:'품목 카드 → 「품목 예시 1」 (나중: 오늘 만들 품목 선택)',c:'BG-P-01'},{t:'오븐 앞: 「오븐 시작」 카드',c:'BG-OV-S'},{t:'오븐 앞: 「오븐 종료」 카드',c:'BG-OV-E'},{t:'급냉고 앞: 「급냉고 넣음」 카드 (생지만)',c:'BG-FZ-I'},{t:'급냉고 앞: 「급냉고 꺼냄」 카드 (생지만)',c:'BG-FZ-O'},{t:'금속검출기 앞: 「작업 전 점검」 카드',c:'BG-MD-B'},{t:'금속검출기 앞: 「작업 후 점검」 카드',c:'BG-MD-A'},{t:'찍은 시각이 키오스크 시계와 같음 (「몰아서 들어옴」 없음)',c:null}];
-let S={rows:[],steps:{},stepT:{},scanner:'무선',loc:'키오스크 옆',speak:true};
+const MEAN={"1234567890":"숫자만 시험","BG-OV-S":"오븐 시작","BG-OV-E":"오븐 종료","BG-MD-B":"금속검출 작업 전 점검","BG-MD-A":"금속검출 작업 후 점검","BG-FZ-I":"급냉고 넣음","BG-FZ-O":"급냉고 꺼냄","BG-P-01":"품목 예시 1","BG-W-01":"작업자 예시 1","ABCXYZ":"한글 상태 시험 (영문만)"};Object.assign(MEAN,{"BG-OV-M":"오븐 중간 확인","BG-MD-P":"금속 품목 통과","BG-C-X":"방금 찍은 것 취소"});
+const STEPS=[{t:'작업자 카드 → 「작업자 예시 1」',c:'BG-W-01'},{t:'품목 카드 → 자주 만드는 「몽블랑 24EA」',c:'BG-P-DBA22'},{t:'오븐 앞: 「오븐 시작」 (품목 카드 찍고 3분 안)',c:'BG-OV-S'},{t:'오븐 앞: 「오븐 중간 확인」',c:'BG-OV-M'},{t:'다른 품목 카드 → 「오븐 시작」 (하루 여러 품목)',c:'#multi'},{t:'품목 카드 없이 단계 카드만 찍기 → 빨간 경고가 나오면 됨',c:'#noitem'},{t:'잘못 찍은 뒤 「방금 찍은 것 취소」 카드',c:'BG-C-X'},{t:'오븐 앞: 「오븐 종료」',c:'BG-OV-E'},{t:'급냉고 앞: 「급냉고 넣음」 (생지만)',c:'BG-FZ-I'},{t:'급냉고 앞: 「급냉고 꺼냄」 (생지만)',c:'BG-FZ-O'},{t:'금속검출기 앞: 「작업 전 점검」',c:'BG-MD-B'},{t:'금속검출기 앞: 품목 카드 → 「금속 품목 통과」',c:'BG-MD-P'},{t:'금속검출기 앞: 「작업 후 점검」',c:'BG-MD-A'},{t:'찍은 시각이 키오스크 시계와 같음 (「몰아서 들어옴」 없음)',c:null}];
+const ITEMS=[{"c":"DBA22","n":"DB.몽블랑 24EA","t":1},{"c":"DBA_29","n":"DB.빅몽블랑 16EA","t":1},{"c":"DBS31","n":"D.굴뚝빵 생지 115g*30EA","t":1},{"c":"DB_585","n":"DB.구운크로와상78 24EA","t":1},{"c":"DBA12","n":"DB.육쪽마늘빵 36EA","t":1},{"c":"DB114","n":"DB.구운 밀소금빵 BOX(60EA*50g)","t":1},{"c":"NP_DBA2","n":"[비상품] DB.몽블랑빵 1EA","t":2},{"c":"DBA2","n":"DB.몽블랑빵 1EA","t":2},{"c":"DAB4","n":"DB.구운크로와상78 1EA","t":2},{"c":"SD50","n":"DB.마늘바게트 BOX(36EA)","t":2},{"c":"DBA44","n":"DB.빅크로와상 36EA","t":2},{"c":"DBG1","n":"DB.구운 골든 통밀소금빵 BOX(60EA)","t":2},{"c":"DBA_22","n":"DB.빅몽블랑 1 EA","t":2},{"c":"DB001","n":"Db.마늘소스(육쪽마늘빵)_기본배합","t":2},{"c":"DB002","n":"Db.크림소스(육쪽마늘빵)_기본배합","t":2},{"c":"DB_02","n":"Db.데니쉬200몽블랑생지(Mont Blanc) 20EA","t":2},{"c":"DBA_12","n":"Db.치즈듬뿍 마늘바게트 36EA","t":2},{"c":"NP_DBA_22","n":"[비상품] DB.빅몽블랑 1EA","t":2},{"c":"DB111","n":"DB.구운 쌀소금빵 BOX(50g*60ea)","t":3},{"c":"SD_01_01","n":"데니쉬스틱 생지(몽블랑) 25g_분할생지","t":3},{"c":"DBA1","n":"DB.육쪽마늘빵 1EA","t":3},{"c":"DB100","n":"DB.구운 밀소금빵 1EA (50g)","t":3},{"c":"DBAS24","n":"DB.미니 몽블랑빵 BOX(80G*60EA)","t":3},{"c":"DBG1_1","n":"DB.구운 골든 통밀소금빵 1EA","t":3},{"c":"DB2000","n":"DB.현미찰생지 65g*30EA","t":3},{"c":"556SD","n":"S크로와상55 생지 55g*40EA","t":3},{"c":"GK100","n":"G.밀소금빵 생지 BOX (60g*100EA)","t":3},{"c":"DB_03","n":"Db.데니쉬200몽블랑생지(Mont Blanc) Box(20EA*3pk)","t":3},{"c":"NP_DB100","n":"[비상품] DB.구운 밀소금빵 1EA (50g)","t":3}];
+const NEEDITEM={'BG-OV-S':1,'BG-OV-M':1,'BG-OV-E':1,'BG-FZ-I':1,'BG-FZ-O':1,'BG-MD-P':1};
+const ITEMWIN=3*60*1000;ITEMS.forEach(i=>MEAN['BG-P-'+i.c]=(i.t===1?'[자주] ':'')+i.n);
+let S={rows:[],steps:{},stepT:{},cur:null,scanner:'무선',loc:'키오스크 옆',speak:true};
 try{const v=localStorage.getItem('bgScanTest3');if(v)S=Object.assign(S,JSON.parse(v));}catch(e){}
 const save=()=>{try{localStorage.setItem('bgScanTest3',JSON.stringify(S));}catch(e){}};
 const $=id=>document.getElementById(id);
@@ -69,6 +74,12 @@ $('bSpk').onclick=()=>{S.speak=!S.speak;save();spk();};spk();
 function steps(){S.stepT=S.stepT||{};$('steps').innerHTML=STEPS.map((s,i)=>{const v=S.steps[i];const tt=S.stepT[i]?'<span class="tag tg">'+S.stepT[i]+'</span>':'';const cd=s.c?'<span class="small" style="font-family:Consolas,monospace">'+s.c+'</span> ':'';return '<div class="step"><div class="n">'+(i+1)+'. '+s.t+'<br>'+cd+tt+'</div><button class="y '+(v==='됨'?'on':'')+'" data-i="'+i+'" data-v="됨">됨</button><button class="x '+(v==='안 됨'?'on':'')+'" data-i="'+i+'" data-v="안 됨">안 됨</button></div>';}).join('');
  $('steps').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=b.dataset.i;S.steps[i]=S.steps[i]===b.dataset.v?undefined:b.dataset.v;save();steps();});}
 steps();
+function curDraw(){const el=$('cur');const c=S.cur,live=c&&Date.now()-c.t<=ITEMWIN;el.style.background=live?'#FEE500':'#eee';el.style.border=live?'4px solid #d50000':'2px solid #bbb';
+ el.innerHTML=live?'지금 품목: '+c.n+' <span style="font-size:15px;font-weight:600">('+Math.max(0,Math.ceil((ITEMWIN-(Date.now()-c.t))/1000))+'초 안에 단계 카드)</span>':'지금 품목: 없음 → 단계 카드 전에 품목 카드를 먼저 찍어 주세요';
+ const by={};S.rows.filter(r=>r.item&&!r.undone).slice().reverse().forEach(r=>{const o=by[r.item]=by[r.item]||{};const k={'BG-OV-S':0,'BG-OV-M':1,'BG-OV-E':2,'BG-FZ-I':3,'BG-FZ-O':4,'BG-MD-P':5}[r.code];if(k!=null)o[k]=(o[k]?o[k]+'<br>':'')+r.time.slice(0,5);});
+ const nm=c=>{const i=ITEMS.find(x=>x.c===c);return i?i.n:c;};
+ $('pit').innerHTML=Object.keys(by).map(k=>'<tr><td>'+nm(k)+'</td>'+[0,1,2,3,4,5].map(j=>'<td style="text-align:center">'+(by[k][j]||'-')+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="7" class="small">아직 없음</td></tr>';}
+setInterval(curDraw,1000);curDraw();
 // 소리
 let AC;function beep(ok){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const seq=ok?[[1046,0.12]]:[[330,0.15],[0,0.08],[330,0.15]];let t=AC.currentTime;for(const [f,d] of seq){if(f){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.connect(g);g.connect(AC.destination);g.gain.value=0.25;o.start(t);o.stop(t+d);}t+=d;}}catch(e){}}
 function say(t){if(!S.speak||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.1;speechSynthesis.speak(u);}catch(e){}}
@@ -88,16 +99,21 @@ function fin(end){clearTimeout(tmr);tmr=null;if(!buf.length)return;
  if(end==='없음')flags.push(['to','끝 신호 없음']);else flags.push(['tg','끝: '+end]);
  if(/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(rk)||/Process/.test(rk))flags.push(['to','한글 상태 → 되살림']);
  if(lastEnd&&start-lastEnd<300)flags.push(['tr','몰아서 들어옴(메모리 저장 의심)']);
- const prev=S.rows.find(r=>r.code===code);if(prev&&now.getTime()-prev.t<3000)flags.push(['tb','중복(3초 안)']);
+ const prev=S.rows.find(r=>r.code===code&&(!NEEDITEM[code]||(S.cur&&r.item===S.cur.c)));if(prev&&now.getTime()-prev.t<3000)flags.push(['tb','중복(3초 안)']);
  if(field)flags.push(['tk','입력칸에서 찍음']);
  lastEnd=stop;
- const mean=MEAN[code]||'모르는 코드';const ok=!!MEAN[code];
+ let mean=MEAN[code]||'모르는 코드';let ok=!!MEAN[code];let itemOf=null,special=[],noItem=false;
+ if(/^BG-P-/.test(code)&&ok){S.cur={c:code.slice(5),n:mean.replace('[자주] ',''),t:now.getTime()};}
+ if(NEEDITEM[code]){if(S.cur&&now.getTime()-S.cur.t<=ITEMWIN){itemOf=S.cur;const dup=S.rows.find(r=>r.code===code&&r.item===S.cur.c&&!r.undone);if(dup)flags.push(['to','이 품목에 이미 찍힘 (다른 품목이면 품목 카드 먼저)']);
+   const firstOv=S.rows.find(r=>r.code==='BG-OV-S'&&r.item&&!r.undone);if(code==='BG-OV-S'&&firstOv&&firstOv.item!==S.cur.c)special.push('#multi');mean=mean+' · '+S.cur.n;}
+  else{flags.push(['tr',S.cur?'품목 카드 찍은 지 3분 넘음 → 품목 카드 먼저':'품목 카드 먼저 찍어 주세요']);special.push('#noitem');noItem=true;}}
+ if(code==='BG-C-X'){const last=S.rows.find(r=>!r.undone&&r.code!=='BG-C-X');if(last){last.undone=true;last.flags=(last.flags||[]).concat([['tb','취소됨']]);mean='취소: '+last.mean;}else mean='취소할 기록 없음';}
  if(!ok)flags.push(['tr','모르는 코드']);
- STEPS.forEach((s,i)=>{if(s.c===code){S.steps[i]='됨';S.stepT=S.stepT||{};S.stepT[i]=fmt(now).slice(0,8)+' · '+S.loc;}});
- S.rows.unshift({t:now.getTime(),time:fmt(now),scanner:S.scanner,loc:S.loc,code,mean,raw:rk.slice(0,60),avg:Math.round(avg*10)/10,len:code.length,flags});save();draw();steps();
- const b=$('big');b.style.background=ok?'#e6f4ea':'#fdecea';b.style.color=ok?'#1b5e20':'#b71c1c';
- b.innerHTML='<div class="m">'+(ok?mean:'모르는 코드')+'</div><div class="c">'+code.replace(/</g,'&lt;')+'</div><div>'+fmt(now)+' · '+S.scanner+' · '+S.loc+'</div>';
- beep(ok);say(ok?mean:'모르는 코드');}
+ STEPS.forEach((s,i)=>{if((s.c===code&&(!NEEDITEM[code]||itemOf))||special.includes(s.c)){S.steps[i]='됨';S.stepT=S.stepT||{};S.stepT[i]=fmt(now).slice(0,8)+' · '+S.loc;}});
+ S.rows.unshift({t:now.getTime(),time:fmt(now),scanner:S.scanner,loc:S.loc,code,mean,item:itemOf?itemOf.c:'',raw:rk.slice(0,60),avg:Math.round(avg*10)/10,len:code.length,flags});save();draw();steps();curDraw();
+ const good=ok&&!noItem;const b=$('big');b.style.background=good?'#e6f4ea':'#fdecea';b.style.color=good?'#1b5e20':'#b71c1c';
+ b.innerHTML='<div class="m">'+(!ok?'모르는 코드':noItem?'품목 카드 먼저! ('+mean+' 저장 안 함)':mean)+'</div><div class="c">'+code.replace(/</g,'&lt;')+'</div><div>'+fmt(now)+' · '+S.scanner+' · '+S.loc+'</div>';
+ beep(good);say(!ok?'모르는 코드':noItem?'품목 카드를 먼저 찍어 주세요':mean);}
 window.addEventListener('keydown',e=>{if(['Shift','Control','Alt','Meta','CapsLock','HangulMode','Lang1','Lang2'].includes(e.key))return;
  const now=performance.now();if(tms.length&&now-tms[tms.length-1]>120)fin('없음');
  if(e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Tab'){if(buf.length){const fast=tms.length<2||((tms[tms.length-1]-tms[0])/(tms.length-1))<=50;if(fast)e.preventDefault();fin(e.code==='Tab'?'Tab':'Enter');}return;}
@@ -111,7 +127,7 @@ $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(txt());aler
 $('bCsv').onclick=()=>{const h='받은시각,스캐너,위치,코드,뜻,글자간격ms,판정,원래키';const rows=S.rows.map(r=>[r.time,r.scanner,r.loc,r.code,r.mean,r.avg,r.flags.map(f=>f[1]).join('/'),r.raw].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','));
  const blob=new Blob(['\ufeff'+h+'\n'+rows.join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='바코드시험결과_'+new Date().toISOString().slice(0,10)+'.csv';a.click();};
 
-function resetAll(){S.rows=[];S.steps={};S.stepT={};ignored=0;lastEnd=0;buf=[];raw=[];tms=[];$('cnt').textContent='';save();draw();steps();const b=$('big');b.style.background='#eee';b.style.color='#555';b.innerHTML='기록을 지웠습니다. 시험 카드를 찍어 보세요';}
+function resetAll(){S.rows=[];S.steps={};S.cur=null;S.stepT={};ignored=0;lastEnd=0;buf=[];raw=[];tms=[];$('cnt').textContent='';save();draw();steps();const b=$('big');b.style.background='#eee';b.style.color='#555';b.innerHTML='기록을 지웠습니다. 시험 카드를 찍어 보세요';}
 let clrArm=null;function armClr(btn){if(clrArm){clearTimeout(clrArm);clrArm=null;document.querySelectorAll('.armed').forEach(x=>{x.classList.remove('warn','armed');x.textContent=x.dataset.t;});resetAll();return;}
  document.querySelectorAll('#tClr,#bClr').forEach(x=>{x.dataset.t=x.dataset.t||x.textContent;x.classList.add('warn','armed');x.textContent='한 번 더 누르면 지움';});
  clrArm=setTimeout(()=>{clrArm=null;document.querySelectorAll('.armed').forEach(x=>{x.classList.remove('warn','armed');x.textContent=x.dataset.t;});},4000);}
