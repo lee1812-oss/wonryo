@@ -4018,5 +4018,5 @@
 (function () { if (!window.FIELD_APP) return;
   const gar = x => /마늘/.test(String(x || '')) && !/크림|빵|바게트/.test(String(x || ''));
   try { FLD_T.mix.nm = '크림배합 · 마늘 기록'; } catch (e) {}
-  try { const _ff2 = fldFieldsFor; fldFieldsFor = function (type, mode) { const a = _ff2.apply(this, arguments); try { if (type === 'mix' && Array.isArray(a) && typeof FLD !== 'undefined' && gar(FLD.code || FLD.name)) return a.map(x => Object.assign({}, x, { lim: '' })); } catch (e) {} return a; }; } catch (e) {}
+  try { const _ff2 = fldFieldsFor; fldFieldsFor = function (type, mode) { const a = _ff2.apply(this, arguments); try { if (type === 'mix' && Array.isArray(a) && typeof FLD !== 'undefined') { const g = gar(FLD.code || FLD.name); return a.map(x => g || x.f === 'kg' ? Object.assign({}, x, { lim: g ? '' : '' }) : x); }   /* 크림: 배합량 10~50kg 기준 표시 뺌(P185), 품온·작업장은 그대로 */ } catch (e) {} return a; }; } catch (e) {}
 })();
