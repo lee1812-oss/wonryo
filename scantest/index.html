@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>생산실 바코드 시험 v004 (키오스크 생산일지 따라 하기)</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>생산실 바코드 시험 v005 (키오스크 생산일지 따라 하기)</title><style>
 *{box-sizing:border-box}body{margin:0;font-family:'Pretendard','Malgun Gothic',sans-serif;background:#f3f1ee;color:#1d1d1d;font-size:17px;word-break:keep-all}
 .top{background:#5b3a22;color:#fff;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .top h1{margin:0;font-size:22px}.ver{background:#BF913C;color:#fff;border-radius:6px;padding:3px 9px;font-size:14px;font-weight:700;white-space:nowrap}
@@ -24,7 +24,7 @@ input[type=text]{font-size:17px;padding:10px;width:100%;border:2px solid #bbb;bo
 .small{font-size:14px;color:#444}
 @media(max-width:1250px){.wrap{grid-template-columns:1fr}}
 </style></head><body>
-<div class="top"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h1>생산실 바코드 시험 · 키오스크 생산일지 따라 하기</h1><span class="ver">v004 · 2026.12.17 13:05</span></div><div style="display:flex;gap:10px;align-items:center"><button class="topbtn" id="tClr">기록 지우기</button><button class="topbtn" id="tRe">새로고침</button><div class="clock" id="clk">--:--:--</div></div></div>
+<div class="top"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h1>생산실 바코드 시험 · 키오스크 생산일지 따라 하기</h1><span class="ver">v005 · 2026.12.17 13:49</span></div><div style="display:flex;gap:10px;align-items:center"><button class="topbtn" id="tClr">기록 지우기</button><button class="topbtn" id="tRe">새로고침</button><div class="clock" id="clk">--:--:--</div></div></div>
 <div class="wrap">
 <div>
  <div class="card">
@@ -112,7 +112,7 @@ function fin(end){clearTimeout(tmr);tmr=null;if(!buf.length)return;
  STEPS.forEach((s,i)=>{if((s.c===code&&(!NEEDITEM[code]||itemOf))||special.includes(s.c)){S.steps[i]='됨';S.stepT=S.stepT||{};S.stepT[i]=fmt(now).slice(0,8)+' · '+S.loc;}});
  S.rows.unshift({t:now.getTime(),time:fmt(now),scanner:S.scanner,loc:S.loc,code,mean,item:itemOf?itemOf.c:'',raw:rk.slice(0,60),avg:Math.round(avg*10)/10,len:code.length,flags});save();draw();steps();curDraw();
  const good=ok&&!noItem;const b=$('big');b.style.background=good?'#e6f4ea':'#fdecea';b.style.color=good?'#1b5e20':'#b71c1c';
- b.innerHTML='<div class="m">'+(!ok?'모르는 코드':noItem?'품목 카드 먼저! ('+mean+' 저장 안 함)':mean)+'</div><div class="c">'+code.replace(/</g,'&lt;')+'</div><div>'+fmt(now)+' · '+S.scanner+' · '+S.loc+'</div>';
+ b.innerHTML='<div class="m">'+(!ok?(/^BG-/.test(code)?'이 화면에 없는 코드 → 오른쪽 위 「새로고침」':'모르는 코드'):noItem?'품목 카드 먼저! ('+mean+' 저장 안 함)':mean)+'</div><div class="c">'+code.replace(/</g,'&lt;')+'</div><div>'+fmt(now)+' · '+S.scanner+' · '+S.loc+'</div>';
  beep(good);say(!ok?'모르는 코드':noItem?'품목 카드를 먼저 찍어 주세요':mean);}
 window.addEventListener('keydown',e=>{if(['Shift','Control','Alt','Meta','CapsLock','HangulMode','Lang1','Lang2'].includes(e.key))return;
  const now=performance.now();if(tms.length&&now-tms[tms.length-1]>120)fin('없음');
@@ -135,4 +135,9 @@ $('tClr').onclick=()=>armClr();$('bClr').onclick=()=>armClr();
 $('tRe').onclick=()=>{save();location.reload();};
 document.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>{try{document.activeElement.blur();}catch(_){}} ,0);},true);
 
+
+const MYVER=(document.title.match(/v\d{3}/)||[''])[0];
+async function verCheck(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const v=(t.match(/<title>[^<]*?(v\d{3})/)||[])[1];
+ if(v&&v>MYVER){const idle=!S.rows.length||Date.now()-S.rows[0].t>10000;if(idle){save();location.reload();}else{const b=$('big');b.style.background='#FEE500';b.style.color='#111';b.innerHTML='<div class="m">새 버전 '+v+' 있음 → 10초 뒤 자동 새로고침 (기록은 남음)</div>';}}}catch(e){}}
+setInterval(verCheck,60000);setTimeout(verCheck,5000);
 </script></body></html>
