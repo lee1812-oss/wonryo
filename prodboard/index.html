@@ -41,7 +41,7 @@ v032(12/16): 큰 온도 = 카메라의 화면용 빠른 판독과 정식 판독 
 v033(12/16): live v049 연결(빠른 판독은 직전·정식 판독과 0.5℃ 이내일 때만 숫자로 씀).
  v034(12/16): 최근 입력 기록을 시간 오름차순으로(최신 기록이 맨 아래). 최근 24건, 넘치면 오래된 쪽이 위로 가려짐.
  v035(12/16): 기록 칸을 카드 높이에 맞춰(.feedcard) 맨 아래 최신 기록이 화면 밖으로 잘리지 않게. 넘치면 오래된 기록부터 위로 가려짐.
- v036(12/16): 넘치는 오래된 기록은 통째로 빼서 기록 칸 위쪽에 반쯤 잘린 줄이 안 보이게. v037(12/17): 작업 시작 기록에 고친 시각(at)이 있으면 그 시각을 시작 시각으로 씀(키오스크에서 늦게 누른 경우). 마늘빵(육쪽마늘빵·마늘바게트 등) 작업 날은 분할·둥글리기 자리를 「크림충진·마늘소스」(빵에 크림충진·마늘소스 찍기) 공정과 그림으로 바꿔 보여 줌. v038(12/17): 그림을 둥근 육쪽마늘빵으로 — 여섯 갈래 칼집에 크림 충진 → 원형 스텐볼 마늘소스에 윗면 찍기 → 랙으로 이동. v039(12/17): 마늘소스는 빵을 뒤집어 윗면을 스텐볼에 찍고 다시 바로 세워 랙으로(뒤집힌 동안은 빵 바닥이 보임). v040(12/17): CCP 크림·마늘 배합을 계량·배합 바로 다음(위 줄 두 번째)으로 옮김 — 배합 완성 후 2시간 이내 소진이 CCP. 원료 보관은 아래 줄 맨 왼쪽에서 위로 계량·배합에 연결.
+ v036(12/16): 넘치는 오래된 기록은 통째로 빼서 기록 칸 위쪽에 반쯤 잘린 줄이 안 보이게. v037(12/17): 작업 시작 기록에 고친 시각(at)이 있으면 그 시각을 시작 시각으로 씀(키오스크에서 늦게 누른 경우). 마늘빵(육쪽마늘빵·마늘바게트 등) 작업 날은 분할·둥글리기 자리를 「크림충진·마늘소스」(빵에 크림충진·마늘소스 찍기) 공정과 그림으로 바꿔 보여 줌. v038(12/17): 그림을 둥근 육쪽마늘빵으로 — 여섯 갈래 칼집에 크림 충진 → 원형 스텐볼 마늘소스에 윗면 찍기 → 랙으로 이동. v039(12/17): 마늘소스는 빵을 뒤집어 윗면을 스텐볼에 찍고 다시 바로 세워 랙으로(뒤집힌 동안은 빵 바닥이 보임). v040(12/17): CCP 크림·마늘 배합을 계량·배합 바로 다음(위 줄 두 번째)으로 옮김 — 배합 완성 후 2시간 이내 소진이 CCP. 원료 보관은 아래 줄 맨 왼쪽에서 위로 계량·배합에 연결. v041(12/17): 크림·마늘 배합 CCP 설비 그림을 테이블 냉장고 위 스텐볼(크림·마늘소스) + 2시간 타이머로. 크림·마늘 제품 작업 날은 기록이 없어도 크게(가동) 표시, 타이머는 소진 안 한 배합 중 가장 먼저 만든 것 기준 남은 시간(20분 이하·초과는 빨강).
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -321,7 +321,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v040',BUILT='2026-12-17 12:56';
+var APP_VER='v041',BUILT='2026-12-17 13:04';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -750,19 +750,36 @@ var MCH={
    [12,60,100].forEach(function(x){var w=pt(o,x,52,6);s+='<ellipse cx="'+w[0].toFixed(1)+'" cy="'+w[1].toFixed(1)+'" rx="9" ry="10" fill="#111827" stroke="#475569" stroke-width="2"/>'});
    if(a){var ex=pt(o,-2,40,10);for(var i=0;i<3;i++)s+='<ellipse class="mist" style="animation-delay:'+(i*.8)+'s" cx="'+ex[0].toFixed(1)+'" cy="'+ex[1].toFixed(1)+'" rx="8" ry="5" fill="#CBD5E1"/>';}
    return [s,o[1]-72];},
- cream:function(cx,by,a,f){var o=org(cx,by,60,60),s='';s+=cub(o,0,0,0,60,60,22,WHITE)+cub(o,4,22,22,14,16,92,WHITE)+cyl(o,34,30,22,20,34,STEEL,a?'#FFF1CF':'#B7C3D3');
-   if(f){var bc=pt(o,34,30,56),hb=pt(o,34,30,100);s+='<line x1="'+bc[0].toFixed(1)+'" y1="'+bc[1].toFixed(1)+'" x2="'+hb[0].toFixed(1)+'" y2="'+hb[1].toFixed(1)+'" stroke="#64748B" stroke-width="4"/>'+
-     '<g transform="translate('+bc[0].toFixed(1)+','+bc[1].toFixed(1)+') scale(1,.52)"><g class="spinF"><circle r="19" fill="none" stroke="#E9C46A" stroke-width="3" stroke-dasharray="10 7"/><path d="M-17,0 Q0,-11 17,0 M0,-17 Q11,0 0,17" fill="none" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/></g></g>';}
-   s+=cub(o,4,14,100,46,32,16,WHITE)+fL(o,60,8,6,22,10,'#0B1220');return [s,o[1]-120];}
+ cream:function(cx,by,a,f){/* v041: CCP 크림·마늘 배합 = 배합 완성 후 2시간 이내 소진 보관 → 테이블 냉장고 위 스텐볼(크림·마늘소스) + 2시간 타이머 (상무님 12/17) */
+   var o=org(cx-4,by,112,52),s='',F=function(v){return v.toFixed(1)},T=MIXT||{txt:'2:00',frac:1,lbl:'배합 후 2시간'};
+   s+=cub(o,0,0,0,112,52,46,'#C3CEDC');
+   s+=fL(o,52,5,5,49,34,'#B3C0D1',' stroke="#6B7A90" stroke-width="1"')+fL(o,52,58,5,49,34,'#B3C0D1',' stroke="#6B7A90" stroke-width="1"');
+   s+=fL(o,52,10,32,38,2.4,'#5F6E86')+fL(o,52,63,32,38,2.4,'#5F6E86');
+   var lc=pt(o,88,52,41.5);s+=fL(o,52,76,39,26,5,'#0B1220')+'<circle cx="'+F(lc[0]-5)+'" cy="'+F(lc[1]+.5)+'" r="1.6" fill="'+(a?'#22C55E':'#334155')+'"'+(a?' class="ledb"':'')+'/>'+'<text x="'+F(lc[0]+3)+'" y="'+F(lc[1]+2.4)+'" text-anchor="middle" style="font:800 6px Pretendard;fill:#7DF9FF">냉장</text>';
+   s+=cub(o,0,0,46,112,52,3,STEEL);
+   /* 스텐볼 2개: 크림 · 마늘소스 */
+   s+=cyl(o,30,28,49,15,11,STEEL,'#FFF4DC');var c1=pt(o,30,28,60);s+='<path d="M'+F(c1[0]-8)+','+F(c1[1])+' q4,-5 8,0 q4,5 8,0" fill="none" stroke="#E8D9B5" stroke-width="1.6"/>';
+   s+=cyl(o,68,28,49,15,11,STEEL,'#E6D36A');var c2=pt(o,68,28,60);s+='<circle cx="'+F(c2[0]-4)+'" cy="'+F(c2[1]-1)+'" r="1.3" fill="#3F6E1A"/><circle cx="'+F(c2[0]+4)+'" cy="'+F(c2[1]+1.5)+'" r="1.2" fill="#3F6E1A"/><circle cx="'+F(c2[0]+1)+'" cy="'+F(c2[1]-3)+'" r="1" fill="#3F6E1A"/>';
+   var l1=pt(o,30,40,70),l2=pt(o,68,40,70);s+='<text x="'+F(l1[0])+'" y="'+F(l1[1])+'" text-anchor="middle" style="font:800 8px Pretendard;fill:#FFF4DC">크림</text><text x="'+F(l2[0])+'" y="'+F(l2[1])+'" text-anchor="middle" style="font:800 8px Pretendard;fill:#F2E58C">마늘소스</text>';
+   /* 2시간 타이머 */
+   var b0=pt(o,100,8,49),W=84,H=54,tx=b0[0]-W/2,ty=b0[1]-H-20,wc=T.warn?'#F87171':'#7DF9FF';
+   s+='<line x1="'+F(b0[0])+'" y1="'+F(b0[1])+'" x2="'+F(b0[0])+'" y2="'+F(ty+H)+'" stroke="#64748B" stroke-width="3"/>';
+   if(a)s+='<rect x="'+F(tx-4)+'" y="'+F(ty-4)+'" width="'+(W+8)+'" height="'+(H+8)+'" rx="9" fill="none" stroke="'+wc+'" stroke-width="2" opacity=".5"><animate attributeName="opacity" values=".15;.75;.15" dur="1.6s" repeatCount="indefinite"/></rect>';
+   s+='<rect x="'+F(tx)+'" y="'+F(ty)+'" width="'+W+'" height="'+H+'" rx="6" fill="#06101F" stroke="'+wc+'" stroke-width="1.6"/>';
+   s+='<text x="'+F(tx+W/2)+'" y="'+F(ty+12.5)+'" text-anchor="middle" style="font:800 9.5px Pretendard;fill:#C7D2E3">⏱ '+esc(T.lbl||'')+'</text>';
+   s+='<text x="'+F(tx+W/2)+'" y="'+F(ty+36)+'" text-anchor="middle" style="font:700 24px \'IBM Plex Mono\',monospace;fill:'+wc+'">'+esc(T.txt||'')+'</text>';
+   var fr=Math.max(0,Math.min(1,T.frac==null?1:T.frac));s+='<rect x="'+F(tx+6)+'" y="'+F(ty+H-8)+'" width="'+(W-12)+'" height="4" rx="2" fill="#1E293B"/><rect x="'+F(tx+6)+'" y="'+F(ty+H-8)+'" width="'+F((W-12)*fr)+'" height="4" rx="2" fill="'+(T.warn?'#EF4444':'#22C55E')+'"/>';
+   return [s,ty-8];}
 };
 
 /* ---------- 공정 배치 (빵을그리다 공장 기준) v006: 2줄 배치 + 화면 폭에 맞춰 가로로 펼침 ---------- */
+var MIXT=null;/* v041: 크림·마늘 배합 타이머 값(그리기 직전에 넣음) */
 var VH=836,Y1=240,Y2=642,PY=12,KM=1.0,KC=1.06,KF=1.45,KS=.64;/* v009: 보통·CCP·가동 중·관계없음 크기 */
 var ST=[
  /* v040: 크림·마늘 배합 CCP는 계량·배합 바로 다음(배합 완성 후 2시간 이내 소진 보관이 CCP, 상무님 12/17) → 위 줄 계량·배합 옆으로, 원료 보관은 아래 줄 맨 왼쪽(위로 계량·배합에 연결) */
  {id:'store',m:'store',c:0,r:2,nm:'원료 보관',eq:'원료보관실 · 냉장·냉동 창고'},
  {id:'weigh',m:'mixer',c:0,r:1,nm:'계량·배합',eq:'믹서기 1~4 · 스파이럴'},
- {id:'mix',m:'cream',c:1,r:1,nm:'크림·마늘 배합',eq:'완성 후 2시간 이내 소진',ccp:1},
+ {id:'mix',m:'cream',c:1,r:1,nm:'크림·마늘 배합',eq:'완성 후 2시간 내 소진',ccp:1},
  {id:'divide',m:'divide',c:2,r:1,nm:'분할·둥글리기',eq:'분할기 · 둥글리기'},
  {id:'shape',m:'sheeter',c:3,r:1,nm:'성형',eq:'파이롤러 · 작업대'},
  {id:'proof',m:'proof',c:4,r:1,nm:'발효',eq:'도우컨디셔너 · 발효기'},
@@ -817,7 +834,7 @@ function compute(){
     var st=b?'bad':n?(run?'run':(miss?'wait':'ok')):(need?'wait':'none');
     return {st:st,n:n,bad:b,J:J,rows:rows,pass:pass,run:run};}
   var need=function(t){return M.order.some(function(c){return M.items[c].req.indexOf(t)>=0})};
-  var ov=jstate('oven',need('oven')),fr=jstate('freeze',need('freeze')),mt=jstate('metal',need('metal')),mx=jstate('mix',false);
+  var ov=jstate('oven',need('oven')),fr=jstate('freeze',need('freeze')),mt=jstate('metal',need('metal')),creamDay=nStart>0&&started.some(function(c){return /크림|마늘|갈릭/.test(M.items[c].name||'')}),mx=jstate('mix',creamDay);
   var allDone=nStart&&started.every(function(c){var it=M.items[c];return !it.bad.length&&it.req.every(function(s){return s==='oven'?it.ov.some(function(x){return x.tag==='종료'}):s==='freeze'?it.fr.some(function(x){return x.v2}):it.pass.length})});
   S.store={st:'gen',lab:'일반 공정',val:''};
   var consN=M.ec&&M.ec.req&&M.ec.req.cons?M.ec.req.cons.length:0,ws0=started.length?hmOf(M.items[started[0]].ws):'';
@@ -832,6 +849,13 @@ function compute(){
   S.metal={st:mt.st,lab:mt.bad?'이탈 '+mt.bad+'건':(mt.st==='run'?'검출 중':mt.st==='ok'?'기준 이내':mt.st==='wait'?'기록 대기':'오늘 해당 없음'),val:mt.n?(comma(passSum)+'개 · 검출 '+mt.pass.reduce(function(a,x){return a+(num(x.det)||0)},0)):'Fe·SUS 감도'};
   var lm=mx.rows[mx.rows.length-1];
   S.mix={st:mx.st,lab:mx.bad?'이탈 '+mx.bad+'건':(mx.st==='run'?'배합 중':mx.st==='ok'?'기준 이내':'기록 없음'),val:lm?((lm.kg?lm.kg+'kg · ':'')+(lm.temp?lm.temp+'℃':'')):'기준 10~50kg'};
+  /* v041: 크림·마늘 배합 CCP 타이머 — 배합 완성(시작 기록) 후 2시간 이내 소진. 소진 안 한 배합 중 가장 먼저 만든 것 기준으로 남은 시간 */
+  if(creamDay){var tm={},nowM=today?mins(kd(Date.now()).toISOString().slice(11,16)):null,open=mx.rows.filter(function(x){return x.start&&!x.end}).sort(function(a,b){return (mins(a.start)||0)-(mins(b.start)||0)})[0],done=mx.rows.filter(function(x){return x.start&&x.end}).slice(-1)[0];
+    var hm=function(m){m=Math.abs(m);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
+    if(open&&nowM!=null&&mins(open.start)!=null){var rem=120-(nowM-mins(open.start));tm={txt:rem>=0?hm(rem):'+'+hm(-rem),frac:rem/120,warn:rem<=20,lbl:rem>=0?'소진까지 남은 시간':'2시간 초과'};S.mix.st=rem<0?'bad':'run';S.mix.lab=rem<0?'2시간 초과':'남은 시간 '+hm(rem);}
+    else if(done){var dd=(mins(done.end)||0)-(mins(done.start)||0);tm={txt:done.end,frac:0,lbl:'소진 완료 시각'};S.mix.lab='소진 '+done.end+' · '+dd+'분';}
+    else{tm={txt:'2:00',frac:1,lbl:'배합 후 2시간 이내'};S.mix.lab='배합 기록 대기';}
+    S.mix.tm=tm;S.mix.val='기준 120분 이내';}
   /* v012: 오늘 품목이 정해지면(작업 시작) 그 품목에 필요 없고 기록도 없는 CCP는 「금일 공정 없음」 */
   var noT={},JS={oven:ov,freeze:fr,metal:mt,mix:mx};
   ['oven','freeze','metal','mix'].forEach(function(t){var j=JS[t];noT[t]=nStart>0&&!j.n&&(t==='mix'?!started.some(function(c){return /크림|마늘|갈릭/.test(M.items[c].name||'')}):!need(t));
@@ -877,7 +901,7 @@ function compute(){
   P.pack=metalDone?'ok':(preDone?(live?'run':'ok'):'off');
   P.ship=metalDone?(live&&!M.ec.done?'run':'ok'):'off';
   P.out=M.ec.done?'ok':'off';
-  return {M:M,S:S,P:P,noT:noT,used:used,today:today,nStart:nStart,started:started,ov:ov,fr:fr,mt:mt,mx:mx,passSum:passSum,fl:fl,qN:qN};
+  return {creamDay:creamDay&&today,M:M,S:S,P:P,noT:noT,used:used,today:today,nStart:nStart,started:started,ov:ov,fr:fr,mt:mt,mx:mx,passSum:passSum,fl:fl,qN:qN};
 }
 
 /* ---------- 공정 흐름 그리기 (v006: 설비 크게 · CCP 강조) ---------- */
@@ -895,7 +919,7 @@ function drawFlow(R){lastFlowR=R;var G=geo(),VW=G.VW,cw=G.cw,P=paths();
   /* v025: 「오늘 작업 품목」 칸은 출고 설비 자리라 뺌(아래 품목별 단계 진행에 같은 내용) */
   /* v009: 키오스크 기록으로 가동 중인 CCP 설비는 크게·움직이게, 지금 공정과 관계없는 설비(일반 공정·기록 없음)는 작게 */
   var busy=R.nStart>0||ST.some(function(t){var x=R.S[t.id];return t.ccp&&x&&x.st!=='gen'&&x.st!=='none'});
-  function tierOf(t){var x=(R.S[t.id]||{}).st;if(t.ccp&&(x==='run'||R.used[t.id]))return 2;if(!busy)return 1;return (!x||x==='gen'||x==='none')?0:1;}
+  function tierOf(t){var x=(R.S[t.id]||{}).st;if(t.ccp&&(x==='run'||R.used[t.id]||(t.id==='mix'&&R.creamDay)))return 2;if(!busy)return 1;return (!x||x==='gen'||x==='none')?0:1;}
   var fNs=Math.round(fN*.76),fSs=Math.round(fS*.95),cwS=Math.round(cw*.8);
   var LAY=ST.map(function(t){var st=R.S[t.id]||{st:'none'},tr=tierOf(t),gen=st.st==='gen';
     return {t:t,st:st,tr:tr,ph:tr===0?(fNs+fSs+30):gen?(fN+fS+40):t.ccp?(fN+fS+fB+fV+52):(fN+fS+fB+fV+40)};});
@@ -904,7 +928,8 @@ function drawFlow(R){lastFlowR=R;var G=geo(),VW=G.VW,cw=G.cw,P=paths();
   if(runNm.length)s+='<g><circle cx="'+(fitLane+16)+'" cy="18" r="8" fill="#7DF9FF" class="ledb"/><text class="nowRun" x="'+(fitLane+32)+'" y="27">'+(R.today?'지금 가동 중 · ':'이날 가동 · ')+e(runNm.join(' · '))+'</text></g>';
   LAY.sort(function(a,b){return a.tr-b.tr});
   LAY.forEach(function(L){var t=L.t,st=L.st,tr=L.tr,c=COL[st.st],X=CX(t.c),Y=t.r===1?Y1:Y2,gen=st.st==='gen',idle=gen||st.st==='none',foc=tr===2,sm=tr===0;
-    var act=st.st==='run'||!!R.used[t.id]||((t.id==='proof'||t.id==='weigh'||t.id==='divide'||t.id==='shape'||t.id==='pack'||t.id==='outer')&&R.nStart>0&&st.st!=='none');
+    var act=st.st==='run'||!!R.used[t.id]||((t.id==='proof'||t.id==='weigh'||t.id==='divide'||t.id==='shape'||t.id==='pack'||t.id==='outer')&&R.nStart>0&&st.st!=='none')||(t.id==='mix'&&R.creamDay);
+    if(t.id==='mix')MIXT=st.tm||null;
     var mk=MCH[(st.m&&MCH[st.m])?st.m:t.m](0,0,act,foc);
     var k=sm?KS:foc?KF:(t.ccp?KC:KM);
     if(foc){var minTop=t.r===1?38:r1Bottom(t.c)+46;k=Math.max(t.ccp?KC:KM,Math.min(KF,(Y-minTop)/(-mk[1])));}
