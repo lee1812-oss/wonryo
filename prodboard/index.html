@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v046|2026-12-17 13:40-->
+<!--APPVER:v047|2026-12-17 13:58-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -51,6 +51,8 @@ html,body{height:100%;background:var(--bg)}
 body{font-family:'Pretendard','IBM Plex Sans KR',system-ui,sans-serif;color:var(--ink);font-weight:600;word-break:keep-all;-webkit-font-smoothing:antialiased;overflow:hidden;
   background:radial-gradient(1200px 600px at 50% 30%,#0C1730 0%,#05080F 70%)}
 .seg7{font-family:'DSEG7','IBM Plex Mono',monospace;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+/* v047: 숫자 「1」 왼쪽이 비어 「13:5 1」처럼 띄어 보이던 것 — 꺼진 칸(88:88)을 흐리게 깔아 진짜 전광판처럼 (상무님 「시간이 이상해 보여」) */
+.seg7[data-g]{position:relative;isolation:isolate}.seg7[data-g]::before{content:attr(data-g);position:absolute;left:0;top:0;z-index:-1;opacity:.13;text-shadow:none;pointer-events:none;white-space:nowrap}
 .mono{font-family:'IBM Plex Mono','Pretendard',monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
 #app{height:100vh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:.45rem;padding:0 .5rem .5rem}
 /* 머리 */
@@ -341,7 +343,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v046',BUILT='2026-12-17 13:40';window.PB_APPVER=APP_VER;/* v045: 자동 갱신 블록이 읽도록 밖으로 내보냄 */
+var APP_VER='v047',BUILT='2026-12-17 13:58';window.PB_APPVER=APP_VER;/* v045: 자동 갱신 블록이 읽도록 밖으로 내보냄 */
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -1166,7 +1168,8 @@ function panDraw(id){var P=PAN[id],cv=$('pc_'+id),pm=$('pm_'+id),pl=$('pl_'+id);
 function camFit(){}
 
 /* ---------- 시계·주기 ---------- */
-function tick(){$('clock').textContent=kd().toISOString().slice(11,19);if(FOLLOW&&D!==ymd()){D=ymd();resetDay();}}
+function segGhost(){var a=document.querySelectorAll('.seg7');for(var i=0;i<a.length;i++){var el=a[i],t='';for(var n=el.firstChild;n&&n.nodeType===3;n=n.nextSibling)t+=n.nodeValue;var g=t.replace(/[0-9\-]/g,'8');if(el.getAttribute('data-g')!==g)el.setAttribute('data-g',g);}}
+function tick(){$('clock').textContent=kd().toISOString().slice(11,19);segGhost();if(FOLLOW&&D!==ymd()){D=ymd();resetDay();}}
 function loop(){if(document.hidden)return;if(D===ymd()||!lastSrv)pull();fzLoad();conn();}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)loop()});
 $('lgGo').onclick=lgGo;$('lgPw').onkeydown=function(ev){if(ev.key==='Enter')lgGo()};
