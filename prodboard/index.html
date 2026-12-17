@@ -41,7 +41,7 @@ v032(12/16): 큰 온도 = 카메라의 화면용 빠른 판독과 정식 판독 
 v033(12/16): live v049 연결(빠른 판독은 직전·정식 판독과 0.5℃ 이내일 때만 숫자로 씀).
  v034(12/16): 최근 입력 기록을 시간 오름차순으로(최신 기록이 맨 아래). 최근 24건, 넘치면 오래된 쪽이 위로 가려짐.
  v035(12/16): 기록 칸을 카드 높이에 맞춰(.feedcard) 맨 아래 최신 기록이 화면 밖으로 잘리지 않게. 넘치면 오래된 기록부터 위로 가려짐.
- v036(12/16): 넘치는 오래된 기록은 통째로 빼서 기록 칸 위쪽에 반쯤 잘린 줄이 안 보이게. v037(12/17): 작업 시작 기록에 고친 시각(at)이 있으면 그 시각을 시작 시각으로 씀(키오스크에서 늦게 누른 경우). 마늘빵(육쪽마늘빵·마늘바게트 등) 작업 날은 분할·둥글리기 자리를 「크림충진·마늘소스」(빵에 크림충진·마늘소스 찍기) 공정과 그림으로 바꿔 보여 줌. v038(12/17): 그림을 둥근 육쪽마늘빵으로 — 여섯 갈래 칼집에 크림 충진 → 원형 스텐볼 마늘소스에 윗면 찍기 → 랙으로 이동.
+ v036(12/16): 넘치는 오래된 기록은 통째로 빼서 기록 칸 위쪽에 반쯤 잘린 줄이 안 보이게. v037(12/17): 작업 시작 기록에 고친 시각(at)이 있으면 그 시각을 시작 시각으로 씀(키오스크에서 늦게 누른 경우). 마늘빵(육쪽마늘빵·마늘바게트 등) 작업 날은 분할·둥글리기 자리를 「크림충진·마늘소스」(빵에 크림충진·마늘소스 찍기) 공정과 그림으로 바꿔 보여 줌. v038(12/17): 그림을 둥근 육쪽마늘빵으로 — 여섯 갈래 칼집에 크림 충진 → 원형 스텐볼 마늘소스에 윗면 찍기 → 랙으로 이동. v039(12/17): 마늘소스는 빵을 뒤집어 윗면을 스텐볼에 찍고 다시 바로 세워 랙으로(뒤집힌 동안은 빵 바닥이 보임).
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -321,7 +321,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v038',BUILT='2026-12-17 12:42';
+var APP_VER='v039',BUILT='2026-12-17 12:53';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -610,11 +610,20 @@ var MCH={
    if(a){var P1=pt(o,38,22,40),P1u=pt(o,38,22,58),P2=pt(o,70,23,64),P3=pt(o,70,23,47),P4=pt(o3,22,15,62),P5=pt(o3,22,15,59);
      var rel=function(p){return f(p[0]-P1[0])+','+f(p[1]-P1[1])};
      /* 짤주머니: 첫 구간에 크림 짜기 */
-     var q=pt(o,38,22,66);s+='<g><animate attributeName="opacity" values="1;1;.35;.35;1" keyTimes="0;.15;.2;.95;1" dur="6s" repeatCount="indefinite"/><path d="M'+f(q[0]-10)+','+f(q[1]-22)+' L'+f(q[0]+10)+','+f(q[1]-22)+' L'+f(q[0])+','+f(q[1]+6)+'Z" fill="#FFF7E6" stroke="#C9A97A" stroke-width="1.2"><animateTransform attributeName="transform" type="translate" values="0,0;0,2;0,0" dur=".7s" repeatCount="indefinite"/></path><rect x="'+f(q[0]-11)+'" y="'+f(q[1]-27)+'" width="22" height="6" rx="3" fill="#E9D7B5"/><circle cx="'+f(q[0])+'" cy="'+f(q[1]+8)+'" r="2.2" fill="#FFF3D2"><animate attributeName="cy" values="'+f(q[1]+7)+';'+f(P1[1]-4)+'" dur=".5s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur=".5s" repeatCount="indefinite"/></circle></g>';
-     /* 움직이는 빵: 충진 → 스텐볼 위로 → 윗면 찍기 → 랙 칸으로 */
-     s+='<g><animateTransform attributeName="transform" type="translate" values="0,0;0,0;'+rel(P1u)+';'+rel(P2)+';'+rel(P3)+';'+rel(P2)+';'+rel(P4)+';'+rel(P5)+';'+rel(P5)+'" keyTimes="0;.16;.24;.36;.46;.56;.78;.84;1" dur="6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.93;.95;1" dur="6s" repeatCount="indefinite"/>'+bun(P1[0],P1[1]-4,'anim','anim')+'</g>';
-     /* 찍을 때 소스 출렁 */
-     s+='<ellipse cx="'+f(bt[0])+'" cy="'+f(bt[1])+'" rx="9" ry="4" fill="none" stroke="#EEF3B8" stroke-width="1.2" opacity="0"><animate attributeName="opacity" values="0;0;.9;0;0" keyTimes="0;.45;.48;.58;1" dur="6s" repeatCount="indefinite"/><animate attributeName="rx" values="6;6;14;14" keyTimes="0;.45;.58;1" dur="6s" repeatCount="indefinite"/></ellipse>';}
+     var q=pt(o,38,22,66);s+='<g><animate attributeName="opacity" values="1;1;.35;.35;1" keyTimes="0;.15;.2;.95;1" dur="7s" repeatCount="indefinite"/><path d="M'+f(q[0]-10)+','+f(q[1]-22)+' L'+f(q[0]+10)+','+f(q[1]-22)+' L'+f(q[0])+','+f(q[1]+6)+'Z" fill="#FFF7E6" stroke="#C9A97A" stroke-width="1.2"><animateTransform attributeName="transform" type="translate" values="0,0;0,2;0,0" dur=".7s" repeatCount="indefinite"/></path><rect x="'+f(q[0]-11)+'" y="'+f(q[1]-27)+'" width="22" height="6" rx="3" fill="#E9D7B5"/><circle cx="'+f(q[0])+'" cy="'+f(q[1]+8)+'" r="2.2" fill="#FFF3D2"><animate attributeName="cy" values="'+f(q[1]+7)+';'+f(P1[1]-4)+'" dur=".5s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur=".5s" repeatCount="indefinite"/></circle></g>';
+     /* v039: 움직이는 빵 — 크림 충진 → 들어 올려 뒤집기(윗면이 아래로) → 스텐볼 마늘소스에 윗면 찍기 → 다시 바로 세우기(윗면에 소스) → 랙 칸으로 (상무님 12/17 「빵이 뒤집혀서 찍혀야」) */
+     var DU='7s',RX=12.5,RY=7.6;
+     var mb='<ellipse cx="0" cy="'+f(RY*.35)+'" rx="'+RX+'" ry="'+RY+'" fill="#B06E34" stroke="#7A4A22" stroke-width=".9"/>'+
+       '<ellipse cx="0" cy="0" rx="'+RX+'" ry="'+RY+'" fill="#DFA15A" stroke="#7A4A22" stroke-width=".9"/>';
+     for(var k2=0;k2<3;k2++){var an2=k2*Math.PI/3+.3,ex2=Math.cos(an2)*RX*.78,ey2=Math.sin(an2)*RY*.78,ln2='x1="'+f(-ex2)+'" y1="'+f(-ey2)+'" x2="'+f(ex2)+'" y2="'+f(ey2)+'" stroke-linecap="round"';
+       mb+='<line '+ln2+' stroke="#8A5226" stroke-width="3.4"/><line '+ln2+' stroke="#FFF6DC" stroke-width="2.2" opacity="0"><animate attributeName="opacity" values="0;1;1" keyTimes="0;.13;1" dur="'+DU+'" repeatCount="indefinite"/></line>';}
+     mb+='<g opacity="0"><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.41;.42;1" dur="'+DU+'" repeatCount="indefinite"/><ellipse cx="0" cy="-.4" rx="'+(RX-2.2)+'" ry="'+(RY-1.6)+'" fill="#E6D36A" opacity=".85"/><circle cx="-4" cy="-1.6" r="1.1" fill="#3F6E1A"/><circle cx="3.5" cy="1" r="1" fill="#3F6E1A"/><circle cx="1" cy="-3.4" r=".9" fill="#3F6E1A"/><circle cx="-1" cy="2.4" r=".8" fill="#3F6E1A"/></g>';
+     /* 뒤집혔을 때 보이는 빵 바닥(평평·옅은 갈색) */
+     mb+='<ellipse cx="0" cy="'+f(RY*.35)+'" rx="'+RX+'" ry="'+RY+'" fill="#C98E52" stroke="#7A4A22" stroke-width=".9" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.225;.226;.535;.536;1" dur="'+DU+'" repeatCount="indefinite"/></ellipse>';
+     s+='<g><animateTransform attributeName="transform" type="translate" values="0,0;0,0;'+rel(P1u)+';'+rel(P2)+';'+rel(P3)+';'+rel(P3)+';'+rel(P2)+';'+rel(P2)+';'+rel(P4)+';'+rel(P5)+';'+rel(P5)+'" keyTimes="0;.14;.2;.3;.38;.42;.47;.56;.78;.84;1" dur="'+DU+'" repeatCount="indefinite"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.93;.95;1" dur="'+DU+'" repeatCount="indefinite"/>'+
+       '<g transform="translate('+f(P1[0])+','+f(P1[1]-4)+')"><g><animateTransform attributeName="transform" type="scale" values="1,1;1,1;1,-1;1,-1;1,1;1,1" keyTimes="0;.2;.25;.5;.56;1" dur="'+DU+'" repeatCount="indefinite"/>'+mb+'</g></g></g>';
+     /* 윗면을 찍을 때 소스 출렁 */
+     s+='<ellipse cx="'+f(bt[0])+'" cy="'+f(bt[1])+'" rx="9" ry="4" fill="none" stroke="#F3EBB0" stroke-width="1.2" opacity="0"><animate attributeName="opacity" values="0;0;.9;0;0" keyTimes="0;.37;.39;.5;1" dur="'+DU+'" repeatCount="indefinite"/><animate attributeName="rx" values="6;6;15;15" keyTimes="0;.37;.5;1" dur="'+DU+'" repeatCount="indefinite"/></ellipse>';}
    return [s,o[1]-90];},
  sheeter:function(cx,by,a){var o=org(cx,by,124,46),s='';
    /* v028: 컨베이어 위 상자(롤러 덮개) 삭제(실제로 없는 형체). 동그란 반죽이 한 벨트를 따라 가며 모양이 잡히고 → 뒤쪽 랙 쟁반으로 */
