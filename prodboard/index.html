@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v036|2026-12-16 18:03-->
+<!--APPVER:v037|2026-12-17 12:34-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -41,7 +41,7 @@ v032(12/16): 큰 온도 = 카메라의 화면용 빠른 판독과 정식 판독 
 v033(12/16): live v049 연결(빠른 판독은 직전·정식 판독과 0.5℃ 이내일 때만 숫자로 씀).
  v034(12/16): 최근 입력 기록을 시간 오름차순으로(최신 기록이 맨 아래). 최근 24건, 넘치면 오래된 쪽이 위로 가려짐.
  v035(12/16): 기록 칸을 카드 높이에 맞춰(.feedcard) 맨 아래 최신 기록이 화면 밖으로 잘리지 않게. 넘치면 오래된 기록부터 위로 가려짐.
- v036(12/16): 넘치는 오래된 기록은 통째로 빼서 기록 칸 위쪽에 반쯤 잘린 줄이 안 보이게.
+ v036(12/16): 넘치는 오래된 기록은 통째로 빼서 기록 칸 위쪽에 반쯤 잘린 줄이 안 보이게. v037(12/17): 작업 시작 기록에 고친 시각(at)이 있으면 그 시각을 시작 시각으로 씀(키오스크에서 늦게 누른 경우). 마늘빵(육쪽마늘빵·마늘바게트 등) 작업 날은 분할·둥글리기 자리를 「크림충진·마늘소스」(빵에 크림충진·마늘소스 찍기) 공정과 그림으로 바꿔 보여 줌.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -321,7 +321,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v036',BUILT='2026-12-16 18:03';
+var APP_VER='v037',BUILT='2026-12-17 12:34';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -413,8 +413,8 @@ function model(){
   var M={items:{},order:[],J:{},qty:null,qtyAt:'',qtyBy:'',hyg:null,ec:{},dayend:null,ev:[]};
   function item(code,name,ws,by){if(!code||/^mix:/.test(code))return null;var it=M.items[code];if(!it){it=M.items[code]={code:code,name:name||code,ws:null,by:''};M.order.push(code)}if(name&&(!it.name||it.name===code))it.name=name;if(ws&&(!it.ws||ws<it.ws)){it.ws=ws;it.by=by||it.by}return it;}
   Object.keys(ROWS).forEach(function(code){var r=ROWS[code];
-    if(code.indexOf('pday~ws:'+D+':')===0){if(isDel(r))return;var n=N(r),l=(n.l||[])[0]||[];var it=item(l[0]||code.split(':')[2],l[2],r.ts,r.user);
-      M.ev.push({at:r.ts,tm:hmOf(r.ts),k:'ws',tx:'<span class="tag" style="--c:#2F72D6">시작</span><b>'+esc(short(it.name))+'</b> 작업 시작',who:r.user});return;}
+    if(code.indexOf('pday~ws:'+D+':')===0){if(isDel(r))return;var n=N(r),l=(n.l||[])[0]||[];/* v037: 고친 시작 시각(n.at) */var wt=(n.at&&!isNaN(Date.parse(n.at)))?n.at:r.ts;var it=item(l[0]||code.split(':')[2],l[2],wt,r.user);
+      M.ev.push({at:wt,tm:hmOf(wt),k:'ws',tx:'<span class="tag" style="--c:#2F72D6">시작</span><b>'+esc(short(it.name))+'</b> 작업 시작'+(wt!==r.ts?' (시각 고침)':''),who:r.user});return;}
     if(code.indexOf('ccp~'+D+'|')===0){if(isDel(r))return;var t=code.split('|')[1];if(['oven','freeze','metal','mix'].indexOf(t)<0)return;var n2=N(r);if(n2.skip)return;
       var del={};(n2.del||[]).forEach(function(x){del[x]=1});n2.rows=(n2.rows||[]).filter(function(x){return !del[x.id]});n2.pass=(n2.pass||[]).filter(function(x){return !del[x.id]});M.J[t]=n2;
       n2.rows.forEach(function(x){if(x.code&&t!=='mix')item(x.code,x.name);});return;}
@@ -588,6 +588,20 @@ var MCH={
        s+='<g opacity="0"><animateMotion dur="'+DU+'s" begin="'+bg+'" repeatCount="indefinite" path="'+orb+'" keyPoints="0;0;1" keyTimes="0;.35;1" calcMode="linear"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.34;.37;.92;1" dur="'+DU+'s" begin="'+bg+'" repeatCount="indefinite"/>'+
          '<ellipse cx="0" cy="-3" rx="6.5" ry="3.8" fill="#F3D6A4" stroke="#B98A4E" stroke-width=".9"><animate attributeName="rx" values="6.5;6.5;5;5" keyTimes="0;.35;.8;1" dur="'+DU+'s" begin="'+bg+'" repeatCount="indefinite"/><animate attributeName="ry" values="3.8;3.8;5;5" keyTimes="0;.35;.8;1" dur="'+DU+'s" begin="'+bg+'" repeatCount="indefinite"/></ellipse><circle cx="-1.8" cy="-5" r="1.6" fill="#FFF6E2" opacity=".85"/></g>';}}
    return [s,o[1]-80];},
+ fill:function(cx,by,a){var o=org(cx-20,by,112,46),s='';
+   /* v037: 작업대 위 바게트 3개 · 가동 중이면 짤주머니가 빵 위를 오가며 크림을 짜고, 마늘소스 점이 차례로 찍힘 */
+   s+=cub(o,0,0,0,112,46,30,WHITE)+cub(o,0,0,30,112,46,4,STEEL);
+   var BR=[[22,12],[22,24],[22,36]];
+   BR.forEach(function(b,bi){var p1=pt(o,b[0],b[1],38),p2=pt(o,b[0]+70,b[1],38),mx=(p1[0]+p2[0])/2,my=(p1[1]+p2[1])/2,ang=Math.atan2(p2[1]-p1[1],p2[0]-p1[0])*180/Math.PI,L=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]);
+     s+='<g transform="translate('+mx.toFixed(1)+','+my.toFixed(1)+') rotate('+ang.toFixed(1)+')"><ellipse cx="0" cy="0" rx="'+(L/2).toFixed(1)+'" ry="5.2" fill="#C98B4A" stroke="#8A5A2B" stroke-width="1"/><path d="M'+(-L/2+6).toFixed(1)+',-1.5 L'+(L/2-6).toFixed(1)+',-1.5" stroke="#F6E7C8" stroke-width="2.4" stroke-linecap="round"/>';
+     if(a){for(var k=0;k<5;k++){var x=(-L/2+10+k*(L-20)/4).toFixed(1),bg=(bi*1.2+k*.5).toFixed(2)+'s';s+='<circle cx="'+x+'" cy="-2" r="2.6" fill="#9BBF3B" stroke="#5E7A1E" stroke-width=".6" opacity="0">'+'<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.3;.36;.92;1" dur="3.6s" begin="'+bg+'" repeatCount="indefinite"/></circle>';}}
+     s+='</g>';});
+   if(a){var q1=pt(o,22,24,60),q2=pt(o,92,24,60);
+     s+='<g><animateTransform attributeName="transform" type="translate" values="'+(q1[0]-q2[0]).toFixed(1)+','+(q1[1]-q2[1]).toFixed(1)+';0,0;'+(q1[0]-q2[0]).toFixed(1)+','+(q1[1]-q2[1]).toFixed(1)+'" dur="3.6s" repeatCount="indefinite"/>'+
+       '<path d="M'+(q2[0]-11).toFixed(1)+','+(q2[1]-22).toFixed(1)+' L'+(q2[0]+11).toFixed(1)+','+(q2[1]-22).toFixed(1)+' L'+q2[0].toFixed(1)+','+(q2[1]+8).toFixed(1)+'Z" fill="#FFF7E6" stroke="#C9A97A" stroke-width="1.2"/>'+
+       '<rect x="'+(q2[0]-12).toFixed(1)+'" y="'+(q2[1]-27).toFixed(1)+'" width="24" height="6" rx="3" fill="#E9D7B5"/>'+
+       '<circle cx="'+q2[0].toFixed(1)+'" cy="'+(q2[1]+12).toFixed(1)+'" r="2.4" fill="#FFF7E6"><animate attributeName="cy" values="'+(q2[1]+9).toFixed(1)+';'+(q2[1]+20).toFixed(1)+'" dur=".6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur=".6s" repeatCount="indefinite"/></circle></g>';}
+   return [s,o[1]-70];},
  sheeter:function(cx,by,a){var o=org(cx,by,124,46),s='';
    /* v028: 컨베이어 위 상자(롤러 덮개) 삭제(실제로 없는 형체). 동그란 반죽이 한 벨트를 따라 가며 모양이 잡히고 → 뒤쪽 랙 쟁반으로 */
    if(a){[[92,-34],[118,-34],[92,-10],[118,-10]].forEach(function(p){s+=cub(o,p[0],p[1],0,3,3,76,'#93A4BC')});
@@ -824,6 +838,9 @@ function compute(){
     var nxV=nxT.length?nxT[0]+' 투입':'다음 공정 기록 대기';
     S.divide={st:allNx?'ok':'run',lab:allNx?'작업 완료':'진행 중',val:nxV};
     S.shape={st:allNx?'ok':'run',lab:allNx?'작업 완료':'진행 중',val:nxV};
+    /* v037: 마늘빵(육쪽마늘빵·마늘바게트 등)은 분할·둥글리기가 아니라 빵에 크림충진·마늘소스 찍기 (상무님 12/17) */
+    var gar=started.filter(function(c){var it=M.items[c];return !it.dough&&/마늘/.test(it.name||'')});
+    if(gar.length){var allG=gar.length===nStart;if(allG){S.divide.m='fill';S.divide.nm='크림충진·마늘소스';S.divide.eq='빵에 크림충진 · 마늘소스 찍기';}else{S.divide.nm='분할·둥글리기·크림충진';S.divide.eq='생지 분할 · 마늘빵 크림충진·마늘소스';}}
     if(hasOven){var pDone=started.filter(function(c){return !M.items[c].dough}).every(function(c){var it=M.items[c];return it.ov.length>0});S.proof={st:pDone?'ok':'run',lab:pDone?'작업 완료':'진행 중',val:'오븐 제품'};}
     else S.proof={st:'none',lab:'금일 공정 없음',val:'-'};
     if(!hasOven)S.cool={st:'none',lab:'금일 공정 없음',val:'-'};}
@@ -859,12 +876,12 @@ function drawFlow(R){lastFlowR=R;var G=geo(),VW=G.VW,cw=G.cw,P=paths();
   var LAY=ST.map(function(t){var st=R.S[t.id]||{st:'none'},tr=tierOf(t),gen=st.st==='gen';
     return {t:t,st:st,tr:tr,ph:tr===0?(fNs+fSs+30):gen?(fN+fS+40):t.ccp?(fN+fS+fB+fV+52):(fN+fS+fB+fV+40)};});
   function r1Bottom(c){var b=Y1+28;LAY.forEach(function(L){if(L.t.r===1&&L.t.c===c)b=Y1+28+L.ph});return b;}
-  var runNm=LAY.filter(function(L){return L.tr===2}).map(function(L){return L.t.nm});
+  var runNm=LAY.filter(function(L){return L.tr===2}).map(function(L){return (L.st&&L.st.nm)||L.t.nm});
   if(runNm.length)s+='<g><circle cx="'+(fitLane+16)+'" cy="18" r="8" fill="#7DF9FF" class="ledb"/><text class="nowRun" x="'+(fitLane+32)+'" y="27">'+(R.today?'지금 가동 중 · ':'이날 가동 · ')+e(runNm.join(' · '))+'</text></g>';
   LAY.sort(function(a,b){return a.tr-b.tr});
   LAY.forEach(function(L){var t=L.t,st=L.st,tr=L.tr,c=COL[st.st],X=CX(t.c),Y=t.r===1?Y1:Y2,gen=st.st==='gen',idle=gen||st.st==='none',foc=tr===2,sm=tr===0;
     var act=st.st==='run'||!!R.used[t.id]||((t.id==='proof'||t.id==='weigh'||t.id==='divide'||t.id==='shape'||t.id==='pack'||t.id==='outer')&&R.nStart>0&&st.st!=='none');
-    var mk=MCH[t.m](0,0,act,foc);
+    var mk=MCH[(st.m&&MCH[st.m])?st.m:t.m](0,0,act,foc);
     var k=sm?KS:foc?KF:(t.ccp?KC:KM);
     if(foc){var minTop=t.r===1?38:r1Bottom(t.c)+46;k=Math.max(t.ccp?KC:KM,Math.min(KF,(Y-minTop)/(-mk[1])));}
     var top=Y+mk[1]*k,cwT=sm?cwS:cw;
@@ -889,7 +906,7 @@ function drawFlow(R){lastFlowR=R;var G=geo(),VW=G.VW,cw=G.cw,P=paths();
       if(t.ccp)s+='<rect x="'+(px-4)+'" y="'+(py-4)+'" width="'+(cwT+8)+'" height="'+(ph+8)+'" rx="14" fill="none" stroke="#EF4444" stroke-width="5" opacity=".45" filter="url(#ccpGlow)"/>';
       s+='<rect x="'+px+'" y="'+py+'" width="'+cwT+'" height="'+ph+'" rx="11" fill="'+(t.ccp?'url(#gCcp)':'#0A1222')+'" stroke="'+(t.ccp?'#EF4444':'#22324F')+'" stroke-width="'+(t.ccp?3:1.5)+'"/>';
       if(t.ccp){var bws=Math.round(fSs*3.1);s+='<rect x="'+(px-5)+'" y="'+(py-12)+'" width="'+bws+'" height="'+(fSs+6)+'" rx="5" fill="#B91C1C"/><text x="'+(px-5+bws/2)+'" y="'+(py-12+fSs*.86)+'" text-anchor="middle" style="font:900 '+Math.round(fSs*.82)+'px Pretendard;fill:#fff;letter-spacing:.1em">CCP</text>';}
-      s+='<text class="stName" x="'+X+'" y="'+(py+fNs+9)+'" text-anchor="middle" style="font-size:'+fNs+'px;fill:'+(t.ccp?'#FECACA':'#8FA0BC')+'">'+e(fitT(t.nm,fNs,cwT-10))+'</text>';
+      s+='<text class="stName" x="'+X+'" y="'+(py+fNs+9)+'" text-anchor="middle" style="font-size:'+fNs+'px;fill:'+(t.ccp?'#FECACA':'#8FA0BC')+'">'+e(fitT(st.nm||t.nm,fNs,cwT-10))+'</text>';
       s+='<text class="stBadge" x="'+X+'" y="'+(py+fNs+fSs+17)+'" text-anchor="middle" fill="#7C8AA5" style="font-size:'+fSs+'px">● '+e(fitT(gen?'일반 공정':(st.lab||STX[st.st]),fSs,cwT-34))+'</text>';
       s+='</g>';return;}
     if(t.ccp){/* v026: 가동 중에도 바깥은 항상 빨간 테두리(안쪽 선 색 = 상태) */s+='<rect x="'+(px-8)+'" y="'+(py-8)+'" width="'+(cw+16)+'" height="'+(ph+16)+'" rx="18" fill="none" stroke="#EF4444" stroke-width="10" opacity=".75" filter="url(#ccpGlow)" class="ccpGlow"/>';
@@ -901,8 +918,8 @@ function drawFlow(R){lastFlowR=R;var G=geo(),VW=G.VW,cw=G.cw,P=paths();
     if(t.ccp){/* v016: 가동 중 카드가 나란히 서도 배지가 겹치지 않게 카드 안쪽에 */var bx8=foc?px+2:px-8,fC=foc?Math.round(fB*.9):fB,bw=Math.round(fC*3.6);s+='<rect x="'+bx8+'" y="'+(py-17)+'" width="'+bw+'" height="'+(fB+12)+'" rx="7" fill="#E53935" stroke="#FCA5A5" stroke-width="1.5"/><text x="'+(bx8+bw/2)+'" y="'+(py-17+(fB+12)/2+fC*.36)+'" text-anchor="middle" style="font:900 '+fC+'px Pretendard;fill:#fff;letter-spacing:.1em">CCP</text>';}
     if(foc){var fG=Math.max(11,Math.min(fB,Math.floor((cw-bw-12)/5.2))),bw2=Math.round(fG*5.2),qx=px+cw-bw2-2;s+='<rect x="'+qx+'" y="'+(py-17)+'" width="'+bw2+'" height="'+(fB+12)+'" rx="7" fill="#7DF9FF" stroke="#E0F7FF" stroke-width="1.5"/><circle cx="'+(qx+fG*.85)+'" cy="'+(py-17+(fB+12)/2)+'" r="'+(fG*.27)+'" fill="#04111F" class="ledb"/><text x="'+(qx+fG*1.45)+'" y="'+(py-17+(fB+12)/2+fG*.36)+'" style="font:900 '+fG+'px Pretendard;fill:#04111F">가동 중</text>';}
     var y0=py+(t.ccp?10:0);
-    s+='<text class="stName" x="'+X+'" y="'+(y0+fN+8)+'" text-anchor="middle" style="font-size:'+fN+'px'+(t.ccp?';fill:#FFE4E6':'')+'">'+e(t.nm)+'</text>';
-    s+='<text class="stSub" x="'+X+'" y="'+(y0+fN+fS+16)+'" text-anchor="middle" style="font-size:'+fS+'px">'+e(fitT(t.eq,fS,cw-16))+'</text>';
+    s+='<text class="stName" x="'+X+'" y="'+(y0+fN+8)+'" text-anchor="middle" style="font-size:'+fN+'px'+(t.ccp?';fill:#FFE4E6':'')+'">'+e(st.nm||t.nm)+'</text>';
+    s+='<text class="stSub" x="'+X+'" y="'+(y0+fN+fS+16)+'" text-anchor="middle" style="font-size:'+fS+'px">'+e(fitT(st.eq||t.eq,fS,cw-16))+'</text>';
     if(!gen){var yb=y0+fN+fS+fB+26;s+='<circle cx="'+(px+18)+'" cy="'+(yb-fB*.36)+'" r="7" fill="'+c+'"'+(foc?' class="ledb"':'')+'/><text class="stBadge" x="'+(px+32)+'" y="'+yb+'" fill="'+c+'" style="font-size:'+fB+'px">'+e(fitT(st.lab||STX[st.st],fB,cw-44))+'</text>';
       s+='<text class="stVal" x="'+X+'" y="'+(yb+fV+8)+'" text-anchor="middle" fill="#FDE68A" style="font-size:'+fV+'px">'+e(fitT(st.val||'',fV,cw-14))+'</text>';}
     else s+='<text class="stBadge" x="'+X+'" y="'+(y0+fN+fS+fB+22)+'" text-anchor="middle" fill="#7C8AA5" style="font-size:'+fS+'px">● 일반 공정</text>';
@@ -977,7 +994,7 @@ function drawLeds(R){
   var fzBad=R.fl.filter(function(d){return fzState(d)[0]==='bad'}).length,fzOk=R.fl.filter(function(d){var k=fzState(d)[0];return k==='ok'||k==='info'}).length;
   var tot=bad?['bad','한계기준 이탈 '+bad+'건']:fzBad?['bad','냉동·냉장 온도 확인']:wait&&R.nStart?['wait','입력 대기 '+wait+'건']:R.nStart?['ok','정상 진행 중']:['none',R.today?'작업 시작 전':'기록 없음'];
   $('total').style.setProperty('--c',COL[tot[0]]);$('total').innerHTML='<div><div class="tl">종합 상태</div><div class="tv">'+e(tot[1])+'</div></div>';
-  var h='';ST.forEach(function(t){var st=(R.S[t.id]||{}).st||'none';h+='<div class="led'+(st==='gen'||st==='none'?' off':'')+(st==='run'||st==='wait'||st==='bad'?' blink':'')+'" style="--c:'+COL[st]+'"><i></i><span>'+e(({divide:'분할',coldst:'입고·보관',pack:'내포장',mix:'배합',oven:'오븐 가열'})[t.id]||t.nm.replace('·생산량','').replace('크림·마늘 ',''))+'</span></div>'});$('leds').innerHTML=h;
+  var h='';ST.forEach(function(t){var st=(R.S[t.id]||{}).st||'none',stm=(R.S[t.id]||{}).m;h+='<div class="led'+(st==='gen'||st==='none'?' off':'')+(st==='run'||st==='wait'||st==='bad'?' blink':'')+'" style="--c:'+COL[st]+'"><i></i><span>'+e((t.id==='divide'&&stm==='fill')?'크림충진':({divide:'분할',coldst:'입고·보관',pack:'내포장',mix:'배합',oven:'오븐 가열'})[t.id]||t.nm.replace('·생산량','').replace('크림·마늘 ',''))+'</span></div>'});$('leds').innerHTML=h;
   var meas=R.ov.n+R.fr.n+R.mt.n+R.mx.n;
   function cn(v,l,k){return '<div class="cnt" style="--c:'+COL[k]+'"><b class="seg7">'+v+'</b><span>'+l+'</span></div>'}
   $('cnts').innerHTML=cn(R.nStart,'작업 품목',R.nStart?'run':'none')+cn(meas,'CCP 측정',meas?'ok':'none')+cn(bad,'이탈',bad?'bad':'ok')+cn(wait,'입력 대기',wait?'wait':'ok')+cn(fzOk+'-'+R.fl.length,'냉동·냉장 정상',fzBad?'bad':(fzOk<R.fl.length?'wait':'ok'));
