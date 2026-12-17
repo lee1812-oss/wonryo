@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v037|2026-12-17 12:34-->
+<!--APPVER:v038|2026-12-17 12:42-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -41,7 +41,7 @@ v032(12/16): 큰 온도 = 카메라의 화면용 빠른 판독과 정식 판독 
 v033(12/16): live v049 연결(빠른 판독은 직전·정식 판독과 0.5℃ 이내일 때만 숫자로 씀).
  v034(12/16): 최근 입력 기록을 시간 오름차순으로(최신 기록이 맨 아래). 최근 24건, 넘치면 오래된 쪽이 위로 가려짐.
  v035(12/16): 기록 칸을 카드 높이에 맞춰(.feedcard) 맨 아래 최신 기록이 화면 밖으로 잘리지 않게. 넘치면 오래된 기록부터 위로 가려짐.
- v036(12/16): 넘치는 오래된 기록은 통째로 빼서 기록 칸 위쪽에 반쯤 잘린 줄이 안 보이게. v037(12/17): 작업 시작 기록에 고친 시각(at)이 있으면 그 시각을 시작 시각으로 씀(키오스크에서 늦게 누른 경우). 마늘빵(육쪽마늘빵·마늘바게트 등) 작업 날은 분할·둥글리기 자리를 「크림충진·마늘소스」(빵에 크림충진·마늘소스 찍기) 공정과 그림으로 바꿔 보여 줌.
+ v036(12/16): 넘치는 오래된 기록은 통째로 빼서 기록 칸 위쪽에 반쯤 잘린 줄이 안 보이게. v037(12/17): 작업 시작 기록에 고친 시각(at)이 있으면 그 시각을 시작 시각으로 씀(키오스크에서 늦게 누른 경우). 마늘빵(육쪽마늘빵·마늘바게트 등) 작업 날은 분할·둥글리기 자리를 「크림충진·마늘소스」(빵에 크림충진·마늘소스 찍기) 공정과 그림으로 바꿔 보여 줌. v038(12/17): 그림을 둥근 육쪽마늘빵으로 — 여섯 갈래 칼집에 크림 충진 → 원형 스텐볼 마늘소스에 윗면 찍기 → 랙으로 이동.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -321,7 +321,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v037',BUILT='2026-12-17 12:34';
+var APP_VER='v038',BUILT='2026-12-17 12:42';
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -588,20 +588,34 @@ var MCH={
        s+='<g opacity="0"><animateMotion dur="'+DU+'s" begin="'+bg+'" repeatCount="indefinite" path="'+orb+'" keyPoints="0;0;1" keyTimes="0;.35;1" calcMode="linear"/><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.34;.37;.92;1" dur="'+DU+'s" begin="'+bg+'" repeatCount="indefinite"/>'+
          '<ellipse cx="0" cy="-3" rx="6.5" ry="3.8" fill="#F3D6A4" stroke="#B98A4E" stroke-width=".9"><animate attributeName="rx" values="6.5;6.5;5;5" keyTimes="0;.35;.8;1" dur="'+DU+'s" begin="'+bg+'" repeatCount="indefinite"/><animate attributeName="ry" values="3.8;3.8;5;5" keyTimes="0;.35;.8;1" dur="'+DU+'s" begin="'+bg+'" repeatCount="indefinite"/></ellipse><circle cx="-1.8" cy="-5" r="1.6" fill="#FFF6E2" opacity=".85"/></g>';}}
    return [s,o[1]-80];},
- fill:function(cx,by,a){var o=org(cx-20,by,112,46),s='';
-   /* v037: 작업대 위 바게트 3개 · 가동 중이면 짤주머니가 빵 위를 오가며 크림을 짜고, 마늘소스 점이 차례로 찍힘 */
-   s+=cub(o,0,0,0,112,46,30,WHITE)+cub(o,0,0,30,112,46,4,STEEL);
-   var BR=[[22,12],[22,24],[22,36]];
-   BR.forEach(function(b,bi){var p1=pt(o,b[0],b[1],38),p2=pt(o,b[0]+70,b[1],38),mx=(p1[0]+p2[0])/2,my=(p1[1]+p2[1])/2,ang=Math.atan2(p2[1]-p1[1],p2[0]-p1[0])*180/Math.PI,L=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]);
-     s+='<g transform="translate('+mx.toFixed(1)+','+my.toFixed(1)+') rotate('+ang.toFixed(1)+')"><ellipse cx="0" cy="0" rx="'+(L/2).toFixed(1)+'" ry="5.2" fill="#C98B4A" stroke="#8A5A2B" stroke-width="1"/><path d="M'+(-L/2+6).toFixed(1)+',-1.5 L'+(L/2-6).toFixed(1)+',-1.5" stroke="#F6E7C8" stroke-width="2.4" stroke-linecap="round"/>';
-     if(a){for(var k=0;k<5;k++){var x=(-L/2+10+k*(L-20)/4).toFixed(1),bg=(bi*1.2+k*.5).toFixed(2)+'s';s+='<circle cx="'+x+'" cy="-2" r="2.6" fill="#9BBF3B" stroke="#5E7A1E" stroke-width=".6" opacity="0">'+'<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.3;.36;.92;1" dur="3.6s" begin="'+bg+'" repeatCount="indefinite"/></circle>';}}
-     s+='</g>';});
-   if(a){var q1=pt(o,22,24,60),q2=pt(o,92,24,60);
-     s+='<g><animateTransform attributeName="transform" type="translate" values="'+(q1[0]-q2[0]).toFixed(1)+','+(q1[1]-q2[1]).toFixed(1)+';0,0;'+(q1[0]-q2[0]).toFixed(1)+','+(q1[1]-q2[1]).toFixed(1)+'" dur="3.6s" repeatCount="indefinite"/>'+
-       '<path d="M'+(q2[0]-11).toFixed(1)+','+(q2[1]-22).toFixed(1)+' L'+(q2[0]+11).toFixed(1)+','+(q2[1]-22).toFixed(1)+' L'+q2[0].toFixed(1)+','+(q2[1]+8).toFixed(1)+'Z" fill="#FFF7E6" stroke="#C9A97A" stroke-width="1.2"/>'+
-       '<rect x="'+(q2[0]-12).toFixed(1)+'" y="'+(q2[1]-27).toFixed(1)+'" width="24" height="6" rx="3" fill="#E9D7B5"/>'+
-       '<circle cx="'+q2[0].toFixed(1)+'" cy="'+(q2[1]+12).toFixed(1)+'" r="2.4" fill="#FFF7E6"><animate attributeName="cy" values="'+(q2[1]+9).toFixed(1)+';'+(q2[1]+20).toFixed(1)+'" dur=".6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur=".6s" repeatCount="indefinite"/></circle></g>';}
-   return [s,o[1]-70];},
+ fill:function(cx,by,a){var o=org(cx-10,by,130,46),s='',f=function(v){return v.toFixed(1)};
+   /* v038: 육쪽마늘빵(둥근 빵, 위에서 보면 여섯 갈래 칼집) · ① 칼집 사이에 크림 충진 → ② 원형 스텐볼 마늘소스에 빵 윗면을 찍어 묻힘 → ③ 랙으로 이동 (상무님 12/17 설명) */
+   function bun(x,y,cr,sc){var c=x,d=y,RX=12.5,RY=7.6,h='<ellipse cx="'+f(c)+'" cy="'+f(d+4.5)+'" rx="'+(RX+1)+'" ry="'+(RY*.7)+'" fill="#000" opacity=".28"/>';
+     h+='<path d="M'+f(c-RX)+','+f(d)+' L'+f(c-RX)+','+f(d+3.2)+' A'+RX+','+RY+' 0 0 0 '+f(c+RX)+','+f(d+3.2)+' L'+f(c+RX)+','+f(d)+'Z" fill="#B06E34" stroke="#7A4A22" stroke-width=".9"/>';
+     h+='<ellipse cx="'+f(c)+'" cy="'+f(d)+'" rx="'+RX+'" ry="'+RY+'" fill="#DFA15A" stroke="#7A4A22" stroke-width=".9"/>';
+     for(var k=0;k<3;k++){var an=k*Math.PI/3+.3,ex=Math.cos(an)*RX*.78,ey=Math.sin(an)*RY*.78,ln='x1="'+f(c-ex)+'" y1="'+f(d-ey)+'" x2="'+f(c+ex)+'" y2="'+f(d+ey)+'" stroke-linecap="round"';
+       h+='<line '+ln+' stroke="#8A5226" stroke-width="3.4"/>';
+       h+='<line '+ln+' stroke="#FFF6DC" stroke-width="'+(cr?2.2:.8)+'"'+(cr==='anim'?' opacity="0"><animate attributeName="opacity" values="0;1;1" keyTimes="0;.14;1" dur="6s" repeatCount="indefinite"/></line>':(cr?'/>':' opacity="0"/>'));}
+     h+='<ellipse cx="'+f(c-4)+'" cy="'+f(d-3.4)+'" rx="3.4" ry="1.5" fill="#F6CF95" opacity=".75"/>';
+     if(sc){h+='<g'+(sc==='anim'?' opacity="0"><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.5;.51;1" dur="6s" repeatCount="indefinite"/>':'>')+'<ellipse cx="'+f(c)+'" cy="'+f(d-.4)+'" rx="'+(RX-2.2)+'" ry="'+(RY-1.6)+'" fill="#E6D36A" opacity=".82"/><circle cx="'+f(c-4)+'" cy="'+f(d-1.6)+'" r="1.1" fill="#3F6E1A"/><circle cx="'+f(c+3.5)+'" cy="'+f(d+1)+'" r="1" fill="#3F6E1A"/><circle cx="'+f(c+1)+'" cy="'+f(d-3.4)+'" r=".9" fill="#3F6E1A"/><circle cx="'+f(c-1)+'" cy="'+f(d+2.4)+'" r=".8" fill="#3F6E1A"/></g>';}
+     return h;}
+   s+=cub(o,0,0,0,104,46,30,WHITE)+cub(o,0,0,30,104,46,4,STEEL);
+   /* 크림 충진 기다리는 빵 · 충진 끝난 빵 */
+   var w1=pt(o,10,10,34),w2=pt(o,12,35,34);s+=bun(w1[0],w1[1]-4,0,0)+bun(w2[0],w2[1]-4,1,0);
+   /* 원형 스텐볼(마늘소스) */
+   s+=cyl(o,70,23,34,14,9,STEEL,'#E6D36A');var bt=pt(o,70,23,42);s+='<ellipse cx="'+f(bt[0]-4)+'" cy="'+f(bt[1]-1)+'" rx="4" ry="1.6" fill="#EEF3B8" opacity=".7"/>';
+   /* 랙 (오른쪽) */
+   var o3=org(cx+86,by+10,30,30),RK='#7E8CA3';[[0,0],[30,0],[0,30],[30,30]].forEach(function(q){var p0=pt(o3,q[0],q[1],0),p1=pt(o3,q[0],q[1],78);s+='<line x1="'+f(p0[0])+'" y1="'+f(p0[1])+'" x2="'+f(p1[0])+'" y2="'+f(p1[1])+'" stroke="'+RK+'" stroke-width="2.4" stroke-linecap="round"/>';});
+   [12,34,56,76].forEach(function(z,zi){s+=poly([pt(o3,0,0,z),pt(o3,30,0,z),pt(o3,30,30,z),pt(o3,0,30,z)],'#A9B6C9',' stroke="#5F6E86" stroke-width="1" opacity=".9"');if(zi<3){var b1=pt(o3,9,15,z+3),b2=pt(o3,22,15,z+3);s+=bun(b1[0],b1[1]-3,1,1)+(zi<2?bun(b2[0],b2[1]-3,1,1):'');}});
+   if(a){var P1=pt(o,38,22,40),P1u=pt(o,38,22,58),P2=pt(o,70,23,64),P3=pt(o,70,23,47),P4=pt(o3,22,15,62),P5=pt(o3,22,15,59);
+     var rel=function(p){return f(p[0]-P1[0])+','+f(p[1]-P1[1])};
+     /* 짤주머니: 첫 구간에 크림 짜기 */
+     var q=pt(o,38,22,66);s+='<g><animate attributeName="opacity" values="1;1;.35;.35;1" keyTimes="0;.15;.2;.95;1" dur="6s" repeatCount="indefinite"/><path d="M'+f(q[0]-10)+','+f(q[1]-22)+' L'+f(q[0]+10)+','+f(q[1]-22)+' L'+f(q[0])+','+f(q[1]+6)+'Z" fill="#FFF7E6" stroke="#C9A97A" stroke-width="1.2"><animateTransform attributeName="transform" type="translate" values="0,0;0,2;0,0" dur=".7s" repeatCount="indefinite"/></path><rect x="'+f(q[0]-11)+'" y="'+f(q[1]-27)+'" width="22" height="6" rx="3" fill="#E9D7B5"/><circle cx="'+f(q[0])+'" cy="'+f(q[1]+8)+'" r="2.2" fill="#FFF3D2"><animate attributeName="cy" values="'+f(q[1]+7)+';'+f(P1[1]-4)+'" dur=".5s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur=".5s" repeatCount="indefinite"/></circle></g>';
+     /* 움직이는 빵: 충진 → 스텐볼 위로 → 윗면 찍기 → 랙 칸으로 */
+     s+='<g><animateTransform attributeName="transform" type="translate" values="0,0;0,0;'+rel(P1u)+';'+rel(P2)+';'+rel(P3)+';'+rel(P2)+';'+rel(P4)+';'+rel(P5)+';'+rel(P5)+'" keyTimes="0;.16;.24;.36;.46;.56;.78;.84;1" dur="6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.93;.95;1" dur="6s" repeatCount="indefinite"/>'+bun(P1[0],P1[1]-4,'anim','anim')+'</g>';
+     /* 찍을 때 소스 출렁 */
+     s+='<ellipse cx="'+f(bt[0])+'" cy="'+f(bt[1])+'" rx="9" ry="4" fill="none" stroke="#EEF3B8" stroke-width="1.2" opacity="0"><animate attributeName="opacity" values="0;0;.9;0;0" keyTimes="0;.45;.48;.58;1" dur="6s" repeatCount="indefinite"/><animate attributeName="rx" values="6;6;14;14" keyTimes="0;.45;.58;1" dur="6s" repeatCount="indefinite"/></ellipse>';}
+   return [s,o[1]-90];},
  sheeter:function(cx,by,a){var o=org(cx,by,124,46),s='';
    /* v028: 컨베이어 위 상자(롤러 덮개) 삭제(실제로 없는 형체). 동그란 반죽이 한 벨트를 따라 가며 모양이 잡히고 → 뒤쪽 랙 쟁반으로 */
    if(a){[[92,-34],[118,-34],[92,-10],[118,-10]].forEach(function(p){s+=cub(o,p[0],p[1],0,3,3,76,'#93A4BC')});
@@ -840,7 +854,7 @@ function compute(){
     S.shape={st:allNx?'ok':'run',lab:allNx?'작업 완료':'진행 중',val:nxV};
     /* v037: 마늘빵(육쪽마늘빵·마늘바게트 등)은 분할·둥글리기가 아니라 빵에 크림충진·마늘소스 찍기 (상무님 12/17) */
     var gar=started.filter(function(c){var it=M.items[c];return !it.dough&&/마늘/.test(it.name||'')});
-    if(gar.length){var allG=gar.length===nStart;if(allG){S.divide.m='fill';S.divide.nm='크림충진·마늘소스';S.divide.eq='빵에 크림충진 · 마늘소스 찍기';}else{S.divide.nm='분할·둥글리기·크림충진';S.divide.eq='생지 분할 · 마늘빵 크림충진·마늘소스';}}
+    if(gar.length){var allG=gar.length===nStart;if(allG){S.divide.m='fill';S.divide.nm='크림충진·마늘소스';S.divide.eq='육쪽 칼집 크림충진 · 스텐볼 마늘소스 찍기 · 랙 이동';}else{S.divide.nm='분할·둥글리기·크림충진';S.divide.eq='생지 분할 · 마늘빵 크림충진·마늘소스';}}
     if(hasOven){var pDone=started.filter(function(c){return !M.items[c].dough}).every(function(c){var it=M.items[c];return it.ov.length>0});S.proof={st:pDone?'ok':'run',lab:pDone?'작업 완료':'진행 중',val:'오븐 제품'};}
     else S.proof={st:'none',lab:'금일 공정 없음',val:'-'};
     if(!hasOven)S.cool={st:'none',lab:'금일 공정 없음',val:'-'};}
