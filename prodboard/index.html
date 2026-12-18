@@ -43,6 +43,7 @@ v033(12/16): live v049 연결(빠른 판독은 직전·정식 판독과 0.5℃ �
  v035(12/16): 기록 칸을 카드 높이에 맞춰(.feedcard) 맨 아래 최신 기록이 화면 밖으로 잘리지 않게. 넘치면 오래된 기록부터 위로 가려짐.
  v036(12/16): 넘치는 오래된 기록은 통째로 빼서 기록 칸 위쪽에 반쯤 잘린 줄이 안 보이게. v037(12/17): 작업 시작 기록에 고친 시각(at)이 있으면 그 시각을 시작 시각으로 씀(키오스크에서 늦게 누른 경우). 마늘빵(육쪽마늘빵·마늘바게트 등) 작업 날은 분할·둥글리기 자리를 「크림충진·마늘소스」(빵에 크림충진·마늘소스 찍기) 공정과 그림으로 바꿔 보여 줌. v038(12/17): 그림을 둥근 육쪽마늘빵으로 — 여섯 갈래 칼집에 크림 충진 → 원형 스텐볼 마늘소스에 윗면 찍기 → 랙으로 이동. v039(12/17): 마늘소스는 빵을 뒤집어 윗면을 스텐볼에 찍고 다시 바로 세워 랙으로(뒤집힌 동안은 빵 바닥이 보임). v040(12/17): CCP 크림·마늘 배합을 계량·배합 바로 다음(위 줄 두 번째)으로 옮김 — 배합 완성 후 2시간 이내 소진이 CCP. 원료 보관은 아래 줄 맨 왼쪽에서 위로 계량·배합에 연결. v041(12/17): 크림·마늘 배합 CCP 설비 그림을 테이블 냉장고 위 스텐볼(크림·마늘소스) + 2시간 타이머로. 크림·마늘 제품 작업 날은 기록이 없어도 크게(가동) 표시, 타이머는 소진 안 한 배합 중 가장 먼저 만든 것 기준 남은 시간(20분 이하·초과는 빨강). v042(12/17): 왼쪽 CCP 카드 중 오늘 생산과 관련된 것(금일 공정 없음이 아닌 것)을 노랑 테두리·점선·빛·「오늘 생산」 표로 강조, 크림·마늘 배합 카드에 2시간 타이머 줄. v043(12/17): 오늘 생산 CCP 카드(왼쪽 카드와 공정 흐름 이름 칸)의 배경을 노랑으로, 글자는 진한 색으로. v045(12/17): 새 버전 자동 반영이 실제로 작동하지 않던 문제 수정(버전 값을 못 읽어 계속 옛 화면에 머물렀음, 이제 10분 안에 스스로 새로고침). v046(12/17): 왼쪽 「금일 공정 없음」 카드는 아래로, 오늘 생산 CCP 카드는 위로. 오늘 생산 CCP 카드 둘레에 빨강·분홍 네온이 점점 밝아지는 효과(반복). 배합 타이머는 실제 1분마다 1분씩 줄어듦(기록 없으면 작업 시작 시각부터 120분 → 0분 반복). v044(12/17): 크림·마늘 배합 타이머가 120분 → 0분으로 줄어드는 모습(기록 없으면 1초에 1분씩 줄고 0분 뒤 다시 120분, 배합 기록 있으면 실제 남은 분), 온도계(품온 5~25℃·작업장 24℃ 이하)와 냉기·서리·눈송이 효과.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
+v050(12/18): 냉동 카드 파랑·냉장 카드 청록 테두리+배경, 「냉동」「냉장」 글자 라벨(상무님 요청).
 v049(12/18): 냉장 카메라를 상무님이 새로 등록한 「냉장창고 1」(기기 fzuw4hm4d9)로 바꾸고 옛 「냉장 창고 1번」 칸을 지움(이중 표시 정리). 냉동창고 사진 「화면 멈춤」 자동 재연결(실시간 보기 v050).
    읽기만 한다. 저장·수정 단추 없음. */
 :root{--bg:#05080F;--pan:#0B1220;--pan2:#0F1A2E;--edge:#1E2B45;--ink:#E8EEF8;--ink2:#9FB0CC;--dim:#5B6B86;
@@ -302,6 +303,8 @@ body.stack .hd-r{margin-left:0;width:100%}
 body.stack .ver,body.stack .conn{display:none}
 body.stack .clock{font-size:1.3rem;margin-left:auto}
 body.stack .gauge{flex:none}
+
+/* v050 냉동·냉장 구분 */.card.fz.k-fz{border:2px solid #3B82F6;background:linear-gradient(180deg,#132a52,#0c1d3d)}.card.fz.k-rf{border:2px solid #14B8A6;background:linear-gradient(180deg,#0d3b3a,#082a2a)}.kd{display:inline-block;font-weight:800;font-size:.78em;line-height:1;padding:.22em .45em;border-radius:.35em;color:#fff;margin-right:.4em;vertical-align:.08em}.kd{flex:none}.kd.kdf{background:#2563EB}.kd.kdr{background:#0F9488}.card.fz .ch>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.card.fz .ch .st{flex:none}
 </style>
 </head>
 <body>
@@ -344,12 +347,12 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v049',BUILT='2026-12-18 10:43';window.PB_APPVER=APP_VER;/* v045: 자동 갱신 블록이 읽도록 밖으로 내보냄 */
+var APP_VER='v050',BUILT='2026-12-18 10:53';window.PB_APPVER=APP_VER;/* v045: 자동 갱신 블록이 읽도록 밖으로 내보냄 */
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
 var LIM={oven:[['몽블랑',160,3,27,3],['크로와상|크라상',170,3,15,3],['K1',170,3,15,3],['냉동소금빵|밀소금빵',170,3,15,3],['쌀소금빵',170,3,15,3],['통밀소금빵',170,3,15,3]],core:[85,99],mixKg:[10,50],room:24,frz:[60,1440],frzT:[-35,-30]};
-var FZ_NAME={fz3zhf44uj:'냉동창고 1',fz32dy8w82:'냉동창고 2',fzuw4hm4d9:'냉장창고 1'},FZ_HIDE={fzfjjxekzv:1,fz76e59m76:1},FZ_ORDER=['냉동창고 1','냉동창고 2','냉장창고 1'],FRIDGE='fzuw4hm4d9';/* v049 2026-12-18: 냉장 카메라 새 기기 「냉장창고 1」(fzuw4hm4d9), 옛 「냉장 창고 1번」(fz76e59m76) 삭제 */
+function kdT(rf){return rf?'<b class="kd kdr">냉장</b>':'<b class="kd kdf">냉동</b>';}/* v050 2026-12-18 상무님 요청: 냉동=파랑·냉장=청록 테두리+배경, 글자 라벨 */var FZ_NAME={fz3zhf44uj:'냉동창고 1',fz32dy8w82:'냉동창고 2',fzuw4hm4d9:'냉장창고 1'},FZ_HIDE={fzfjjxekzv:1,fz76e59m76:1},FZ_ORDER=['냉동창고 1','냉동창고 2','냉장창고 1'],FRIDGE='fzuw4hm4d9';/* v049 2026-12-18: 냉장 카메라 새 기기 「냉장창고 1」(fzuw4hm4d9), 옛 「냉장 창고 1번」(fz76e59m76) 삭제 */
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function kd(t){return new Date((t==null?Date.now():t)+9*3600e3)}
@@ -1075,13 +1078,13 @@ function drawFz(R){var h='';
   R.fl.forEach(function(d){var s=fzState(d),k=FZC[s[0]],c=COL[k],L=fzLiveV(d.id),vv=L!=null?L:d.v,show=vv!=null&&(L!=null||s[1]!=='신호 끊김');var old=L==null&&show&&(s[1]==='숫자 못 읽음'||s[1]==='제상 중');
     var bars=fzBars(d,vv,show);
     var P0=PAN[d.id];if(P0)P0.missShown=!!(L==null&&P0.lvMiss);var meta=L!=null?fzLiveMeta(d.id):(P0&&P0.missShown&&s[1]!=='신호 끊김')?((d.vt?hmT(d.vt)+' 측정':'측정값 없음')+' · 사진 판독 안 됨'):s[1]==='신호 끊김'?(d.seen?hmT(d.seen)+'부터 신호 없음':'신호 없음'):!d.vt?'측정값 없음':old?(hmT(d.vt)+' 마지막 값'):hmT(d.vt)+' 측정';
-    h+='<section class="card fz"><div class="ch" style="--c:#0E7490"><span>'+e(d.label)+'</span><span class="st'+(k==='wait'||k==='bad'?' blink':'')+'" style="--c:'+c+'"><i></i>'+e(s[1])+'</span></div>'+
+    h+='<section class="card fz '+(d.id===FRIDGE||/냉장/.test(d.label)?'k-rf':'k-fz')+'"><div class="ch" style="--c:#0E7490"><span>'+kdT(d.id===FRIDGE||/냉장/.test(d.label))+e(d.label)+'</span><span class="st'+(k==='wait'||k==='bad'?' blink':'')+'" style="--c:'+c+'"><i></i>'+e(s[1])+'</span></div>'+
       '<div class="fbig fbx"><div class="fv seg7" id="fv_'+d.id+'" style="--c2:'+fzNumC(d,k,vv,old)+'">'+(show?f1(vv):'--.-')+'<small>℃</small></div>'+panBox(d.id)+'</div><div class="fm2"><span id="fm_'+d.id+'">'+e(meta)+'</span> · 기준 '+e(fzStd(d))+'</div><div class="fbar" id="fb_'+d.id+'">'+bars+'</div>'+sparkD(d)+'</section>';});
   if(!R.fl.length){var pids=Object.keys(PAN).sort(function(a,b){return FZ_ORDER.indexOf(FZ_NAME[a]||PAN[a].nm)-FZ_ORDER.indexOf(FZ_NAME[b]||PAN[b].nm)});
-    pids.forEach(function(id){var P=PAN[id];h+='<section class="card fz"><div class="ch" style="--c:#0E7490"><span>'+e(FZ_NAME[id]||P.nm||'냉동창고')+'</span><span class="st" style="--c:var(--ink2)"><i></i>'+e(P.chip||'실시간')+'</span></div><div class="fbig fbx"><div class="fv seg7">'+e(P.val||'--.-')+'<small>℃</small></div>'+panBox(id)+'</div><div class="fm2">카메라 판독값</div></section>'});
+    pids.forEach(function(id){var P=PAN[id];var rf=id===FRIDGE||/냉장/.test(FZ_NAME[id]||P.nm||'');h+='<section class="card fz '+(rf?'k-rf':'k-fz')+'"><div class="ch" style="--c:#0E7490"><span>'+kdT(rf)+e(FZ_NAME[id]||P.nm||'냉동창고')+'</span><span class="st" style="--c:var(--ink2)"><i></i>'+e(P.chip||'실시간')+'</span></div><div class="fbig fbx"><div class="fv seg7">'+e(P.val||'--.-')+'<small>℃</small></div>'+panBox(id)+'</div><div class="fm2">카메라 판독값</div></section>'});
     if(!pids.length)h+='<section class="card fz mini"><div class="ch"><span>냉동창고</span></div><div class="fb"><div class="fm" style="text-align:left">'+e(FK?(FZ.err||'온도 자료 받는 중…'):'냉동창고 현황판 카메라를 여는 중…')+'</div></div></section>';}
   /* v013: 냉장 창고 1번(fz76e59m76) 웹캠이 생기면 위 목록에 같이 나오므로 「연결 전」 칸은 기기가 없을 때만 */
-  if(!R.fl.some(function(d){return d.id===FRIDGE})&&!PAN[FRIDGE])h+='<section class="card fz mini"><div class="ch" style="--c:#334155"><span>냉장창고 1</span><span class="st" style="--c:#64748B"><i></i>연결 전</span></div><div class="fb"><div class="fm" style="text-align:left">냉장창고 1 웹캠 신호를 기다리는 중입니다.</div></div></section>';
+  if(!R.fl.some(function(d){return d.id===FRIDGE})&&!PAN[FRIDGE])h+='<section class="card fz mini k-rf"><div class="ch" style="--c:#334155"><span>'+kdT(true)+'냉장창고 1</span><span class="st" style="--c:#64748B"><i></i>연결 전</span></div><div class="fb"><div class="fm" style="text-align:left">냉장창고 1 웹캠 신호를 기다리는 중입니다.</div></div></section>';
   $('fzs').innerHTML=h;$('fzs').classList.toggle('n3',$('fzs').querySelectorAll('section.fz:not(.mini)').length>=3);lastFzR=R;Object.keys(PAN).forEach(panDraw);}
 
 /* ---------- 머리 LED 줄 ---------- */
@@ -1143,7 +1146,7 @@ window.addEventListener('resize',function(){setTimeout(fitFeed,60)});
 function render(){var R=compute();drawLeds(R);drawGauges(R);drawFlow(R);drawFz(R);drawItems(R);}
 
 /* ---------- 실시간 카메라 ---------- */
-var camF=null,PAN={},lastFzR=null,PANURL='https://lee1812-oss.github.io/drawbread/freezer/live.html?v=050&ro=1';
+var camF=null,PAN={},lastFzR=null,PANURL='https://lee1812-oss.github.io/drawbread/freezer/live.html?v=051&ro=1';
 /* v007: 「실시간 웹캠」 칸을 없애고, 냉동고 지킴이 실시간 화면(live.html)을 화면 밖에 숨겨 두고
    각 냉동고의 노란 숫자 칸(현황판 온도 표시) 둘레만 잘라 냉동고 카드 안에 그림. 카메라 연결 수는 예전과 같음(1개 창). */
 function camInit(){camF=document.createElement('iframe');camF.id='camHide';camF.title='냉동·냉장 창고 현황판 카메라(숨김)';camF.setAttribute('aria-hidden','true');camF.tabIndex=-1;camF.src=PANURL;document.body.appendChild(camF);setInterval(panTick,1000);}
