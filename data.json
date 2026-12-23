@@ -1,9 +1,9 @@
 {
- "updatedAt": "2026-12-23T00:01:26+09:00",
+ "updatedAt": "2026-12-23T10:42:25+09:00",
  "baseDate": "2026-12-23",
  "company": "빵을그리다(주)",
  "source": "ecount-oapi",
- "count": 870,
+ "count": 872,
  "items": [
   {
    "code": "00001",
@@ -2452,6 +2452,14 @@
   {
    "code": "MS24_0",
    "qty": -1300.0
+  },
+  {
+   "code": "MUKJI_1",
+   "qty": 0.0
+  },
+  {
+   "code": "MUKJI_30",
+   "qty": 0.0
   },
   {
    "code": "NH_01",
