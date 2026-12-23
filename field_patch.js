@@ -1809,7 +1809,115 @@
   const EXN = {"NP_DBG1_1":"[비상품] DB.구운 골든 통밀소금빵 1EA","DB_03_1":"Db.데니쉬200몽블랑생지(Mont Blanc) 1EA","DB111_1":"DB.구운 쌀소금빵 1EA (50g)","SD_01_01":"데니쉬스틱 생지(몽블랑) 25g_분할생지","DB_03":"Db.데니쉬200몽블랑생지(Mont Blanc) Box(20EA*3pk)","GK100":"G.밀소금빵 생지 BOX (60g*100EA)","556SD":"S크로와상55 생지 55g*40EA","DBAS24":"DB.미니 몽블랑빵 BOX(80G*60EA)"};
   const pickCodes = () => { const s = new Set(Object.keys(STD).concat(Object.keys(SIB), Object.keys(EXN))); try { (prodS().items || []).forEach(it => { if (it && it.code && it.on !== false) s.add(it.code); }); } catch (e) {} return [...s]; };
   const RED = '#C8102E';
-  const XV = 'v003', XB = '2026-11-13 08:30';   /* 소비기한·인쇄 (2026-11-09 Aside, 사용자 「이카운트 생산일지의 베이스인 입력 영역에 소비기한 입력과 인쇄」) */
+  const XV = 'v004', XB = '2026-12-23 11:52';   /* v004 (2026-12-23 조조): 굴뚝빵 배합 선택(아래 GT 블록) · v003 소비기한·인쇄 (2026-11-09 Aside, 사용자 「이카운트 생산일지의 베이스인 입력 영역에 소비기한 입력과 인쇄」) */
+  /* ══ 굴뚝빵 배합 선택 v001 (생산실 앱 v044 · 2026-12-23 조조, 이혜영 상무님 요청 「굴뚝빵 생산일에 묵지 포함 ( )배합 · 묵지 미포함 ( )배합을 고르면
+        해당 배합 소모 원료량이 자동으로 뜨고, 실제 사용값과 대조 후 수정할 수 있게, 시뮬레이션 테스트 가능하게」) ══
+     - 「만든 제품」에 굴뚝빵 생지(DBS31)가 있으면 「배합 수」 칸 두 개(묵지 포함 / 묵지 미포함, − ＋ 버튼, 0 가능)가 뜬다.
+     - 배합 수 × 1배합 기준 = 원료별 기준값(g) 자동 + 묵지 포함 배합 수만큼 묵지(MUKJI_30) 봉 자동. 생산량(봉 수)은 자동으로 채우지 않는다.
+     - 원료 줄마다 「기준값」과 「실제 사용값」을 나란히. 다르면 주황 「직접 수정 +○g」 + 「기준값으로 되돌리기」. 저장은 사람이 누른다(자동 저장 없음).
+     - 저장 형식(ec2req)은 그대로(prod·cons 같은 칸) + gt:{y(묵지 포함 배합), n(미포함 배합), man:[{c,n,std,v}] 직접 고친 칸}.
+     - 배합 기준 숫자는 이 공개 저장소에 평문으로 두지 않는다: gt_batch.enc.json = AES-GCM 암호문, 열쇠 = facKey()
+       (공유 저장소 열쇠에서 만든 값 · 공장 자료 factory.enc.json과 같은 방식) → 로그인한 기기만 풀 수 있다. 원본은 사무실 PC Aside 비공개 폴더.
+     - 정식 적용 전(GT_LIVE=false): 주소에 ?sim=1 을 붙였을 때만 보인다. ?sim=1 에서는 ECOUNT 입력 화면에서 고친 값이 이 화면 메모리에만 있고
+       공유 저장소·이카운트로 가지 않는다. 「저장」 = 「저장했다면 이렇게 들어갑니다」 미리보기만.
+     - 정식 적용: 아래 GT_LIVE 를 true 로 바꿔 올리면 모든 기기에서(?sim=1 없이) 보이고 실제로 저장된다. */
+  const GT_LIVE = false;
+  const SIM = /[?&]sim=1(?:&|$)/.test(String(location.search || ''));
+  const GT_ON = () => GT_LIVE || SIM;
+  const GT_URL = 'https://lee1812-oss.github.io/wonryo/gt_batch.enc.json';
+  const GT = { R: null, err: '', busy: null };
+  function gtLoad() {
+    if (!GT_ON() || GT.R || GT.busy) return GT.busy;
+    GT.busy = (async () => {
+      try { const k = await facKey(); if (!k) throw new Error('로그인한 기기에서만 배합 기준을 열 수 있어요');
+        const r = await fetch(GT_URL + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('배합 기준 파일을 받지 못했어요 (' + r.status + ')');
+        const e = await r.json(); const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+        const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(k), 'PBKDF2', false, ['deriveKey']);
+        const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b(e.salt), iterations: 100000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        GT.R = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b(e.iv) }, key, b(e.ct)))); GT.err = '';
+      } catch (err) { GT.err = err && err.name === 'OperationError' ? '배합 기준 열쇠가 맞지 않아요 — 조조에게 알려 주세요' : String((err && err.message) || err); }
+      GT.busy = null; try { if (document.getElementById('ec2') && !ui.typing) paint(); } catch (x) {}
+    })(); return GT.busy; }
+  const omitP = (o, c) => { if (!o || !(c in o)) return o; const x = Object.assign({}, o); delete x[c]; return x; };
+  const gtSkip = prod => !!(GT_ON() && GT.R && prod && Number(prod.DBS31) > 0);
+  const gtCodes = () => { const s = new Set(); if (GT.R) { ['yes', 'no'].forEach(k => ((GT.R[k] || {}).rows || []).forEach(r => s.add(r[0]))); if (GT.R.yes && GT.R.yes.mukji) s.add(GT.R.yes.mukji[0]); } return s; };
+  function gtOf(d) { const dr = draft(d); if (dr && dr.gt) return { y: Number(dr.gt.y) || 0, n: Number(dr.gt.n) || 0, mine: 1 }; if (dr && dr.fresh) return { y: 0, n: 0 };
+    const q = store().req[d]; if (q && q.gt && q.x !== 0) return { y: Number(q.gt.y) || 0, n: Number(q.gt.n) || 0 }; return { y: 0, n: 0 }; }
+  function gtSet(d, k, v) { setDraft(d, x => { const g = gtOf(d); x.gt = { y: g.y, n: g.n }; x.gt[k] = v; }); }
+  /* 배합 수 → 원료별 기준 사용량 {코드:{c,n,u,ec,parts}} (같은 코드 두 줄 = 고메버터 두 종류는 한 줄로 합침, 이름은 parts에) */
+  function gtBase(g) { const o = {}; if (!GT.R || !g) return o;
+    const add = (c, nm, u, v, part) => { const M = MATS[c] || {}; const x = o[c] || (o[c] = { c, n: M.n || nm, u: M.u != null ? M.u : u, ec: 0, parts: [] }); x.ec += v; if (part && !x.parts.includes(part)) x.parts.push(part); };
+    [['yes', g.y], ['no', g.n]].forEach(([k, m]) => { if (!(m > 0) || !GT.R[k]) return; (GT.R[k].rows || []).forEach(r => add(r[0], r[1], 'g', Number(r[2]) * m, r[1])); });
+    const mk = GT.R.yes && GT.R.yes.mukji; if (mk && g.y > 0) add(mk[0], mk[1], '봉', Number(mk[2]) * g.y, '');
+    return o; }
+  const gst = document.createElement('style');
+  gst.textContent = ''
+    + '#ec2 .gtsim{background:repeating-linear-gradient(45deg,#5F3DC4 0 16px,#7048E8 16px 32px);color:#fff;text-align:center;font-size:26px;font-weight:900;padding:10px 12px;line-height:1.3}'
+    + '#ec2 .gtsim small{display:block;font-size:17px;font-weight:700}'
+    + '.gtsim-pill{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:100001;pointer-events:none;background:#7048E8;color:#fff;font:800 18px/1.2 Pretendard,"Noto Sans KR",sans-serif;padding:8px 18px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.4);white-space:nowrap}'
+    + 'body:has(#ec2) .gtsim-pill,body:has(#gtpv) .gtsim-pill{display:none}'
+    + '#ec2 .card.gtc{background:#FFF8DB;border:3px solid #1D4ED8}'
+    + '#ec2 .card h3 .tag.gtg{background:#1D4ED8}'
+    + '#ec2 .gtr{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid #DDE2EA;border-radius:12px;padding:10px 12px;margin:8px 0}'
+    + '#ec2 .gtr .gl{flex:1;min-width:220px;font-size:23px;font-weight:800;line-height:1.3}#ec2 .gtr .gl small{display:block;font-size:17px;font-weight:600;color:#44506A}'
+    + '#ec2 .gtr .gs{display:flex;align-items:center;gap:8px;flex:none}'
+    + '#ec2 .gtb{min-width:66px;min-height:66px;border-radius:14px;border:3px solid #1D4ED8;background:linear-gradient(#FFE45C,#FFC915);font-size:36px;font-weight:900;color:#1E2A4A;line-height:1;font-family:inherit;cursor:pointer;box-shadow:0 0 0 3px rgba(29,78,216,.2)}'
+    + '#ec2 .gtr input.gti{width:100px;min-height:66px;font-size:36px;font-weight:900;text-align:center;border:3px solid #1D4ED8;border-radius:12px;color:#1E2A4A;background:#fff;font-family:inherit;padding:0 6px}'
+    + '#ec2 .gtu{font-size:21px;font-weight:800;color:#1E2A4A}'
+    + '#ec2 .gtsum{margin-top:6px;padding:10px 12px;border-radius:10px;background:#fff;font-size:19px;line-height:1.5}#ec2 .gtsum span{font-size:17px;color:#44506A}'
+    + '#ec2 .row.gtrow{flex-wrap:wrap}#ec2 .row.gtrow .nm{flex:1 1 200px;min-width:180px}'
+    + '#ec2 .gtk{display:flex;flex-direction:column;align-items:flex-end;flex:none;min-width:120px}'
+    + '#ec2 .gtk em{font-style:normal;font-size:15px;font-weight:800;color:#44506A;white-space:nowrap}'
+    + '#ec2 .gtk b{font-size:23px;font-weight:900;color:#1E2A4A;white-space:nowrap;min-height:54px;display:flex;align-items:center}'
+    + '#ec2 .gtk.gta input{border:3px solid #1D4ED8;width:140px}'
+    + '#ec2 .gtx{display:inline-block;margin-top:4px;padding:3px 10px;border-radius:8px;background:#E8590C;color:#fff;font-size:17px;font-weight:800;white-space:nowrap}'
+    + '#ec2 .row.gtd{border:2px solid #E8590C;background:#FFF4E6}'
+    + '#ec2 .gtrb{flex:none;min-height:54px;padding:0 12px;border-radius:10px;border:2px solid #E8590C;background:#fff;font-size:17px;font-weight:800;color:#B35C00;font-family:inherit}'
+    + '#gtpv{position:fixed;inset:0;z-index:99995;background:rgba(10,16,32,.75);overflow:auto;padding:16px 10px 40px;font-family:Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;font-weight:600;color:#1E2A4A;word-break:keep-all}'
+    + '#gtpv *{box-sizing:border-box}#gtpv .pv{max-width:900px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden}'
+    + '#gtpv .pvh{background:repeating-linear-gradient(45deg,#5F3DC4 0 16px,#7048E8 16px 32px);color:#fff;font-size:26px;font-weight:900;padding:14px 16px;line-height:1.3}#gtpv .pvh small{display:block;font-size:17px;font-weight:700}'
+    + '#gtpv .pvm{padding:10px 16px;font-size:18px;line-height:1.5;border-bottom:1px solid #E3E7EE}#gtpv .pvm.o{background:#FFF4E6;color:#B35C00;font-weight:800}#gtpv .pvm.g{background:#EBFBEE;color:#2B8A3E;font-weight:800}'
+    + '#gtpv .ecw{margin:12px;border:1px solid #C9CED6}'
+    + '#gtpv .ecbar{display:flex;align-items:center;gap:10px;background:#F4F5F7;border-bottom:3px solid #C8102E;padding:8px 12px;font-size:21px;font-weight:800}#gtpv .ecbar img{height:26px;width:auto}#gtpv .ecbar span{margin-left:auto;font-size:17px;color:#44506A;white-space:nowrap}'
+    + '#gtpv .ecs{background:#3D4A5C;color:#fff;font-size:18px;font-weight:800;padding:6px 12px}'
+    + '#gtpv table{width:100%;border-collapse:collapse;font-size:17px}#gtpv th{background:#E9ECF1;border:1px solid #C9CED6;padding:6px;font-weight:800;white-space:nowrap}'
+    + '#gtpv td{border:1px solid #DDE1E7;padding:6px 8px;text-align:center}#gtpv td.l{text-align:left}#gtpv td.r{text-align:right;white-space:nowrap;font-weight:800}#gtpv tr.o td{background:#FFF4E6;color:#B35C00}'
+    + '#gtpv .pvn{padding:0 16px 8px;font-size:16px;color:#44506A;line-height:1.5}'
+    + '#gtpv .pvf{padding:12px 16px 16px;text-align:center}#gtpv .pvf button{min-height:60px;padding:0 28px;border-radius:14px;border:3px solid #1D4ED8;background:linear-gradient(#FFE45C,#FFC915);font-size:21px;font-weight:800;color:#1E2A4A;font-family:inherit;cursor:pointer}'
+    + '@media (max-width:520px){#ec2 .gtr .gl{font-size:20px;min-width:0;flex-basis:100%}#ec2 .gtk{min-width:0}#gtpv table{font-size:15px}}';
+  document.head.appendChild(gst);
+  const simBand = () => '<div class="gtsim">🧪 시뮬레이션 · 저장 안 됨<small>이 화면에서 고친 값은 공유 저장소·이카운트로 가지 않아요 (시험용)</small></div>';
+  function gtCard(d) {
+    let h = '<div class="card gtc"><h3><span class="tag gtg">배합</span> 굴뚝빵 생지 · 배합 수 <small>배합 수를 넣으면 아래 「소모」 원료 기준값이 자동으로 들어가요</small></h3>';
+    if (!GT.R) return h + '<div class="empty">' + (GT.err ? '⚠ ' + esc(GT.err) : '배합 기준을 불러오는 중…') + '</div></div>';
+    const g = gtOf(d), bp = GT.R.yes && GT.R.yes.bongs;
+    const line = (k, lb, sub) => '<div class="gtr"><div class="gl">' + lb + '<small>' + sub + '</small></div><div class="gs"><button type="button" class="gtb" data-e2="gtm" data-k="' + k + '" aria-label="하나 빼기">−</button><input type="text" inputmode="numeric" class="gti" data-e2g="' + k + '" value="' + (g[k] || 0) + '"><span class="gtu">배합</span><button type="button" class="gtb" data-e2="gtp" data-k="' + k + '" aria-label="하나 더하기">＋</button></div></div>';
+    h += line('y', '굴뚝빵 묵지 포함', (bp ? '1배합 = ' + esc(bp) + '봉 참고 · ' : '') + '묵지 1봉씩 자동');
+    h += line('n', '굴뚝빵 묵지 미포함', '1배합 봉 수는 확정 전 · 묵지 없음');
+    const tot = (g.y || 0) + (g.n || 0);
+    h += '<div class="gtsum">' + (tot ? '합계 <b>' + tot + '배합</b> (묵지 포함 ' + (g.y || 0) + ' · 미포함 ' + (g.n || 0) + ') → 아래 원료 기준값 자동' + (g.y ? ' · 묵지 ' + g.y + '봉' : '') : '배합 수를 넣어 주세요 (0도 됩니다)') + '<br><span>생산량(봉 수)은 자동으로 들어가지 않아요 — 위 「만든 제품」 숫자를 확인해 주세요.</span></div>';
+    return h + '</div>'; }
+  function gtRow(d, r) { const u = unitOf(r.u) || ''; const df = r1(r.v - r.usual, 1); const diff = Math.abs(df) >= (u === 'g' ? 1 : 0.001);
+    const parts = (r.gparts || []).length > 1 ? r.gparts.join(' + ') + ' 합계' : '';
+    const other = (r.by || []).filter(x => x !== '굴뚝빵 생지');
+    const sub = '굴뚝빵 배합 기준' + (parts ? ' · ' + parts : '') + (other.length ? ' · ' + other.join(', ') + ' 평소 양 포함' : '');
+    return '<div class="row hx gtrow' + (diff ? ' gtd' : '') + '"><div class="nm">' + esc(short(r.n)) + '<small>' + esc(sub) + '</small>' + (diff ? '<span class="gtx">직접 수정 ' + (df > 0 ? '+' : '') + fmt(df) + esc(u) + '</span>' : '') + '</div>'
+      + '<div class="gtk"><em>기준값</em><b>' + fmt(r.usual) + ' ' + esc(u) + '</b></div>'
+      + '<div class="gtk gta"><em>실제 사용값</em><input type="text" inputmode="decimal" data-e2m="' + esc(r.c) + '" value="' + esc(r.v) + '"></div><span class="u">' + esc(u) + '</span>'
+      + (diff ? '<button type="button" class="gtrb" data-e2="gtusual" data-c="' + esc(r.c) + '">기준값으로 되돌리기</button>' : '')
+      + (r.v > 0 ? xpHtml(d, 'm', r.c) : '') + '</div>'; }
+  function gtPreview(d, Q) { let p = document.getElementById('gtpv'); if (p) p.remove();
+    const man = new Set(((Q.gt && Q.gt.man) || []).map(m => m.c));
+    let h = '<div class="pv"><div class="pvh">🧪 시뮬레이션 · 저장 안 됨<small>저장했다면 이렇게 들어갑니다 — 공유 저장소·이카운트에는 아무것도 가지 않았어요</small></div>';
+    h += '<div class="pvm">생산일자 <b>' + esc(D2(d)) + '</b> · 저장한 사람 ' + esc(Q.who || '(작업자 미선택)') + (Q.gt ? ' · 굴뚝빵 배합 <b>묵지 포함 ' + Q.gt.y + ' · 미포함 ' + Q.gt.n + '</b>' : '') + '</div>';
+    if (Q.gt) h += '<div class="pvm ' + (Q.gt.man.length ? 'o' : 'g') + '">' + (Q.gt.man.length ? '직접 수정한 칸 ' + Q.gt.man.length + '개 (기록에 남음): ' + Q.gt.man.map(m => esc(short(m.n)) + ' ' + (m.v - m.std > 0 ? '+' : '') + fmt(r1(m.v - m.std, 1)) + esc(unitOf(m.u) || '')).join(' · ') : '모든 원료가 기준값 그대로예요') + '</div>';
+    h += '<div class="ecw"><div class="ecbar"><img src="ecount_logo.png" alt="ECOUNT"> 생산입고Ⅱ <span>일자 ' + esc(d.replace(/-/g, '/')) + '</span></div>';
+    h += '<div class="ecs">생산 (만든 제품)</div><table><thead><tr><th>No</th><th>품목코드</th><th>품목명</th><th>수량</th><th>적요</th></tr></thead><tbody>' + Q.prod.map((x, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(x.c) + '</td><td class="l">' + esc(x.n) + '</td><td class="r">' + fmt(x.q) + '</td><td class="l">' + (x.e ? '소비기한 ' + esc(yy(x.e)) : '') + '</td></tr>').join('') + '</tbody></table>';
+    h += '<div class="ecs">소모 (쓴 원료)</div><table><thead><tr><th>No</th><th>품목코드</th><th>품목명</th><th>수량</th><th>적요</th></tr></thead><tbody>' + (Q.cons.length ? Q.cons.map((x, i) => '<tr' + (man.has(x.c) ? ' class="o"' : '') + '><td>' + (i + 1) + '</td><td>' + esc(x.c) + '</td><td class="l">' + esc(x.n) + (man.has(x.c) ? ' (직접 수정)' : '') + '</td><td class="r">' + fmt(x.q) + '</td><td class="l">' + (x.e ? '소비기한 ' + esc(yy(x.e)) : '') + '</td></tr>').join('') : '<tr><td colspan="5">쓴 원료가 없습니다</td></tr>') + '</tbody></table></div>';
+    h += '<div class="pvn">실제로 저장하면: 공유 저장소에 「ec2req~' + esc(d) + '」로 올라가고, 조조가 이카운트 웹자료올리기 자료를 준비 → 담당자가 이카운트에서 저장합니다.</div>';
+    h += '<div class="pvf"><button type="button" data-gtx="1">닫기 (저장 안 됨)</button></div></div>';
+    p = document.createElement('div'); p.id = 'gtpv'; p.innerHTML = h; p.addEventListener('click', e => { if (e.target.closest('[data-gtx]') || e.target === p) p.remove(); }); document.body.appendChild(p); p.scrollTop = 0;
+    window.__gtLastSim = JSON.parse(JSON.stringify(Q)); }
   const st = document.createElement('style');
   st.textContent = ''
     + '#ec2{position:fixed;inset:0;z-index:99990;background:#16233F;overflow:auto;-webkit-overflow-scrolling:touch;font-family:Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;font-weight:600;color:#1E2A4A;word-break:keep-all}'
@@ -1939,8 +2047,9 @@
   /* ── 화면 상태 ── */
   const ui = { d: '', pickP: false, pickM: false, typing: false };
   /* 초안: {prod:{코드:수량}, cons:{원료코드:화면값}, addM:[원료코드], ts} — 이 기기에만 */
-  function draft(d) { const E = store(); return E.draft[d] || null; }
-  function setDraft(d, f) { const E = store(); const x = E.draft[d] || (E.draft[d] = { prod: null, cons: {}, addM: [], ts: '' }); f(x); x.ts = new Date().toISOString(); save(); }
+  const SIMD = {};   /* v044: ?sim=1 시뮬레이션 — 고친 값은 이 화면 메모리에만(이 기기 저장·공유 안 함) */
+  function draft(d) { if (SIM) return SIMD[d] || null; const E = store(); return E.draft[d] || null; }
+  function setDraft(d, f) { if (SIM) { const x = SIMD[d] || (SIMD[d] = { prod: null, cons: {}, addM: [], ts: '' }); f(x); x.ts = new Date().toISOString(); return; } const E = store(); const x = E.draft[d] || (E.draft[d] = { prod: null, cons: {}, addM: [], ts: '' }); f(x); x.ts = new Date().toISOString(); save(); }
   /* 그날 생산(이카운트로 보낸 생산량 기준) — 초안이나 저장한 요청이 있으면 그것 */
   function prodOf(d) {
     const dr = draft(d); if (dr && dr.prod) return dr.prod;
@@ -1963,14 +2072,17 @@
     return out;
   }
   function rows(d) {
-    const prod = prodOf(d), C = calc(prod), dr = draft(d) || { cons: {}, addM: [] }, q = store().req[d];
+    const prod0 = prodOf(d), G = gtSkip(prod0) ? gtOf(d) : null, prod = G ? omitP(prod0, 'DBS31') : prod0, C = calc(prod), dr = draft(d) || { cons: {}, addM: [] }, q = store().req[d];
+    /* v044 굴뚝빵 배합: DBS31 원료는 옛 배합표 값 대신 「배합 수 × 1배합 기준」 */
+    if (G) Object.values(gtBase(G)).forEach(b => { const o = C[b.c] || (C[b.c] = { c: b.c, n: b.n, u: b.u, ec: 0, occ: 0, by: [] }); o.ec += b.ec; o.gt = b.ec; o.gparts = b.parts; o.by.push('굴뚝빵 생지'); });
+    const gNew = G && G.mine ? gtCodes() : null;   /* 이 화면에서 배합 수를 고쳤으면 그 원료는 저장값 대신 새 기준값 */
     const saved = {}; if (!dr.fresh && q && q.cons && q.x !== 0) q.cons.forEach(c => { saved[c.c] = c; });
-    const NP = newProd(d), Cn = Object.keys(NP).length ? calc(NP) : null;   /* v040: 저장 뒤 새 생산분 원료는 저장값에 더함 */
+    const NP0 = newProd(d), NP = G ? omitP(NP0, 'DBS31') : NP0, Cn = Object.keys(NP).length ? calc(NP) : null;   /* v040: 저장 뒤 새 생산분 원료는 저장값에 더함 */
     const codes = new Set([...Object.keys(C), ...(dr.addM || []), ...Object.keys(saved)]);
     return [...codes].map(c => { const k = C[c] || { c, n: (MATS[c] || saved[c] || {}).n || c, u: (MATS[c] || saved[c] || {}).u ?? 0, ec: 0, occ: 0, by: [] };
       const usual = toShow(k.u, k.ec), occ = toShow(k.u, k.occ);
-      let v = dr.cons && dr.cons[c] != null ? dr.cons[c] : (saved[c] ? (Cn && Cn[c] ? Number(saved[c].v || 0) + toShow(k.u, Cn[c].ec) : saved[c].v) : usual);
-      return { c, n: k.n, u: k.u, usual, occ, v: Number(v) || 0, by: k.by, rcp: k.rcp, added: !C[c] || (!k.ec && !k.occ) };
+      let v = dr.cons && dr.cons[c] != null ? dr.cons[c] : (saved[c] && !(gNew && gNew.has(c)) ? (Cn && Cn[c] ? Number(saved[c].v || 0) + toShow(k.u, Cn[c].ec) : saved[c].v) : usual);
+      return { c, n: k.n, u: k.u, usual, occ, v: Number(v) || 0, by: k.by, rcp: k.rcp, gt: k.gt != null ? toShow(k.u, k.gt) : null, gparts: k.gparts || null, added: !C[c] || (!k.ec && !k.occ) };
     }).sort((a, b) => (a.u === 'g') - (b.u === 'g') || (b.usual > 0) - (a.usual > 0) || String(a.n).localeCompare(String(b.n), 'ko'));
   }
 
@@ -2106,7 +2218,7 @@
   function paint() {
     let box = document.getElementById('ec2'); if (!box) return;
     const d = ui.d, prod = prodOf(d), R = rows(d), pc = Object.keys(prod);
-    let h = '<div class="top"><div class="in"><img src="ecount_logo.png" alt="ECOUNT"><div class="tt"><b>ECOUNT 입력 화면</b><span>생산입고Ⅱ · 생산 + 원료 + 소비기한 · ' + XV + ' · ' + XB + '</span></div><button type="button" class="x" data-e2="close">✕ 닫기</button></div></div><div class="w">';
+    let h = '<div class="top">' + (SIM ? simBand() : '') + '<div class="in"><img src="ecount_logo.png" alt="ECOUNT"><div class="tt"><b>ECOUNT 입력 화면</b><span>생산입고Ⅱ · 생산 + 원료 + 소비기한 · ' + XV + ' · ' + XB + '</span></div><button type="button" class="x" data-e2="close">✕ 닫기</button></div></div><div class="w">';
     h += '<div class="note">이 화면은 <b>이카운트용</b>이에요. K-HACCP 일지와는 상관없어요.<br>실제로 쓴 원료 양을 고쳐서 저장하면 <b>조조가 이카운트 생산입고Ⅱ에 넣어요.</b></div>';
     h += '<div class="day"><button type="button" data-e2="prev">‹</button><b>' + esc(D2(d)) + (d === today() ? ' 오늘' : '') + '</b><button type="button" data-e2="next"' + (d >= today() ? ' disabled style="opacity:.35"' : '') + '>›</button></div>';
     h += statusHtml(d);
@@ -2115,15 +2227,16 @@
     /* 생산 */
     h += '<div class="card"><h3><span class="tag">생산</span> 만든 제품 <small>이카운트 「생산」 칸</small></h3>';
     if (!pc.length) h += '<div class="empty">이 날 이카운트로 보낸 생산량이 없어요.<br>아래 「＋ 제품 넣기」로 고르세요.</div>';
-    pc.forEach(c => { const sd = std(c); h += '<div class="row hx"><div class="nm">' + esc(short(prodName(c))) + '<small>' + esc(c) + (sd && sd.from ? ' · 박스 기준 ÷ ' + sd.div : '') + (STD[c] && STD[c].src ? ' · 평소 값: ' + STD[c].src : (sd ? '' : ' · 평소 값 없음 → 「＋ 원료 넣기」로')) + '</small></div><input type="text" inputmode="decimal" data-e2p="' + esc(c) + '" value="' + esc(prod[c]) + '"><span class="u">' + (/배합/.test(prodName(c)) ? '배합' : '') + '</span><button type="button" class="del" data-e2="delp" data-c="' + esc(c) + '">빼기</button>' + xpHtml(d, 'p', c) + '</div>'; });
+    pc.forEach(c => { const sd = std(c); h += '<div class="row hx"><div class="nm">' + esc(short(prodName(c))) + '<small>' + esc(c) + (sd && sd.from ? ' · 박스 기준 ÷ ' + sd.div : '') + (c === 'DBS31' && gtSkip(prod) ? ' · 원료는 아래 「배합 수」로 자동' : STD[c] && STD[c].src ? ' · 평소 값: ' + STD[c].src : (sd ? '' : ' · 평소 값 없음 → 「＋ 원료 넣기」로')) + '</small></div><input type="text" inputmode="decimal" data-e2p="' + esc(c) + '" value="' + esc(prod[c]) + '"><span class="u">' + (/배합/.test(prodName(c)) ? '배합' : '') + '</span><button type="button" class="del" data-e2="delp" data-c="' + esc(c) + '">빼기</button>' + xpHtml(d, 'p', c) + '</div>'; });
     h += '<button type="button" class="add" data-e2="pickP">＋ 제품 넣기</button>';
     if (ui.pickP) { h += '<div class="pick">' + pickCodes().filter(c => !(c in prod)).sort((a, b) => ((STD[b] || {}).k || 0) - ((STD[a] || {}).k || 0)).map(c => '<button type="button" data-e2="addp" data-c="' + esc(c) + '">' + esc(short(prodName(c))) + '</button>').join('') + '</div>'; }
     h += '</div>';
+    if (GT_ON() && Number(prod.DBS31) > 0) h += gtCard(d);   /* v044 굴뚝빵 배합 수 */
     /* 소모 */
     h += '<div class="card"><h3><span class="tag">소모</span> 실제로 쓴 원료 <small>이카운트 「소모」 칸 · 평소 값이 미리 들어 있어요</small></h3>';
     if (!R.length) h += '<div class="empty">제품을 넣으면 평소 쓰는 원료가 나와요.</div>';
     const dAdd = new Set(((draft(d) || {}).addM) || []);   /* v016: 「＋ 원료 넣기」로 넣은 원료도 다른 원료와 같은 줄 형식(소비기한·날짜 고르기·지우기·빼기) */
-    R.forEach(r => { const u = unitOf(r.u); const mine = r.added && dAdd.has(r.c); const diff = r.usual > 0 && Math.abs(r.v - r.usual) >= Math.max(1, r.usual * 0.005);
+    R.forEach(r => { if (r.gt != null) { h += gtRow(d, r); return; } const u = unitOf(r.u); const mine = r.added && dAdd.has(r.c); const diff = r.usual > 0 && Math.abs(r.v - r.usual) >= Math.max(1, r.usual * 0.005);
       const sub = (r.usual > 0 ? '평소대로면 ' + fmt(r.usual) + (u || '') : r.occ > 0 ? (r.rcp ? '배합표 값 ' : '가끔 쓰는 원료 · 평소 ') + fmt(r.occ) + (u || '') : '직접 넣은 원료 · 평소 값 없음 (쓴 양을 직접 넣어요)') + (r.u > 1 ? ' · 이카운트 ' + fmt(toEc(r.u, r.v)) + ' (' + r.u + '개 들이)' : r.u ? '' : ' · 이카운트 수량');
       h += '<div class="row' + (r.v || mine ? ' hx' : ' zero') + '"><div class="nm">' + esc(short(r.n)) + '<small' + (diff ? ' class="chg"' : '') + '>' + esc(sub) + (diff ? ' → ' + (r.v > r.usual ? '+' : '') + fmt(r1(r.v - r.usual, 1)) + (u || '') : '') + '</small></div>'
         + (r.occ > 0 && !r.v ? '<button type="button" class="use" data-e2="occ" data-c="' + esc(r.c) + '">평소 값 넣기</button>' : '')
@@ -2133,14 +2246,14 @@
     if (ui.pickM) { const have = new Set(R.map(r => r.c)); h += '<div class="pick">' + Object.values(MATS).filter(m => !have.has(m.c)).sort((a, b) => String(a.n).localeCompare(String(b.n), 'ko')).map(m => '<button type="button" data-e2="addm" data-c="' + esc(m.c) + '">' + esc(short(m.n)) + '</button>').join('') + '</div>'; }
     h += '</div>';
     h += '<div class="note">평소 값 = ' + esc(EC2_AT) + '에서 제품 1개(박스·배합)당 쓴 양. 숫자를 고치면 주황 글씨로 평소와 차이가 보여요.</div>';
-    h += '</div><div class="bar"><div class="in"><button type="button" class="cc" data-e2="reset">처음 값으로</button><button type="button" class="pr" data-e2="print">🖨 인쇄</button><button type="button" class="cc a4" data-e2="printA4">A4</button><button type="button" class="sv" data-e2="save">💾 저장 → 조조가 이카운트에 입력</button></div></div>';
+    h += '</div><div class="bar"><div class="in"><button type="button" class="cc" data-e2="reset">처음 값으로</button><button type="button" class="pr" data-e2="print">🖨 인쇄</button><button type="button" class="cc a4" data-e2="printA4">A4</button><button type="button" class="sv" data-e2="save">' + (SIM ? '🧪 저장 미리보기 (실제 저장 안 함)' : '💾 저장 → 조조가 이카운트에 입력') + '</button></div></div>';
     const y = box.scrollTop; box.innerHTML = h; box.scrollTop = y;
   }
 
   function open(d) {
     ui.d = d || (typeof fldD === 'function' ? fldD() : today()); ui.pickP = ui.pickM = false;
     let box = document.getElementById('ec2'); if (!box) { box = document.createElement('div'); box.id = 'ec2'; document.body.appendChild(box); bind(box); }
-    box.style.display = ''; paint(); box.scrollTop = 0; loadFifo();
+    box.style.display = ''; paint(); box.scrollTop = 0; loadFifo(); try { gtLoad(); } catch (e) {}
   }
   function close() { const b = document.getElementById('ec2'); if (b) b.remove(); try { if (FLD.open) fieldRender(); } catch (e) {} }
   const num = s => { const v = Number(String(s).replace(/,/g, '').trim()); return isFinite(v) && v >= 0 ? v : null; };
@@ -2151,6 +2264,7 @@
     box.addEventListener('change', e => { const t = e.target, d = ui.d;
       if (t.dataset.e2p) { const v = num(t.value); if (v == null) { toast('숫자로 넣어 주세요'); paint(); return; } setDraft(d, x => { x.prod = Object.assign({}, prodOf(d)); x.prod[t.dataset.e2p] = v; }); }
       else if (t.dataset.e2m) { const v = num(t.value); if (v == null) { toast('숫자로 넣어 주세요'); paint(); return; } setDraft(d, x => { x.cons[t.dataset.e2m] = v; }); }
+      else if (t.dataset.e2g) { const v = num(t.value); if (v == null || v > 99 || Math.round(v) !== v) { toast('배합 수는 0~99 사이 정수로 넣어 주세요'); paint(); return; } gtSet(d, t.dataset.e2g, v); }
       else if (t.dataset.e2x) { if (!okY(t.value)) return; const K = t.dataset.e2x === 'p' ? 'pexp' : 'cexp'; setDraft(d, x => { x[K] = Object.assign({}, x[K] || {}); x[K][t.dataset.c] = t.value; }); ui.typing = false; paint(); }
     });
     box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); });
@@ -2165,7 +2279,9 @@
       if (a === 'delm') { setDraft(d, x => { x.addM = (x.addM || []).filter(z => z !== c); if (x.cons) delete x.cons[c]; if (x.cexp) { x.cexp = Object.assign({}, x.cexp); delete x.cexp[c]; } }); return paint(); }
       if (a === 'occ') { const r = rows(d).find(z => z.c === c); if (r) setDraft(d, x => { x.cons[c] = r.occ; }); return paint(); }
       if (a === 'usual') { setDraft(d, x => { delete x.cons[c]; }); return paint(); }
-      if (a === 'reset') { if (!confirm('이 날 고친 값을 지우고 처음 값(이카운트로 보낸 생산량 + 평소 원료 양)으로 돌릴까요?')) return; const E = store(); E.draft[d] = { prod: null, cons: {}, addM: [], fresh: true, ts: new Date().toISOString() }; save(); return paint(); }
+      if (a === 'gtm' || a === 'gtp') { const k = b.dataset.k, g = gtOf(d); gtSet(d, k, Math.max(0, Math.min(99, (g[k] || 0) + (a === 'gtp' ? 1 : -1)))); return paint(); }
+      if (a === 'gtusual') { setDraft(d, x => { const g = gtOf(d); x.gt = { y: g.y, n: g.n }; if (x.cons) delete x.cons[c]; }); return paint(); }
+      if (a === 'reset') { if (!confirm('이 날 고친 값을 지우고 처음 값(이카운트로 보낸 생산량 + 평소 원료 양)으로 돌릴까요?')) return; const fr = { prod: null, cons: {}, addM: [], fresh: true, ts: new Date().toISOString() }; if (SIM) { SIMD[d] = fr; return paint(); } const E = store(); E.draft[d] = fr; save(); return paint(); }
       if (a === 'xdef' || a === 'xclr') { const K = b.dataset.k === 'p' ? 'pexp' : 'cexp'; setDraft(d, x => { x[K] = Object.assign({}, x[K] || {}); if (a === 'xdef') delete x[K][c]; else x[K][c] = ''; }); return paint(); }
       if (a === 'print') return printReceipt();
       if (a === 'printA4') return printDay();
@@ -2183,12 +2299,15 @@
     if (window.FSK) { const bads = [], difs = []; P.forEach(p => { if (!p.e) return; const J = FSK.judge(p.c, d, p.e); const red = J.red.filter(x => !/깁니다|짧습니다/.test(x)); if (red.length) bads.push(p.n + ': ' + red[0]); else if (J.diff && !FSK.isMan(p.c, d, p.e)) difs.push({ p, J }); else if (J.diff) { p.em = 1; p.es = '직접 수정'; } });
       if (bads.length) { toast('⚠ ' + bads[0] + ' — 날짜를 다시 골라 주세요', 5000); return; }
       if (difs.length) { if (!confirm('식품안전나라 기준과 다른 소비기한이 ' + difs.length + '개 있습니다.\n\n' + difs.map(x => '- ' + x.p.n + ': 입력 ' + x.p.e + ' / 기준 ' + x.J.diff.m + '개월(' + x.J.diff.v + ')' + (Math.abs(x.J.diff.g) > 30 ? ' ⚠ ' + Math.abs(x.J.diff.g) + '일 차이' : '')).join('\n') + '\n\n이대로 저장할까요?')) return;
-        difs.forEach(x => { FSK.setMan(x.p.c, d, x.p.e); x.p.em = 1; x.p.es = '직접 수정'; }); } }
+        difs.forEach(x => { if (!SIM) FSK.setMan(x.p.c, d, x.p.e); x.p.em = 1; x.p.es = '직접 수정'; }); } }
     const xm = P.filter(p => !p.e && !xSemi('p', p.c)).length + C.filter(z => !z.e && !xSemi('m', z.c)).length;
     const ch = R.filter(r => r.usual > 0 && Math.abs(r.v - r.usual) >= Math.max(1, r.usual * 0.005)).length;
-    if (!confirm(D2(d) + ' ECOUNT 생산입고Ⅱ 자료를 저장할까요?\n\n제품 ' + P.length + '개 · 원료 ' + C.length + '개' + (ch ? ' (평소와 다른 원료 ' + ch + '개)' : ' (모두 평소대로)') + '\n소비기한: ' + (xm ? '빈 줄 ' + xm + '개 (비운 채 저장돼요)' : '모두 들어 있어요') + '\n저장하면 조조가 이카운트에 넣어요.')) return;
+    if (!SIM && !confirm(D2(d) + ' ECOUNT 생산입고Ⅱ 자료를 저장할까요?\n\n제품 ' + P.length + '개 · 원료 ' + C.length + '개' + (ch ? ' (평소와 다른 원료 ' + ch + '개)' : ' (모두 평소대로)') + '\n소비기한: ' + (xm ? '빈 줄 ' + xm + '개 (비운 채 저장돼요)' : '모두 들어 있어요') + '\n저장하면 조조가 이카운트에 넣어요.')) return;
     let seen = []; try { seen = Object.values(ccpProdByDate()[d] || {}).filter(x => x.ec > 0 && x.code).map(x => x.code); } catch (e) {}
     const Q = { ts: new Date().toISOString(), who: whoNow(), date: d, prod: P, cons: C, n: C.length, ch, xv: XV, xm, seen };
+    /* v044 굴뚝빵 배합 기록: 배합 구성 + 기준과 다르게 직접 고친 칸 */
+    const G = gtSkip(prod) ? gtOf(d) : null; if (G && (G.y > 0 || G.n > 0)) Q.gt = { y: G.y, n: G.n, v: 'v001', man: R.filter(r => r.gt != null && Math.abs(r.v - r.usual) >= (r.u === 'g' ? 1 : 0.001)).map(r => ({ c: r.c, n: r.n, u: r.u, std: r.usual, v: r.v })) };
+    if (SIM) { gtPreview(d, Q); toast('🧪 시뮬레이션 — 저장하지 않았어요 (미리보기만)'); return; }
     const E = store(); E.req[d] = Q; delete E.draft[d]; save(true); share('ec2req', d, Q);
     toast('저장했어요 · 조조가 이카운트에 넣을게요'); paint();
   }
@@ -2210,7 +2329,7 @@
   function homeBtn() { if (!FLD.open || FLD.step !== 'home') return; const box = document.getElementById('fld'); if (!box || box.querySelector('.ec2-go')) return;
     const d = fldD(), s = stateOf(d);
     const nn = Object.keys(newProd(d)).length;
-    const tag = nn ? '<em class="c">새 생산 ' + nn + '개 · 다시 저장</em>' : s === 'done' ? '<em class="d">입력 완료</em>' : s === 'wait' ? '<em>저장됨</em>' : s === 'chg' ? '<em class="c">다시 저장됨</em>' : '';
+    const tag = (SIM ? '<em style="background:#7048E8">🧪 시뮬레이션</em>' : '') + (nn ? '<em class="c">새 생산 ' + nn + '개 · 다시 저장</em>' : s === 'done' ? '<em class="d">입력 완료</em>' : s === 'wait' ? '<em>저장됨</em>' : s === 'chg' ? '<em class="c">다시 저장됨</em>' : '');
     const html = '<button type="button" class="ec2-go" data-e2go="1"><img src="ecount_logo.png" alt="ECOUNT"><span>ECOUNT 입력 (생산입고Ⅱ)<small>실제로 쓴 원료 양 · 소비기한 · 인쇄 · K-HACCP와 상관없음</small></span>' + tag + '</button>';
     const anchor = box.querySelector('.fapp-foot') || box.querySelector('details') ;
     if (anchor && anchor.parentNode) anchor.insertAdjacentHTML('beforebegin', html); else { const last = box.lastElementChild; (last || box).insertAdjacentHTML('beforeend', html); }
@@ -2218,6 +2337,8 @@
   function verTag() { const sm = document.querySelector('#fld .rqbar small'); if (sm && !sm.querySelector('.ec2x-ver')) sm.insertAdjacentHTML('beforeend', '<span class="ec2x-ver"> · ECOUNT 소비기한·인쇄 ' + XV + ' · ' + XB + '</span>'); }
   const _r = fieldRender; fieldRender = function () { const r = _r.apply(this, arguments); try { homeBtn(); } catch (e) {} try { verTag(); setTimeout(verTag, 0); } catch (e) {} return r; };
   setTimeout(() => { try { loadFifo(); verTag(); } catch (e) {} }, 8000);
+  if (SIM) { try { const pl = document.createElement('div'); pl.className = 'gtsim-pill'; pl.textContent = '🧪 시뮬레이션 모드 · ECOUNT 입력은 저장 안 됨'; document.body.appendChild(pl); } catch (e) {} }
+  window.__gt = { on: GT_ON, sim: SIM, live: GT_LIVE, load: gtLoad, ok: () => !!GT.R, err: () => GT.err, base: g => { const o = gtBase(g); const r = {}; Object.values(o).forEach(x => { r[x.c] = toShow(x.u, x.ec); }); return r; } };
   document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#fld [data-e2go]'); if (!t) return; e.preventDefault(); e.stopPropagation(); open(fldD()); }, true);
   try { if (FLD.open) fieldRender(); } catch (e) {}
 })();
@@ -2999,7 +3120,7 @@
    - 윗줄: 화면 폭이 좁으면 단계적으로 줄인다(1 여백 → 2 글자 숨김(아이콘만) → 3 글자 작게 → 4 더 작게 → 5 전체 축소). 줄바꿈이 없어질 때까지.
    - 기록·버튼 동작은 건드리지 않는다. 이 블록을 지우면 예전 모양으로 돌아간다. */
 (function () { if (!window.FIELD_APP) return;
-  const FHX_VER = 'v043', FHX_BUILT = '2026-12-18 10:24'; /* v043 (2026-12-18): 보낸 생산 원격 지우기(pvoid~id, 맨 아래 블록) — 12/17 중복 마늘바게트 한 줄 전송 정리 */ /* v042 (2026-12-18, 상무님 결정 P185): 마늘배합(마늘소스)은 CCP 아님 — 품목 목록·배합 화면에 「CCP 아님 · 해동일지 확인」 표시, 2시간 소진 경고 없음(kg은 생산작업일지용으로 계속 기록). 크림배합은 「CCP-1B 크림배합」 표시, 배합량 10~50kg 안내 뺌 */ /* v041 (2026-12-18): 「오늘 작업 종료」 확인 — 오븐 없는 품목(육쪽마늘빵·마늘바게트) 「오븐 기록 없음」 제외, 배합 소스 입수 막힘 제외, 크림배합(D2) 빈칸 점검 (field_dayend.js v007) */ /* v038 (2026-12-16): 「＋ 원료 넣기」에 묵지 코드 2개 — MUKJI_1 낱개(개), MUKJI_30 1봉 30개(봉). 기록용(이카운트 품목 없음 → 조조 생산입고Ⅱ 입력 때 빼고 보고) */  /* v034 (2026-12-14): 「오늘 작업 종료」 빈칸이 있으면 종료 안 됨 + 첫 화면 「아직 안 쓴 것 N건」 띠 + 지금 채우기 (field_dayend.js v003) */  /* v033 (2026-12-14): 「오늘 작업 종료」 확인 창 = K-HACCP 도구와 같은 기준(생산작업일보 소비기한) + 실제 처리 시각 안내 (field_dayend.js v002) */  /* v032 (2026-12-14): 첫 화면 「오늘 작업 종료」 버튼(field_dayend.js) — 빈칸 확인 후 조조에게 K-HACCP·이카운트 입력 요청, 진행 상황 표시 */   /* v031 (2026-12-14): 생산입고Ⅱ 「＋ 원료 넣기」에 데니시트(SD01) 추가 */   /* v030 (2026-12-11): CCP 일지 「🧹 품목 정리」 — 떠 있으면 안 되는 품목(오븐 제품의 급냉 줄 등)을 직원이 사유를 골라 빼고, 「↩ 다시 넣기」로 되살림(기록·서버 변경 기록 남김) */   /* v029 (2026-12-11): CCP 품목별 흐름 — 같은 날 생지(급냉→금속)와 오븐 제품(오븐→금속)을 같이 만들 때 오븐 제품에 급냉이 뜨지 않게, 생지 급냉 중에도 오븐 제품 금속검출이 「지금 할 차례」로 같이 뜨게 (맨 끝 블록·수기 일지 B) */   /* v028 (2026-12-04): 직원 모드 — 직원 로그인 휴대폰은 생산실·CCP 화면만 (맨 아래 블록) */   /* v027 (2026-12-04): 터치 최우선 블록 기본 꺼짐 — 키오스크 터치 전혀 안 됨 신고, 원인 분리용 */    /* v026 (2026-12-04): 새 판 자동 받기 — 서버 파일이 바뀌면 5분 넘게 안 만지고 첫 화면·단계 화면일 때만 조용히 새로 고침(입력 중엔 안 함). 키오스크가 옛 판으로 남아 12/01 오븐 기준이 안 보이던 문제 */    /* v025 (2026-12-04): 터치 최우선 — 손가락이 닿아 있는 동안 자동 새로 그리기 미루기·놓친 터치 대신 누르기·길게 누르기 메뉴 막기 (맨 끝 블록) + 오븐 가열 한계기준 12/01부터 몽블랑·빅몽블랑 160±3℃ (index.html 기준표·수기 일지 B) */   /* v024 (2026-12-04): CCP QR(field.html)로 처음 여는 휴대폰은 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호) → 통합 재고관리 비밀번호 없이 생산실 앱 열림 (field.html·field_staff.json) */   /* v023 (2026-12-02): 빅크로와상 낱개(DBA4 DB.빅크로와상 1EA) 품목 추가 — 작업 시작·오븐 가열·생산량 입력 */   /* v022 (2026-12-01): 오븐·급냉·금속 일지 위 품목 버튼 어느 것을 눌러도 「✕ 빼기」가 나오게 (예전엔 작업 시작 기록이 있는 품목만, 품목 고른 뒤 빼기 v002) */   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
+  const FHX_VER = 'v044', FHX_BUILT = '2026-12-23 11:52'; /* v044 (2026-12-23): ECOUNT 입력 — 굴뚝빵 생지 「묵지 포함·미포함 배합 수」로 원료 기준값 자동 + 실제 사용값 대조·직접 수정 표시(시뮬레이션 ?sim=1 전용, 정식 적용 깃발 GT_LIVE, 배합 기준은 암호 파일 gt_batch.enc.json) */ /* v043 (2026-12-18): 보낸 생산 원격 지우기(pvoid~id, 맨 아래 블록) — 12/17 중복 마늘바게트 한 줄 전송 정리 */ /* v042 (2026-12-18, 상무님 결정 P185): 마늘배합(마늘소스)은 CCP 아님 — 품목 목록·배합 화면에 「CCP 아님 · 해동일지 확인」 표시, 2시간 소진 경고 없음(kg은 생산작업일지용으로 계속 기록). 크림배합은 「CCP-1B 크림배합」 표시, 배합량 10~50kg 안내 뺌 */ /* v041 (2026-12-18): 「오늘 작업 종료」 확인 — 오븐 없는 품목(육쪽마늘빵·마늘바게트) 「오븐 기록 없음」 제외, 배합 소스 입수 막힘 제외, 크림배합(D2) 빈칸 점검 (field_dayend.js v007) */ /* v038 (2026-12-16): 「＋ 원료 넣기」에 묵지 코드 2개 — MUKJI_1 낱개(개), MUKJI_30 1봉 30개(봉). 기록용(이카운트 품목 없음 → 조조 생산입고Ⅱ 입력 때 빼고 보고) */  /* v034 (2026-12-14): 「오늘 작업 종료」 빈칸이 있으면 종료 안 됨 + 첫 화면 「아직 안 쓴 것 N건」 띠 + 지금 채우기 (field_dayend.js v003) */  /* v033 (2026-12-14): 「오늘 작업 종료」 확인 창 = K-HACCP 도구와 같은 기준(생산작업일보 소비기한) + 실제 처리 시각 안내 (field_dayend.js v002) */  /* v032 (2026-12-14): 첫 화면 「오늘 작업 종료」 버튼(field_dayend.js) — 빈칸 확인 후 조조에게 K-HACCP·이카운트 입력 요청, 진행 상황 표시 */   /* v031 (2026-12-14): 생산입고Ⅱ 「＋ 원료 넣기」에 데니시트(SD01) 추가 */   /* v030 (2026-12-11): CCP 일지 「🧹 품목 정리」 — 떠 있으면 안 되는 품목(오븐 제품의 급냉 줄 등)을 직원이 사유를 골라 빼고, 「↩ 다시 넣기」로 되살림(기록·서버 변경 기록 남김) */   /* v029 (2026-12-11): CCP 품목별 흐름 — 같은 날 생지(급냉→금속)와 오븐 제품(오븐→금속)을 같이 만들 때 오븐 제품에 급냉이 뜨지 않게, 생지 급냉 중에도 오븐 제품 금속검출이 「지금 할 차례」로 같이 뜨게 (맨 끝 블록·수기 일지 B) */   /* v028 (2026-12-04): 직원 모드 — 직원 로그인 휴대폰은 생산실·CCP 화면만 (맨 아래 블록) */   /* v027 (2026-12-04): 터치 최우선 블록 기본 꺼짐 — 키오스크 터치 전혀 안 됨 신고, 원인 분리용 */    /* v026 (2026-12-04): 새 판 자동 받기 — 서버 파일이 바뀌면 5분 넘게 안 만지고 첫 화면·단계 화면일 때만 조용히 새로 고침(입력 중엔 안 함). 키오스크가 옛 판으로 남아 12/01 오븐 기준이 안 보이던 문제 */    /* v025 (2026-12-04): 터치 최우선 — 손가락이 닿아 있는 동안 자동 새로 그리기 미루기·놓친 터치 대신 누르기·길게 누르기 메뉴 막기 (맨 끝 블록) + 오븐 가열 한계기준 12/01부터 몽블랑·빅몽블랑 160±3℃ (index.html 기준표·수기 일지 B) */   /* v024 (2026-12-04): CCP QR(field.html)로 처음 여는 휴대폰은 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호) → 통합 재고관리 비밀번호 없이 생산실 앱 열림 (field.html·field_staff.json) */   /* v023 (2026-12-02): 빅크로와상 낱개(DBA4 DB.빅크로와상 1EA) 품목 추가 — 작업 시작·오븐 가열·생산량 입력 */   /* v022 (2026-12-01): 오븐·급냉·금속 일지 위 품목 버튼 어느 것을 눌러도 「✕ 빼기」가 나오게 (예전엔 작업 시작 기록이 있는 품목만, 품목 고른 뒤 빼기 v002) */   /* v021 (2026-11-30): 키오스크 원격 적용·확인이 안 돼서 내일 아침 안전을 위해 위생점검표를 v001로 유지 (v004는 드라이브 backup에 보관, 지켜보며 적용 예정) */   /* v020 (2026-11-30): 키오스크 빈 화면 → 위생점검표를 v001(키오스크에서 정상 확인된 판)로 되돌림 */   /* v019 (2026-11-30): 위생점검표 v003 · 특이사항·개선조치 「🎤 말로 입력」·자주 쓰는 표현 (field_hygiene.js) */   /* v018 (2026-11-30): 위생점검표 v002 · 창고 온도 「🎡 돌려서 고르기」 숫자 휠 (field_hygiene.js) */   /* v017 (2026-11-30): 첫 화면 「🧼 일반위생관리 및 공정점검표」 큰 버튼 · K-HACCP 일일일지 양식·모두 양호·창고 온도 기록 (field_hygiene.js) */   /* v016 (2026-11-27): ECOUNT 입력 — 「＋ 원료 넣기」로 넣은 원료(갈색설탕 등)도 소비기한·날짜 고르기·지우기·✕ 빼기가 있는 같은 줄 형식 */   /* v015 (2026-11-27): ECOUNT 입력 「＋ 원료 넣기」 목록에 갈색설탕(CH.138_0, g) 추가 — 굴뚝빵 이카운트 배합표에 있는데 목록에 없었음 */   /* v014 (2026-11-23): 오븐 가열에 몽블랑·빅몽블랑 낱개(1EA) 고르기 */   /* v013 (2026-11-23): 모든 공정 기록 줄 수정·삭제·삽입 + 변경 이력 */   /* v013 (2026-11-23): 모든 공정 「오늘 기록」 줄마다 수정·삭제, 줄 사이 삽입, 변경 이력(누가·언제·원래 값) */   /* v012 (2026-11-13): 오븐 2시간 측정 줄 — 종료가 2시간 지점 뒤 10분 안이어도 2시간 줄을 만듦(11/6 누락 재발 방지) */   /* v011 (2026-11-13): ECOUNT 입력 제품 목록에 굴뚝빵 생지·쌀소금빵 등 빠진 제품 추가 */
   const st = document.createElement('style');
   st.textContent = [
     '#fld .fld-top{flex-wrap:wrap;row-gap:4px}',
