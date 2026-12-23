@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v052|2026-12-24 02:11-->
+<!--APPVER:v053|2026-12-24 02:22-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -43,6 +43,7 @@ v033(12/16): live v049 연결(빠른 판독은 직전·정식 판독과 0.5℃ �
  v035(12/16): 기록 칸을 카드 높이에 맞춰(.feedcard) 맨 아래 최신 기록이 화면 밖으로 잘리지 않게. 넘치면 오래된 기록부터 위로 가려짐.
  v036(12/16): 넘치는 오래된 기록은 통째로 빼서 기록 칸 위쪽에 반쯤 잘린 줄이 안 보이게. v037(12/17): 작업 시작 기록에 고친 시각(at)이 있으면 그 시각을 시작 시각으로 씀(키오스크에서 늦게 누른 경우). 마늘빵(육쪽마늘빵·마늘바게트 등) 작업 날은 분할·둥글리기 자리를 「크림충진·마늘소스」(빵에 크림충진·마늘소스 찍기) 공정과 그림으로 바꿔 보여 줌. v038(12/17): 그림을 둥근 육쪽마늘빵으로 — 여섯 갈래 칼집에 크림 충진 → 원형 스텐볼 마늘소스에 윗면 찍기 → 랙으로 이동. v039(12/17): 마늘소스는 빵을 뒤집어 윗면을 스텐볼에 찍고 다시 바로 세워 랙으로(뒤집힌 동안은 빵 바닥이 보임). v040(12/17): CCP 크림·마늘 배합을 계량·배합 바로 다음(위 줄 두 번째)으로 옮김 — 배합 완성 후 2시간 이내 소진이 CCP. 원료 보관은 아래 줄 맨 왼쪽에서 위로 계량·배합에 연결. v041(12/17): 크림·마늘 배합 CCP 설비 그림을 테이블 냉장고 위 스텐볼(크림·마늘소스) + 2시간 타이머로. 크림·마늘 제품 작업 날은 기록이 없어도 크게(가동) 표시, 타이머는 소진 안 한 배합 중 가장 먼저 만든 것 기준 남은 시간(20분 이하·초과는 빨강). v042(12/17): 왼쪽 CCP 카드 중 오늘 생산과 관련된 것(금일 공정 없음이 아닌 것)을 노랑 테두리·점선·빛·「오늘 생산」 표로 강조, 크림·마늘 배합 카드에 2시간 타이머 줄. v043(12/17): 오늘 생산 CCP 카드(왼쪽 카드와 공정 흐름 이름 칸)의 배경을 노랑으로, 글자는 진한 색으로. v045(12/17): 새 버전 자동 반영이 실제로 작동하지 않던 문제 수정(버전 값을 못 읽어 계속 옛 화면에 머물렀음, 이제 10분 안에 스스로 새로고침). v046(12/17): 왼쪽 「금일 공정 없음」 카드는 아래로, 오늘 생산 CCP 카드는 위로. 오늘 생산 CCP 카드 둘레에 빨강·분홍 네온이 점점 밝아지는 효과(반복). 배합 타이머는 실제 1분마다 1분씩 줄어듦(기록 없으면 작업 시작 시각부터 120분 → 0분 반복). v044(12/17): 크림·마늘 배합 타이머가 120분 → 0분으로 줄어드는 모습(기록 없으면 1초에 1분씩 줄고 0분 뒤 다시 120분, 배합 기록 있으면 실제 남은 분), 온도계(품온 5~25℃·작업장 24℃ 이하)와 냉기·서리·눈송이 효과.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
+v053(12/24): 상무님 요청 「날짜를 바꾸면 반영되는 데 시간이 걸린다, 줄여 달라」 → ① 날짜를 바꿀 때 받아 둔 자료를 버리지 않고 모아 둠(지난 7일치는 처음 열 때 미리 받아 둠) → 전일·다음·오늘이 바로 바뀜 ② 예전에는 자료를 받는 중에 날짜를 바꾸면 그 요청이 버려져 다음 확인(45초)까지 기다렸음 → 받는 중이면 끝나자마자 이어서 받음 ③ 7일보다 앞 날짜만 서버에서 새로 받으며(약 2초) 그동안 「불러오는 중」 표시.
 v052(12/24): 상무님 요청 「조조상황실 현장 컨트롤타워에서 관제판 날짜를 전일·오늘·다음날 클릭해서 바꾸게」 → 주소에 nav=1을 붙이면 TV 화면(tv=1)에서도 날짜 단추(◀ 전일 · 오늘 · 다음 ▶)를 크게 보여 주고 마우스 커서도 살림. 지난 날짜를 보다가 5분 동안 손대지 않으면 오늘로 자동 복귀. 생산실 TV(nav 없음)는 지금처럼 단추 숨김.
 v051(12/22): 상무님 정정 「오븐 후 냉각 다음에 급속냉동은 들어가, CCP 공정이 빠진 것뿐」 → 오븐 제품 흐름 = 오븐 가열 → 냉각 → 급속냉동(일반 공정, CCP 아님) → 내포장·생산량 → 금속검출 → 외포장 → 생산입고·냉동 보관 → 출고. 냉각 관이 급속냉동으로 이어지고, 생산 시작한 날은 냉각·급속냉동·내포장·금속검출·외포장·생산입고·출고 설비를 모두 켜서 움직이게(기록 상태 글자는 사실 그대로). 왼쪽 급속냉동 CCP 카드는 「금일 CCP 해당 없음 · 오븐 제품 급냉은 일반 공정」. 자동 새로고침 표시(APPVER)가 v048에 멈춰 10분마다 계속 새로고침되던 것도 맞춤.
 v050(12/18): 냉동 카드 파랑·냉장 카드 청록 테두리+배경, 「냉동」「냉장」 글자 라벨(상무님 요청).
@@ -353,7 +354,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v052',BUILT='2026-12-24 02:11';window.PB_APPVER=APP_VER;/* v045: 자동 갱신 블록이 읽도록 밖으로 내보냄 */
+var APP_VER='v053',BUILT='2026-12-24 02:22';window.PB_APPVER=APP_VER;/* v045: 자동 갱신 블록이 읽도록 밖으로 내보냄 */
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -409,22 +410,30 @@ if(NAV){$('bPrev').textContent='◀ 전일';$('bNext').textContent='다음 ▶';
 
 /* ---------- 자료 받기 (공유 저장소, 읽기만) ---------- */
 var ROWS={},lastSrv=0,lastOk=0,loading=false,loadErr='';
-function resetDay(){ROWS={};lastSrv=0;drawDate();render();pull();}
+/* v053: 날짜 바꿀 때 자료를 버리지 않음(ROWS는 모든 날짜 공용, model()이 날짜로 거름). COVER = 받아 둔 가장 이른 시각, 그 뒤 기록은 lastSrv 이후 조금씩 받아 늘 최신 */
+var COVER=0,needCover=0,again=false,dayLoad=false,PREF=false;
+function dayStart(d){return Date.parse(d+'T00:00:00+09:00')-6*3600e3}
+function resetDay(){drawDate();var nd=dayStart(D);dayLoad=!(COVER&&nd>=COVER);if(dayLoad&&(!needCover||nd<needCover))needCover=nd;render();conn();pull();}
 function pull(){
   if(!SK){$('needKey').style.display='flex';if(!$('lgNames').innerHTML)lgNames();render();return;}
   $('needKey').style.display='none';
-  if(loading)return;loading=true;
-  var since=lastSrv?new Date(lastSrv-4*60000).toISOString():new Date(Date.parse(D+'T00:00:00+09:00')-6*3600e3).toISOString();
+  if(loading){again=true;return;}loading=true;/* v053: 받는 중에 날짜를 바꾸면 버리지 않고 끝난 뒤 바로 다시 받음 */
+  var tgt=Math.min(dayStart(D),needCover||Infinity),full=!COVER||!lastSrv||tgt<COVER;
+  var since=full?new Date(tgt).toISOString():new Date(lastSrv-4*60000).toISOString();
+  function fin(){loading=false;if(again){again=false;setTimeout(pull,0);}}
   fetch(SHARE_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SK,action:'pull',since:since})})
   .then(function(r){return r.json()}).then(function(j){
-    loading=false;
+    fin();
     if(!j||!j.ok){loadErr=(j&&(j.error||j.err||j.msg))||'응답 오류';if(/key|열쇠|auth|권한/i.test(loadErr)){SK='';LS.setItem('pb_sk','');$('needKey').style.display='flex';lgNames();}conn();return;}
     (j.rows||[]).forEach(function(r){if(!r||r.kind!=='plog')return;var o=ROWS[r.code];if(!o||String(r.ts)>=String(o.ts))ROWS[r.code]=r;});
-    var st=Date.parse(j.serverTime);lastSrv=isNaN(st)?Date.now():st;lastOk=Date.now();loadErr='';conn();render();
-  }).catch(function(e){loading=false;loadErr='인터넷 연결 확인';conn();});
+    var st=Date.parse(j.serverTime);lastSrv=isNaN(st)?Date.now():st;lastOk=Date.now();loadErr='';
+    if(full){COVER=COVER?Math.min(COVER,tgt):tgt;if(needCover&&needCover>=COVER)needCover=0;}
+    dayLoad=!(COVER&&dayStart(D)>=COVER);conn();render();
+    if(!PREF){PREF=true;var pc=dayStart(addD(ymd(),-7));if(pc<COVER){if(!needCover||pc<needCover)needCover=pc;setTimeout(pull,1500);}}/* v053: 지난 7일치 미리 받기(한 번) */
+  }).catch(function(e){fin();loadErr='인터넷 연결 확인';conn();});
 }
 function conn(){var c=$('conn');var bad=!!loadErr||(lastOk&&Date.now()-lastOk>5*60000);c.classList.toggle('err',bad);
-  $('connTx').textContent=bad?(loadErr||'자료 지연')+' · 다시 시도 중':(lastOk?'자료 '+hmOf(new Date(lastOk).toISOString())+' 갱신'+(WHO?' · '+WHO:''):'연결 중');}
+  $('connTx').textContent=dayLoad&&!bad?'날짜 자료 불러오는 중…':bad?(loadErr||'자료 지연')+' · 다시 시도 중':(lastOk?'자료 '+hmOf(new Date(lastOk).toISOString())+' 갱신'+(WHO?' · '+WHO:''):'연결 중');}
 
 function N(r){try{var n=JSON.parse(r.note);if(n&&typeof n.n==='string')n=n.n?JSON.parse(n.n):{};return n||{}}catch(e){return {}}}
 function isDel(r){return r.del===true||r.del==='TRUE'||r.del==='true'}
@@ -1127,7 +1136,7 @@ function comma(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',')}
 function hmDur(m){return m==null?'':(Math.floor(m/60)?Math.floor(m/60)+'시간 ':'')+(m%60)+'분'}
 function perBoxOf(n){var m=/\*\s*(\d+)\s*EA/i.exec(n||'');return m?+m[1]:null}
 function drawItems(R){var M=R.M,h='',n=M.order.length,EC=M.ec||{},PR=(EC.req&&EC.req.prod)||[];
-  if(!n)h='<div class="empty"><b>'+(R.today?'아직 오늘 작업 시작 기록이 없습니다':'이 날짜에는 생산 기록이 없습니다')+'</b>'+(R.today?'키오스크 생산일지에서 「작업 시작」을 누르면 바로 나타납니다 · 위 ◀ 단추로 전날 기록':'')+'</div>';
+  if(!n)h='<div class="empty"><b>'+(dayLoad?'이 날짜 기록을 불러오는 중입니다…':R.today?'아직 오늘 작업 시작 기록이 없습니다':'이 날짜에는 생산 기록이 없습니다')+'</b>'+(R.today?'키오스크 생산일지에서 「작업 시작」을 누르면 바로 나타납니다 · 위 ◀ 단추로 전날 기록':'')+'</div>';
   function cell(o){return '<div class="ic'+(o.k==='run'||o.k==='wait'?' blink':'')+'" style="--c:'+COL[o.k||'none']+'"><div class="t"><i></i>'+e(o.t)+'</div><div class="v">'+e(o.v)+'</div>'+(o.s?'<div class="s">'+e(o.s)+'</div>':'')+(o.s2?'<div class="s s2">'+e(o.s2)+'</div>':'')+'</div>'}
   M.order.forEach(function(c){var it=M.items[c],fk=fskOf(c),pr=PR.filter(function(x){return x.c===c})[0],cs2=[];
     /* 가열 또는 급냉 */
@@ -1156,7 +1165,7 @@ function drawItems(R){var M=R.M,h='',n=M.order.length,EC=M.ec||{},PR=(EC.req&&EC
   $('ilist').className='ilist n'+Math.min(n,4);
   $('ilist').innerHTML=h;$('itemsN').textContent=M.order.length?M.order.length+'품목 · K-HACCP 일지·품목보고 기준':'';
   var fh='';/* v034: 최신 기록이 맨 아래(시간 오름차순). 최근 24건만, 넘치면 오래된 쪽이 위로 가려짐 */M.ev.slice(0,24).reverse().forEach(function(ev){fh+='<div class="fi'+(ev.bad&&ev.bad.length?' bad':'')+'"><span class="tm mono">'+e(ev.tm||'')+'</span><div class="tx">'+ev.tx.replace(/class="tag"/g,'class="tg"')+(ev.who?'<small>'+e(ev.who)+'</small>':'')+'</div></div>'});
-  $('feed').innerHTML=fh||'<div class="empty" style="font-size:.95rem">'+(R.today?'오늘 입력된 기록이 아직 없습니다':'기록 없음')+'</div>';$('feedN').textContent=M.ev.length?M.ev.length+'건 · 최신 기록이 아래':'';$('feed')._h=$('feed').innerHTML;fitFeed();}
+  $('feed').innerHTML=fh||'<div class="empty" style="font-size:.95rem">'+(dayLoad?'불러오는 중…':R.today?'오늘 입력된 기록이 아직 없습니다':'기록 없음')+'</div>';$('feedN').textContent=M.ev.length?M.ev.length+'건 · 최신 기록이 아래':'';$('feed')._h=$('feed').innerHTML;fitFeed();}
 /* v036: 칸에 다 안 들어가면 오래된 기록부터 통째로 빼서 반쯤 잘린 줄이 없게(휴대폰 세로 화면은 맨 아래로 스크롤) */
 function fitFeed(){var f=document.getElementById('feed');if(!f)return;if(f._h!=null)f.innerHTML=f._h;f.scrollTop=0;if(document.body.classList.contains('stack')){f.scrollTop=f.scrollHeight;return}var g=0;while(f.scrollHeight>f.clientHeight+1&&f.children.length>1&&g++<40)f.removeChild(f.firstElementChild);}
 window.addEventListener('resize',function(){setTimeout(fitFeed,60)});
@@ -1192,7 +1201,7 @@ function camFit(){}
 /* ---------- 시계·주기 ---------- */
 function segGhost(){var a=document.querySelectorAll('.seg7');for(var i=0;i<a.length;i++){var el=a[i],t='';for(var n=el.firstChild;n&&n.nodeType===3;n=n.nextSibling)t+=n.nodeValue;var g=t.replace(/[0-9\-]/g,'8');if(el.getAttribute('data-g')!==g)el.setAttribute('data-g',g);}}
 function tick(){$('clock').textContent=kd().toISOString().slice(11,19);segGhost();if(FOLLOW&&D!==ymd()){D=ymd();resetDay();}}
-function loop(){if(document.hidden)return;if(D===ymd()||!lastSrv)pull();fzLoad();conn();}
+function loop(){if(document.hidden)return;pull();fzLoad();conn();}/* v053: 어느 날짜를 보든 새 기록은 계속 받아 둠(오늘로 돌아오면 바로 최신) */
 document.addEventListener('visibilitychange',function(){if(!document.hidden)loop()});
 $('lgGo').onclick=lgGo;$('lgPw').onkeydown=function(ev){if(ev.key==='Enter')lgGo()};
 $('ver').textContent=APP_VER+' · '+BUILT.slice(5,10).replace('-','/')+' '+BUILT.slice(11)+' 업데이트';
