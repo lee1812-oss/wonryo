@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1E3A5F">
+<title>빵을그리다 육안검사일지</title>
+<link rel="manifest" href="insp.webmanifest">
+<link rel="apple-touch-icon" href="admin_192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="육안검사일지">
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#EEF2F6;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;color:#3d342a}
+.ld{text-align:center;padding:24px;font-size:19px;line-height:1.7;word-break:keep-all}
+.ld b{display:block;font-size:26px;margin-bottom:6px}
+.ld button{margin-top:16px;min-height:54px;padding:8px 24px;font-size:18px;font-weight:700;border-radius:14px;border:0;background:#1E3A5F;color:#fff}
+</style>
+<script src="https://lee1812-oss.github.io/visit-log.js" defer></script>
+</head>
+<body>
+<div class="ld" id="ld"><b>🔍 육안검사일지</b>불러오는 중입니다…</div>
+<script>
+/* 빵을그리다 육안검사일지 전용 앱 (insp.html, 2026-12-23 v001)
+   - 통합 재고관리(index.html)를 그대로 불러와 「육안검사일지」 화면만 보이게 한다 (김명우 과장님 PC 등 담당자 PC용).
+   - 로그인·공유 저장소·이카운트 입고 자동 입력이 통합 재고관리와 같아서, 여기서 입력하면 사무실 PC 통합 재고관리 육안검사에 같은 일지가 보인다.
+   - 바탕화면 단독 HTML 파일은 그 PC 브라우저에만 저장되고 공유·자동 입력이 안 되므로 이 앱으로 바꾼다.
+   - index.html·inspect.html이 바뀌면 이 앱도 자동으로 최신이 된다. */
+window.INSP_APP = true;
+(function () {
+  function fail() {
+    document.getElementById('ld').innerHTML = '<b>🔍 육안검사일지</b>인터넷 연결을 확인한 뒤 다시 열어 주세요.<br><button onclick="location.reload()">다시 열기</button>';
+  }
+  function get() {
+    return fetch('index.html', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .catch(function () { return caches.match('./index.html').then(function (r) { if (!r) throw 0; return r.text(); }); });
+  }
+  Promise.all([get(), fetch('insp_patch.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .catch(function () { return caches.match('./insp_patch.js').then(function (r) { if (!r) throw 0; return r.text(); }); })])
+    .then(function (a) {
+      var t = a[0], patch = a[1];
+      var s = t.indexOf('<script type="text/plain" id="app-code">'); var e = s < 0 ? -1 : t.indexOf('</' + 'script>', s);
+      if (s < 0 || e < 0) throw 0;
+      t = t.slice(0, e) + '\n' + patch + '\n' + t.slice(e);
+      t = t.replace('href="manifest.webmanifest"', 'href="insp.webmanifest"')
+           .replace(/<title>[^<]*<\/title>/, '<title>빵을그리다 육안검사일지</title>')
+           .replace(/(apple-mobile-web-app-title" content=")[^"]*/, '$1육안검사일지')
+           .replace(/<head>/i, '<head><script>window.INSP_APP=true<\/script>');
+      document.open(); document.write(t); document.close();
+    }).catch(fail);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>

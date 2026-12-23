@@ -1,0 +1,33 @@
+{
+  "name": "빵을그리다 육안검사일지",
+  "short_name": "육안검사일지",
+  "description": "육안검사일지 입력 전용 (담당자 PC). 입력한 일지는 통합 재고관리와 공유 저장소로 자동 연동, 이카운트 입고 자동 입력",
+  "start_url": "./insp.html",
+  "scope": "./insp.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EEF2F6",
+  "theme_color": "#1E3A5F",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "admin_192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "admin_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "admin_maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./insp.html"
+}

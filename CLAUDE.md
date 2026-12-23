@@ -468,3 +468,10 @@
 - 한계: iframe 이 처음 열릴 때(로드 전) 스스로 보내는 요청은 못 막을 수 있음(육안검사는 직원 입력 때 보내므로 영향 없음). 영상통화(call.js)는 그대로 됨. 사무실 PC 감시(khaccp_watch)·No.37·No.44 는 공유 저장소만 보므로 시험 입력을 받지 않음.
 - 시험(12/23): example.com 단독 시험(읽기 통과·쓰기 시험 칸·POST 막기·띠), 사무실 PC 브라우저에서 구글 스크립트 주소를 네트워크 차단한 채 실제 앱을 ?test=1 로 열어 K-HACCP 반영 요청·급냉 넣음 저장 → 막은 전송 2건, 다시 열어도 시험 값 유지, 원래 자료 그대로, 시험 기록 지우기 → IndexedDB 0. ?test=1 없이 열면 띠 없음·#fld top 0(예전 그대로).
 - 같이 쓸 수 있음: ?test=1&sim=1 (굴뚝빵 배합 시뮬레이션 화면까지).
+
+## 육안검사일지 전용 앱 insp.html v001 (2026-12-23, 이혜영 상무님 「육안검사 일지는 김명우 과장이 담당이기 때문에 꼭 자동 연동되어야 해」)
+- 문제: 김명우 과장 PC는 바탕화면 단독 HTML(…김명우과장PC용_v004.html, file://)로 일지를 씀. inspect.html은 부모(통합 재고관리)가 postMessage로 'wonryo-sharekey'·'wonryo-lockkey'를 줄 때만 공유 저장소 동기화(v091)·data.json 열쇠가 켜져서, 단독 파일은 그 PC 브라우저에만 저장되고 v105 버터 자동 입력·새 품목도 없음.
+- 해결: silsa.html과 같은 방식의 전용 앱. insp.html이 index.html을 불러와 insp_patch.js를 app-code 끝에 넣고 window.INSP_APP=true로 실행 → 로그인(빵을그리다 계정)·공유 저장소·이카운트 입고 자동 입력이 통합 재고관리와 같음. 화면은 육안검사 메뉴만(button[data-menu]≠insp, #sideNav .menusw/.modebox/.homebtn, 설정 숨김), 1초마다 S.ui.menu≠'insp'면 homeGo('insp'). 왼쪽 메뉴 맨 위에 「육안검사 전용 v001 · 빌드 시각 · 통합 vNNN」 배지와 🔄 새로 받기.
+- 주소: https://lee1812-oss.github.io/wonryo/insp.html (manifest insp.webmanifest, 아이콘은 admin_*.png 재사용).
+- index.html 안에서는 INSP_APP이 없어 아무 일도 안 함. 블록 버전은 insp_patch.js의 IA_VER.
+- 남은 일: 김명우 과장 PC를 이 주소로 바꾸기(원격, 과장님 화면 공유 코드 필요) — 바꾸기 전에 단독 파일의 「JSON 백업 저장」을 받아 12/11 이후 과장님 입력분을 공유 저장소에 합칠 것(불러오기는 v091 ②로 공유 값 우선이라 올라가지 않음 → 12/10처럼 조조가 합치기). P270(CDI 버터 행)도 그때.
