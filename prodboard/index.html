@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v051|2026-12-22 12:05-->
+<!--APPVER:v052|2026-12-24 02:11-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -43,6 +43,7 @@ v033(12/16): live v049 연결(빠른 판독은 직전·정식 판독과 0.5℃ �
  v035(12/16): 기록 칸을 카드 높이에 맞춰(.feedcard) 맨 아래 최신 기록이 화면 밖으로 잘리지 않게. 넘치면 오래된 기록부터 위로 가려짐.
  v036(12/16): 넘치는 오래된 기록은 통째로 빼서 기록 칸 위쪽에 반쯤 잘린 줄이 안 보이게. v037(12/17): 작업 시작 기록에 고친 시각(at)이 있으면 그 시각을 시작 시각으로 씀(키오스크에서 늦게 누른 경우). 마늘빵(육쪽마늘빵·마늘바게트 등) 작업 날은 분할·둥글리기 자리를 「크림충진·마늘소스」(빵에 크림충진·마늘소스 찍기) 공정과 그림으로 바꿔 보여 줌. v038(12/17): 그림을 둥근 육쪽마늘빵으로 — 여섯 갈래 칼집에 크림 충진 → 원형 스텐볼 마늘소스에 윗면 찍기 → 랙으로 이동. v039(12/17): 마늘소스는 빵을 뒤집어 윗면을 스텐볼에 찍고 다시 바로 세워 랙으로(뒤집힌 동안은 빵 바닥이 보임). v040(12/17): CCP 크림·마늘 배합을 계량·배합 바로 다음(위 줄 두 번째)으로 옮김 — 배합 완성 후 2시간 이내 소진이 CCP. 원료 보관은 아래 줄 맨 왼쪽에서 위로 계량·배합에 연결. v041(12/17): 크림·마늘 배합 CCP 설비 그림을 테이블 냉장고 위 스텐볼(크림·마늘소스) + 2시간 타이머로. 크림·마늘 제품 작업 날은 기록이 없어도 크게(가동) 표시, 타이머는 소진 안 한 배합 중 가장 먼저 만든 것 기준 남은 시간(20분 이하·초과는 빨강). v042(12/17): 왼쪽 CCP 카드 중 오늘 생산과 관련된 것(금일 공정 없음이 아닌 것)을 노랑 테두리·점선·빛·「오늘 생산」 표로 강조, 크림·마늘 배합 카드에 2시간 타이머 줄. v043(12/17): 오늘 생산 CCP 카드(왼쪽 카드와 공정 흐름 이름 칸)의 배경을 노랑으로, 글자는 진한 색으로. v045(12/17): 새 버전 자동 반영이 실제로 작동하지 않던 문제 수정(버전 값을 못 읽어 계속 옛 화면에 머물렀음, 이제 10분 안에 스스로 새로고침). v046(12/17): 왼쪽 「금일 공정 없음」 카드는 아래로, 오늘 생산 CCP 카드는 위로. 오늘 생산 CCP 카드 둘레에 빨강·분홍 네온이 점점 밝아지는 효과(반복). 배합 타이머는 실제 1분마다 1분씩 줄어듦(기록 없으면 작업 시작 시각부터 120분 → 0분 반복). v044(12/17): 크림·마늘 배합 타이머가 120분 → 0분으로 줄어드는 모습(기록 없으면 1초에 1분씩 줄고 0분 뒤 다시 120분, 배합 기록 있으면 실제 남은 분), 온도계(품온 5~25℃·작업장 24℃ 이하)와 냉기·서리·눈송이 효과.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
+v052(12/24): 상무님 요청 「조조상황실 현장 컨트롤타워에서 관제판 날짜를 전일·오늘·다음날 클릭해서 바꾸게」 → 주소에 nav=1을 붙이면 TV 화면(tv=1)에서도 날짜 단추(◀ 전일 · 오늘 · 다음 ▶)를 크게 보여 주고 마우스 커서도 살림. 지난 날짜를 보다가 5분 동안 손대지 않으면 오늘로 자동 복귀. 생산실 TV(nav 없음)는 지금처럼 단추 숨김.
 v051(12/22): 상무님 정정 「오븐 후 냉각 다음에 급속냉동은 들어가, CCP 공정이 빠진 것뿐」 → 오븐 제품 흐름 = 오븐 가열 → 냉각 → 급속냉동(일반 공정, CCP 아님) → 내포장·생산량 → 금속검출 → 외포장 → 생산입고·냉동 보관 → 출고. 냉각 관이 급속냉동으로 이어지고, 생산 시작한 날은 냉각·급속냉동·내포장·금속검출·외포장·생산입고·출고 설비를 모두 켜서 움직이게(기록 상태 글자는 사실 그대로). 왼쪽 급속냉동 CCP 카드는 「금일 CCP 해당 없음 · 오븐 제품 급냉은 일반 공정」. 자동 새로고침 표시(APPVER)가 v048에 멈춰 10분마다 계속 새로고침되던 것도 맞춤.
 v050(12/18): 냉동 카드 파랑·냉장 카드 청록 테두리+배경, 「냉동」「냉장」 글자 라벨(상무님 요청).
 v049(12/18): 냉장 카메라를 상무님이 새로 등록한 「냉장창고 1」(기기 fzuw4hm4d9)로 바꾸고 옛 「냉장 창고 1번」 칸을 지움(이중 표시 정리). 냉동창고 사진 「화면 멈춤」 자동 재연결(실시간 보기 v050).
@@ -289,6 +290,10 @@ main{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,3fr) minmax(0,.
 /* TV 표시(키오스크 2번 화면, 터치 없음) */
 html.tv,html.tv *{cursor:none!important}html.tv #needKey,html.tv #needKey *{cursor:auto!important}
 html.tv .dnav button{display:none}html.tv .dnav .dt{display:inline}
+/* v052: 상황실 현장 컨트롤타워(tv=1&nav=1) = TV 화면 그대로 + 날짜 단추 */
+html.tv.nav,html.tv.nav *{cursor:auto!important}html.tv.nav .dnav button{display:inline-block;cursor:pointer!important}
+html.nav .dnav{gap:.55rem}html.nav .dnav button{font-size:1.55rem;font-weight:800;height:3.5rem;min-width:4.6rem;padding:0 1.05rem;border-width:2px}
+html.nav .dnav button:disabled{opacity:.3;cursor:not-allowed!important}html.nav .dnav .dt{font-size:1.65rem;padding:0 .6rem}
 /* 좁은 화면 */
 body.stack{overflow:auto}
 body.stack #app{height:auto;min-height:100vh}
@@ -348,7 +353,7 @@ body.stack .gauge{flex:none}
 <script>
 (function(){
 'use strict';
-var APP_VER='v051',BUILT='2026-12-22 12:05';window.PB_APPVER=APP_VER;/* v045: 자동 갱신 블록이 읽도록 밖으로 내보냄 */
+var APP_VER='v052',BUILT='2026-12-24 02:11';window.PB_APPVER=APP_VER;/* v045: 자동 갱신 블록이 읽도록 밖으로 내보냄 */
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -377,7 +382,7 @@ try{if(WHO&&!/[가-힣]/.test(WHO)&&/[\u00C0-\u00FF]/.test(WHO)){var w2=decodeUR
 if(!LV)LV='https://lee1812-oss.github.io/drawbread/freezer/live.html?v=035&ro=1&embed=1';
 /* 같은 출처의 업무 대시보드가 안에 띄울 때 열쇠를 넘겨 줌(postMessage, 주소·파일에는 열쇠 없음) */
 window.addEventListener('message',function(ev){if(ev.origin!==location.origin)return;var m=ev.data||{};if(m.type!=='pb-keys')return;var ch=0;if(m.fk&&m.fk!==FK){FK=String(m.fk);LS.setItem('pb_fk',FK);ch|=1}if(m.sk&&m.sk!==SK){SK=String(m.sk);LS.setItem('pb_sk',SK);if(!WHO){WHO='업무 대시보드';LS.setItem('pb_who',WHO)}ch|=2}if(ch&2)resetDay();if(ch&1)fzLoad();});
-var TV=/[?&]tv=1/.test(location.search);if(TV)document.documentElement.classList.add('tv');
+var TV=/[?&]tv=1/.test(location.search);if(TV)document.documentElement.classList.add('tv');var NAV=/[?&]nav=1/.test(location.search);if(NAV)document.documentElement.classList.add('nav');/* v052 */
 /* 직원 로그인 (HACCP 현장점검 앱과 같은 계정: 이름 + 개인 비밀번호 → 공유 저장소 열쇠) */
 var ACCT_URL='https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec',LG={sel:''};
 function acCall(p){return fetch(ACCT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(function(r){return r.json()})}
@@ -395,10 +400,12 @@ window.pbSetKey=function(k){LS.setItem('pb_sk',k);SK=k;resetDay();};
 var qd=(location.search.match(/[?&]d=(\d{4}-\d{2}-\d{2})/)||[])[1];
 var D=qd||ymd(),FOLLOW=!qd;
 function drawDate(){var t=new Date(D+'T12:00:00+09:00');$('dt').textContent=D.replace(/-/g,'.')+' ('+WK[t.getUTCDay()]+')';
-  var past=D!==ymd();$('bToday').classList.toggle('past',past);$('bToday').textContent=past?'오늘로':'오늘';$('bNext').disabled=D>=ymd();}
+  var past=D!==ymd();$('bToday').classList.toggle('past',past);$('bToday').textContent=past?'오늘로':'오늘';$('bNext').disabled=D>=ymd();$('bNext').title=D>=ymd()?'오늘 이후 날짜는 기록이 없습니다':'다음날';}
 $('bPrev').onclick=function(){D=addD(D,-1);FOLLOW=false;resetDay()};
 $('bNext').onclick=function(){if(D<ymd()){D=addD(D,1);FOLLOW=D===ymd();resetDay()}};
 $('bToday').onclick=function(){D=ymd();FOLLOW=true;resetDay()};
+/* v052: 컨트롤타워(nav=1) 단추 이름을 글로 · 지난 날짜에서 5분 손대지 않으면 오늘로 */
+if(NAV){$('bPrev').textContent='◀ 전일';$('bNext').textContent='다음 ▶';var navAt=Date.now();['pointerdown','keydown','wheel'].forEach(function(ev){addEventListener(ev,function(){navAt=Date.now()},true)});setInterval(function(){if(D!==ymd()&&Date.now()-navAt>5*60000){D=ymd();FOLLOW=true;resetDay();}},20000);}
 
 /* ---------- 자료 받기 (공유 저장소, 읽기만) ---------- */
 var ROWS={},lastSrv=0,lastOk=0,loading=false,loadErr='';
