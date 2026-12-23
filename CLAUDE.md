@@ -456,3 +456,15 @@
 - 시뮬레이션: field.html?sim=1 → 상단 보라 띠 「시뮬레이션 · 저장 안 됨」, ECOUNT 입력 화면의 고친 값은 메모리에만(SIMD), 저장 버튼 = 「저장했다면 이렇게 들어갑니다」 이카운트 모양 미리보기(window.__gtLastSim). 공유 저장소·이 기기 초안·FSK 직접수정 기록 모두 안 씀.
 - 정식 적용: field_patch.js ECOUNT 블록의 `const GT_LIVE = false;` → true 로 바꿔 올리면 모든 기기에서 ?sim=1 없이 보이고 실제 저장됨(상무님 「적용해」 후). 조조용 window.__gt (on·sim·live·ok·err·base).
 - 남은 일: 정식 적용 때 옛 STD.DBS31 항목 정리 여부 결정(상무님).
+
+
+## 🧪 시험 모드 (생산실 앱 v045, field.html testBoot, 2026-12-23 조조)
+- 요청: 이혜영 상무님 「시험모드 추가해줘」(상황실 미결 P271 추천 1번). 상무님 사무실 시험 키오스크(DRAWBREAD-TEST, 럭스콘)에서 생산일지 전 과정을 연습·시뮬레이션해도 실제 일지·K-HACCP·이카운트가 오염되지 않게.
+- 켜는 법: field.html?test=1, 또는 시험 모드 띠 「막은 전송」 창의 「이 기기를 시험 전용으로 고정」(real localStorage wr_test_pin='1', 그 뒤로는 ?test=1 없이도 시험 모드). 생산실 실제 키오스크에서는 고정 금지(확인 창에 경고).
+- 저장: index.html·패치 코드가 보는 window.localStorage 를 시험용 저장소로 바꿈 — 읽기는 시험 칸에 없으면 원래 값(그래서 실제 자료·로그인 그대로 보임), 쓰기·지우기는 시험 칸에만. 시험 칸 = IndexedDB 'wr_test_mode' store 'kv'(localStorage 용량 부족 방지). field.html boot()가 화면을 쓰기 전에 testLoad()로 전부 읽어 window.__wrTestMem 에 둠. 원래 localStorage 는 바뀌지 않음(12/23 사무실 PC 브라우저에서 확인: 시험 급냉 저장 뒤에도 원래 wonryo_subulbu_v1 그대로).
+- 전송 막기: window.fetch·XMLHttpRequest·sendBeacon 감싸기(앱 안 같은 주소 iframe = 육안검사 inspect.html 도 wrapFrames로). GET/HEAD 와 서버 읽기 요청(TEST_READ: ping·pull·pulse·list·older·recent·status·getCfg·getCatalog·getNotices·acct·acChk·acNames 등)만 보냄. 나머지 POST(공유 저장소 rows = CCP·생산량·dayend·ec2req·khreq 등, saveProduction 등 이카운트, request_post 말로 개선 요청, 채팅 send·read, logLogin)는 보내지 않고 가짜 성공 {ok:true,test:true}(이카운트는 slipNos ['시험(실제 전표 아님)']) → 「막은 전송」 목록(IndexedDB 키 \u0001log, 300건)과 3초에 한 번 토스트.
+- 화면: 맨 위 빨간 줄무늬 띠 62px(「🧪 시험 모드」 + 「막은 전송 N건」 버튼) + 빨간 테두리. body 바로 아래 고정 전체 화면(#fld·ECOUNT·창)은 shift()가 0.3초마다 top 62px 로 내림. 「막은 전송」 창: 목록·「시험 기록 지우기」(IndexedDB 비우고 다시 열기)·고정/풀기·닫기. 직원 로그인 화면 버전 줄에도 「🧪 시험 모드」.
+- 조조용: window.__wrTest (log·keys·read·panel·shift), window.WR_TEST.
+- 한계: iframe 이 처음 열릴 때(로드 전) 스스로 보내는 요청은 못 막을 수 있음(육안검사는 직원 입력 때 보내므로 영향 없음). 영상통화(call.js)는 그대로 됨. 사무실 PC 감시(khaccp_watch)·No.37·No.44 는 공유 저장소만 보므로 시험 입력을 받지 않음.
+- 시험(12/23): example.com 단독 시험(읽기 통과·쓰기 시험 칸·POST 막기·띠), 사무실 PC 브라우저에서 구글 스크립트 주소를 네트워크 차단한 채 실제 앱을 ?test=1 로 열어 K-HACCP 반영 요청·급냉 넣음 저장 → 막은 전송 2건, 다시 열어도 시험 값 유지, 원래 자료 그대로, 시험 기록 지우기 → IndexedDB 0. ?test=1 없이 열면 띠 없음·#fld top 0(예전 그대로).
+- 같이 쓸 수 있음: ?test=1&sim=1 (굴뚝빵 배합 시뮬레이션 화면까지).
