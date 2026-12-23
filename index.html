@@ -1451,7 +1451,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
    ═════════════════════════════════════════════════════════════ */
 const APP_NAME = '원료수불부';
 const FILE_NAME = '통합재고관리';   /* v052: 내보내는 파일 이름은 플랫폼 이름으로 */
-const APP_VER = '302'; const APP_BUILT = '2026-12-16 11:06'; /* v302 (2026-12-16): 새 회사 로고(빵을그리다) 반영 — 동기화 표시·인쇄 머리 로고 */ /* v301 (2026-12-08): 오븐 한계기준표에 「밀소금빵」 이름 추가 — DB114 DB.구운 밀소금빵 BOX = K-HACCP 「D.구운 냉동 소금빵 BOX」(12/03 확인)인데 이름이 달라 「기준표에 없는 제품」 이탈로 뜨던 문제. 기준값 170±3℃·15±3분·품온 85~99℃는 그대로 */   /* v154: 머리글에 버전·업데이트 시각 표시 — 배포할 때마다 함께 바꿈 */
+const APP_VER = '303'; const APP_BUILT = '2026-12-23 14:52'; /* v303 (2026-12-23): 🍞 빵봇 도우미 — 오른쪽 아래 단추, 앱 자료에서 찾아 답하고 근거 화면으로 이동(읽기 전용) */ /* v302 (2026-12-16): 새 회사 로고(빵을그리다) 반영 — 동기화 표시·인쇄 머리 로고 */ /* v301 (2026-12-08): 오븐 한계기준표에 「밀소금빵」 이름 추가 — DB114 DB.구운 밀소금빵 BOX = K-HACCP 「D.구운 냉동 소금빵 BOX」(12/03 확인)인데 이름이 달라 「기준표에 없는 제품」 이탈로 뜨던 문제. 기준값 170±3℃·15±3분·품온 85~99℃는 그대로 */   /* v154: 머리글에 버전·업데이트 시각 표시 — 배포할 때마다 함께 바꿈 */
 try { const hv = document.getElementById('hVer'); if (hv) { hv.textContent = `v${APP_VER} · ${APP_BUILT} 업데이트`; hv.title = '현재 열려 있는 통합 재고관리 버전과 마지막 업데이트 시각'; } } catch (e) {}
 const STORE_KEY = 'wonryo_subulbu_v1';
 
@@ -11486,6 +11486,346 @@ try { (function () {
   window.addEventListener('hashchange', () => { if (/^#mart/.test(location.hash) && typeof window.rlGo === 'function') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} window.rlGo('rmart'); } });
   window.__mrcTest = { allItems, matchLine, rows, newItems, problems, custFind, inspList, MS, MR, parseTable, parseStmtText, docMeta, isStmt, xlsRead, pdfRead, pdfCells, fileKind, dupOf, poRecv, priceOf };
 })(); } catch (e) { console.warn('v291 마트 구매', e); }
+
+
+/* ══ v303 · 🍞 빵봇 — 통합 재고관리 도우미 (2026-12-23 Aside 조조, 이혜영 상무님 「통합 재고관리에 조조에게 묻기처럼 빵봇이라는 이름을 붙여서 기능을 추가해줘」)
+   · 오른쪽 아래 「🍞 빵봇」 단추 → 대화창. 앱이 이미 가진 자료(전산재고·원료 수불·원료 발주·육안검사·CCP 일지·K-HACCP 점검·생산 전송·출고 예정·완제품 부족·전달사항)에서 찾아 바로 답하고, 답마다 「근거」 단추로 그 화면을 연다.
+   · 읽기 전용: 재고·일지·공유 저장소·이카운트에 아무것도 쓰지 않는다(대화 기록만 이 기기 localStorage 'bb_chat_v1').
+   · 전용 앱(생산실 field·금요일 실사 silsa·육안검사 insp)에서는 보이지 않는다. 로그인 뒤에만 실행되는 app-code 안에 있어 로그인 전에는 없다.
+   · AI 문장 답은 이번 판에서 꺼짐(키를 저장소·HTML에 넣지 않음). 켜는 길은 CLAUDE.md 「빵봇」 참고. 블록을 빼면 v302와 같다. 시험용 창구 window.__bb ══ */
+try { (function bbBot() {
+  if (window.FIELD_APP || window.SILSA_APP || window.INSP_APP || window.__bb) return;
+  const BB_VER = '001';
+  const $b = id => document.getElementById(id);
+  const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const P2 = n => (n < 10 ? '0' : '') + n;
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  const kst = (off) => { const d = new Date(Date.now() + 9 * 3600e3 + (off || 0) * 864e5); return d.toISOString().slice(0, 10); };
+  const wdOf = ymd => new Date(ymd + 'T00:00:00Z').getUTCDay();
+  const md = ymd => ymd ? Number(ymd.slice(5, 7)) + '/' + Number(ymd.slice(8, 10)) + '(' + WD[wdOf(ymd)] + ')' : '';
+  const addD = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const N = v => (Math.round(Number(v) * 10) / 10).toLocaleString('ko-KR');
+  const gq = g => { g = Number(g) || 0; return Math.abs(g) >= 1000 ? N(g / 1000) + 'kg' : N(g) + 'g'; };
+  const rn = s => String(s || '').replace(/_gg\d+\s*$/i, '').trim();
+  const nrm = s => String(s || '').toLowerCase().replace(/_gg\d+/g, '').replace(/[\s()\[\]\/·.,_\-*]+/g, '');
+  const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
+  const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+  const tip = t => { try { toast(t); } catch (e) {} };
+  const FA = () => { try { return (typeof FAC !== 'undefined' && FAC) || null; } catch (e) { return null; } };
+  const FF = () => { const f = FA(); return (f && f.factory) || null; };
+  const hm = iso => { if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return String(iso).slice(0, 16); const k = new Date(d.getTime() + 9 * 3600e3).toISOString(); return Number(k.slice(5, 7)) + '/' + Number(k.slice(8, 10)) + ' ' + k.slice(11, 16); };
+
+  /* ── 화면 ── */
+  const css = document.createElement('style'); css.id = 'bbStyle';
+  css.textContent = `
+#bbFab{position:fixed;right:16px;bottom:18px;z-index:30;min-height:58px;padding:0 20px 0 16px;border-radius:30px;border:3px solid #D9A55B;background:#5A3A22;color:#FFF4E0;font:800 18px/1 var(--font,'Noto Sans KR',sans-serif);box-shadow:0 8px 22px rgba(60,35,15,.35);cursor:pointer;display:flex;align-items:center;gap:8px;transition:bottom .15s}
+#bbFab .i{font-size:24px}#bbFab:hover{background:#6B4428}
+body.bb-on #bbFab{display:none}
+#bbC{position:fixed;right:0;top:0;bottom:0;width:min(460px,100%);z-index:38;background:#fff;box-shadow:-8px 0 30px rgba(60,35,15,.28);display:none;flex-direction:column;font:17px/1.6 var(--font,'Noto Sans KR',sans-serif);color:#1F1A16;word-break:keep-all}
+body.bb-on #bbC{display:flex}
+#bbC .bh{background:#5A3A22;color:#FFF4E0;padding:8px 10px 8px 14px;display:flex;align-items:center;gap:8px}
+#bbC .bh b{font-size:20px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bbC .bh b small{font-size:13px;font-weight:600;opacity:.85;margin-left:6px}
+#bbC .bh button{min-height:54px;min-width:54px;border-radius:12px;border:1px solid rgba(255,244,224,.45);background:transparent;color:#FFF4E0;font-size:16px;font-weight:800;cursor:pointer;padding:0 10px}
+#bbC .bst{font-size:15px;padding:6px 14px;background:#FBF5EC;border-bottom:1px solid #E8DCC8;color:#4A3B2C;line-height:1.45}
+#bbC .bst .off{color:#8A5300;font-weight:800}#bbC .bst .on{color:#1D6B3A;font-weight:800}
+#bbC .bl{flex:1;overflow:auto;padding:12px 12px 4px;background:#F4F1EA}
+#bbC .m{max-width:94%;margin:0 0 10px;padding:10px 13px;border-radius:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px}
+#bbC .m.u{margin-left:auto;background:#5A3A22;color:#FFF4E0;border-bottom-right-radius:4px}
+#bbC .m.b{background:#fff;border:1px solid #E3D8C6;border-bottom-left-radius:4px;color:#1F1A16}
+#bbC .m.b .who{display:block;font-size:14px;font-weight:800;color:#7A4E1E;margin-bottom:3px}
+#bbC .m.b b{color:#3D2A18}
+#bbC .m.b .r{color:#B42318;font-weight:800}#bbC .m.b .o{color:#A35200;font-weight:800}#bbC .m.b .g{color:#1D6B3A;font-weight:800}
+#bbC .m.b .src{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;white-space:normal}
+#bbC .m.b .src button{min-height:54px;max-width:100%;text-align:left;border-radius:12px;border:1px solid #D9C7A8;background:#FBF5EC;padding:6px 12px;font-size:16px;font-weight:800;color:#5A3A22;cursor:pointer}
+#bbC .m.b .src button:hover{background:#F3E6CF}
+#bbC .m.b .note{display:block;margin-top:6px;font-size:15px;color:#5E5245}
+#bbC .m.wait{color:#5E5245}
+#bbC .bsg{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:8px 12px 4px;background:#F4F1EA;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+#bbC .bsg button{flex:none;min-height:54px;border-radius:27px;border:1px solid #CDB894;background:#fff;padding:0 15px;font-size:16px;font-weight:800;color:#5A3A22;cursor:pointer;white-space:nowrap}
+#bbC .bin{display:flex;gap:6px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #E3D8C6;background:#fff;align-items:flex-end}
+#bbC .bin textarea{flex:1;min-width:0;min-height:54px;max-height:150px;resize:none;border:2px solid #CDB894;border-radius:12px;padding:12px;font:17px/1.4 inherit;color:#1F1A16;box-sizing:border-box}
+#bbC .bin textarea:focus{border-color:#B07A35;outline:none}
+#bbC .bin button{min-height:54px;min-width:54px;border-radius:12px;border:0;background:#5A3A22;color:#FFF4E0;font-size:17px;font-weight:800;cursor:pointer;padding:0 14px;flex:none}
+#bbC .bin button.mic{background:#FBF5EC;color:#5A3A22;border:1px solid #CDB894;font-size:22px}
+#bbC .bin button.mic.rec{background:#FDE2E2;border-color:#B42318}
+@media (max-width:700px){#bbFab{right:10px;padding:0 14px;min-height:56px}#bbFab .t{font-size:17px}#bbC{left:0;width:auto}#bbC .bst{font-size:14px}}
+@media print{#bbFab,#bbC{display:none!important}}`;
+  document.head.appendChild(css);
+  document.body.insertAdjacentHTML('beforeend',
+    '<button id="bbFab" type="button" title="빵봇에게 묻기 — 재고·입고·일지를 찾아 드립니다"><span class="i">🍞</span><span class="t">빵봇</span></button>' +
+    '<div id="bbC" role="dialog" aria-label="빵봇 도우미"><div class="bh"><b>🍞 빵봇<small>도우미 v' + BB_VER + '</small></b><button id="bbClr" type="button" title="대화 지우기">지우기</button><button id="bbX" type="button" title="닫기">닫기</button></div>' +
+    '<div class="bst" id="bbSt"></div><div class="bl" id="bbL"></div><div class="bsg" id="bbSg"></div>' +
+    '<div class="bin"><button class="mic" id="bbMic" type="button" title="말로 묻기">🎤</button><textarea id="bbIn" rows="1" placeholder="무엇이든 물어보세요" enterkeyhint="send"></textarea><button id="bbGo" type="button">보내기</button></div></div>');
+
+  const C = { msgs: ls('bb_chat_v1') || [], rec: null };
+  const SUG = ['오늘 할 일 알려줘', '부족한 원료', '고메버터 재고 얼마야', '이번 주 입고된 버터', '오늘 육안검사 확인 필요 몇 건', 'CCP 일지 오늘 됐어?', '오늘 출고 예정', '부족한 완제품', '뭘 물어볼 수 있어?'];
+  const saveC = () => ls('bb_chat_v1', C.msgs.slice(-30));
+  /* 답 글: **굵게**, [[r:빨강]] [[o:주황]] [[g:초록]] */
+  const fmt = s => E(s).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/\[\[(r|o|g):([^\]\n]+)\]\]/g, '<span class="$1">$2</span>');
+  const srcB = src => !src || !src.length ? '' : '<div class="src">' + src.map(s => '<button type="button" data-bgo="' + E(s.go) + '">📂 ' + E(s.t) + '</button>').join('') + '</div>';
+  function render() {
+    let h = '';
+    if (!C.msgs.length) h = '<div class="m b"><span class="who">🍞 빵봇</span>안녕하세요. 통합 재고관리 자료(전산재고·원료 수불·육안검사·CCP 일지·생산·출고 예정·완제품)에서 찾아 바로 답해 드립니다.\n\n1. 「고메버터 재고 얼마야」\n2. 「이번 주 입고된 버터」\n3. 「CCP 일지 오늘 됐어?」\n\n아래 단추를 누르거나 직접 물어보세요. 🎤로 말해도 됩니다.\n답 아래 📂 단추를 누르면 그 화면으로 바로 갑니다.</div>';
+    C.msgs.forEach(m => { h += m.r === 'u' ? '<div class="m u">' + E(m.t) + '</div>' : '<div class="m b' + (m.wait ? ' wait' : '') + '"><span class="who">🍞 빵봇</span>' + fmt(m.t) + srcB(m.src) + (m.note ? '<span class="note">' + E(m.note) + '</span>' : '') + '</div>'; });
+    const l = $b('bbL'); l.innerHTML = h; l.scrollTop = l.scrollHeight;
+    $b('bbSg').innerHTML = SUG.map(s => '<button type="button" data-bq="' + E(s) + '">' + E(s) + '</button>').join('');
+    let at = ''; try { at = S.ecountSync && S.ecountSync.updatedAt ? ' · 이카운트 ' + hm(S.ecountSync.updatedAt) + ' 기준' : ''; } catch (e) {}
+    $b('bbSt').innerHTML = '앱 자료에서 바로 찾아 답합니다' + E(at) + ' · <span class="off">AI 문장 답 꺼짐</span> · 읽기 전용';
+  }
+  function open() { document.body.classList.add('bb-on'); render(); setTimeout(() => { if (window.innerWidth > 700) $b('bbIn').focus(); }, 60); }
+  function close() { document.body.classList.remove('bb-on'); }
+  $b('bbFab').onclick = open; $b('bbX').onclick = close;
+  $b('bbClr').onclick = () => { if (C.msgs.length && !confirm('빵봇 대화를 지울까요? (이 기기에서만 지워집니다)')) return; C.msgs = []; saveC(); render(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('bb-on')) close(); });
+  function send() { const t = $b('bbIn').value.replace(/\s+/g, ' ').trim(); if (!t) return; $b('bbIn').value = ''; $b('bbIn').style.height = ''; ask(t); }
+  $b('bbGo').onclick = send;
+  $b('bbIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+  $b('bbIn').addEventListener('input', function () { this.style.height = ''; this.style.height = Math.min(150, this.scrollHeight) + 'px'; });
+  $b('bbC').addEventListener('click', ev => { const b = ev.target.closest('[data-bq],[data-bgo]'); if (!b) return; if (b.dataset.bq) { ask(b.dataset.bq); return; } go(b.dataset.bgo); });
+  /* 말로 묻기 — 크롬·안드로이드. 끝에 「종료」라고 말하면 바로 보냄 */
+  (function () { const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = $b('bbMic'); if (!SR) { b.style.display = 'none'; return; }
+    b.onclick = () => { if (C.rec) { try { C.rec.stop(); } catch (e) {} return; } const r = new SR(); r.lang = 'ko-KR'; r.interimResults = true; r.continuous = false; C.rec = r; b.classList.add('rec'); const base = $b('bbIn').value;
+      r.onresult = e => { let s = ''; for (let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript; $b('bbIn').value = (base ? base + ' ' : '') + s; };
+      r.onend = () => { C.rec = null; b.classList.remove('rec'); const v = $b('bbIn').value.trim(); if (/종료$/.test(v)) { $b('bbIn').value = v.replace(/\s*종료$/, ''); send(); } };
+      r.onerror = () => { C.rec = null; b.classList.remove('rec'); tip('말을 받지 못했습니다. 마이크 권한을 확인해 주세요'); };
+      try { r.start(); } catch (e) { C.rec = null; b.classList.remove('rec'); } }; })();
+  /* 아래 고정 막대(휴대폰 아래 탭·생산 입력 장바구니 등) 위로 단추 올리기 */
+  function lift() { const fab = $b('bbFab'); if (!fab) return; let h = 0;
+    document.querySelectorAll('nav.tabs,.pnw-cart,#fldAutoNote').forEach(el => { try { const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position !== 'fixed') return; const r = el.getBoundingClientRect(); if (r.height > 0 && r.bottom >= window.innerHeight - 2) h = Math.max(h, window.innerHeight - r.top); } catch (e) {} });
+    const want = (h ? h + 12 : (window.innerWidth <= 700 ? 12 : 18)) + 'px'; if (fab.style.bottom !== want) fab.style.bottom = want; }
+  setInterval(lift, 800); window.addEventListener('resize', lift); setTimeout(lift, 300);
+
+  /* ── 근거 단추 → 화면 이동 (보기만, 자료는 바꾸지 않음) ── */
+  const GO_NAME = { 'raw:stock': '전산재고', 'raw:rledg': '원료 수불대장', 'raw:rbuy': '원료 발주', 'raw:fifo': '원료 소비기한', 'raw:rhome': '원료수불부 현황', 'insp:eclink': '육안검사 이카운트 연동', 'insp:list': '육안검사 일지 목록', 'insp:dashboard': '육안검사 대시보드', 'ccp:pccp': 'CCP 일지', 'prod:plog': '생산 전송 기록', 'fin:stock': '완제품·생지 재고', 'fin:expiry': '완제품 소비기한', 'sale:pord': '발주 접수', 'fx:factory': '공장 현황', 'home': '통합 대시보드', 'notice': '전달사항' };
+  function go(t) {
+    try {
+      if (t === 'notice') { const b = $b('nbOpen'); if (b) b.click(); }
+      else if (t === 'fx:factory' || t === 'home') { S.ui.menu = 'home'; S.ui.homeTab = t === 'home' ? 'home' : 'factory'; save(); renderAll(); window.scrollTo(0, 0); }
+      else homeGo(t);
+      if (window.innerWidth <= 900 || t === 'notice') close();
+      tip((GO_NAME[t] || '그 화면') + ' 화면을 열었습니다' + (document.body.classList.contains('bb-on') ? '' : ' · 🍞 빵봇을 누르면 대화가 이어집니다'));
+    } catch (e) { tip('화면을 열지 못했습니다: ' + (e && e.message || e)); }
+  }
+  const SRC = (go, t) => ({ go, t: t || GO_NAME[go] || go });
+
+  /* ── 자료 읽기 (모두 읽기만) ── */
+  function snapNow() { try { const k = Object.keys(S.snapshots || {}).sort(); const d = k[k.length - 1]; return d ? { d, s: S.snapshots[d] } : null; } catch (e) { return null; } }
+  function inspWin() { try { const f = $b('inspFrame'); if (!f || !f.contentWindow || typeof inspLoaded === 'undefined' || !inspLoaded) return null; const w = f.contentWindow; if (!Array.isArray(w.eval('entries'))) return null; return w; } catch (e) { return null; } }
+  function inspEntries() { const w = inspWin(); if (!w) return null; try { return w.eval('entries') || []; } catch (e) { return null; } }
+  function inspPending() { const w = inspWin(); if (!w) return null; try { return w.eval('typeof ecPendingRows==="function"?ecPendingRows():null'); } catch (e) { return null; } }
+  function prodName(c) { try { const it = prodItem(c); if (it && it.name) return it.name; } catch (e) {} try { const x = (S.prod.items || []).find(i => i.code === c); if (x) return x.name; } catch (e) {} return c; }
+  function ccpTypeName(k) { const t = String(k).split('~')[0]; let n = ''; try { n = (CCP_TYPES[t] || {}).short || t; } catch (e) { n = t; } if (t === 'lot' && k.indexOf('~') > 0) n += ' · ' + prodName(k.split('~')[1]); return n; }
+
+  /* 기간 말 → [시작, 끝, 이름] */
+  function period(q, def) {
+    const t = kst(0), wd = wdOf(t), mon = addD(t, -((wd + 6) % 7));
+    if (/그저께|그제/.test(q)) { const d = kst(-2); return [d, d, '그저께']; }
+    if (/어제/.test(q)) { const d = kst(-1); return [d, d, '어제']; }
+    if (/모레/.test(q)) { const d = kst(2); return [d, d, '모레']; }
+    if (/내일/.test(q)) { const d = kst(1); return [d, d, '내일']; }
+    if (/오늘|금일/.test(q)) return [t, t, '오늘'];
+    if (/지난\s*주|저번\s*주/.test(q)) return [addD(mon, -7), addD(mon, -1), '지난주'];
+    if (/다음\s*주/.test(q)) return [addD(mon, 7), addD(mon, 13), '다음 주'];
+    if (/이번\s*달|이달/.test(q)) return [t.slice(0, 8) + '01', t, '이번 달'];
+    if (/최근|일주일|7일/.test(q)) return [addD(t, -6), t, '최근 7일'];
+    if (/이번\s*주|금주/.test(q)) return [mon, t, '이번 주'];
+    return def === 'week' ? [mon, t, '이번 주'] : def === 'week7' ? [addD(t, -6), t, '최근 7일'] : [t, t, '오늘'];
+  }
+  /* 질문에서 품목 낱말만 남기기 */
+  const STOP = /^(재고|재고량|전산|전산재고|얼마|얼마나|얼마야|몇|몇개|몇g|몇kg|몇박스|남았어|남은|남아|있어|있나|있니|지금|현재|확인|오늘|어제|내일|이번|이번주|지난주|주|달|입고|입고된|입고됐어|들어온|들어왔어|된|거|것|좀|알려줘|알려|줘|보여줘|해줘|양|수량|는|은|이|가|야|요|뭐|뭐야|어때|상태|최근|금주|원료|완제품|제품|생지|부족|부족한|있는|목록|기한|소비기한|언제|마지막|에|의|와|과|및|그리고)$/;
+  function toks(q) {
+    return String(q).toLowerCase().replace(/[?？!.,~·「」『』()\[\]"'“”]/g, ' ').split(/\s+/).map(w => w.replace(/(은|는|이|가|을|를|의|도|만|요|야|랑|하고|으로|로|에서|에)$/, '')).filter(w => w && w.length >= 2 && !STOP.test(w) && !/^\d+$/.test(w)).map(nrm).filter(w => w.length >= 2);
+  }
+  const hit = (name, tk) => { const n = nrm(name); return tk.length && tk.every(t => n.indexOf(t) >= 0); };
+  const hitAny = (name, tk) => { const n = nrm(name); return tk.some(t => n.indexOf(t) >= 0); };
+
+  /* 1. 원료·완제품 재고 */
+  function aStock(q, tk) {
+    const sn = snapNow(); const out = []; const src = [];
+    if (!tk.length) return null;
+    let rows = sn ? (sn.s.items || []).filter(i => hit(i.name, tk) || hit(i.code, tk)) : [];
+    if (!rows.length && sn) rows = (sn.s.items || []).filter(i => hitAny(i.name, tk));
+    const F = FF(); const rb = (F && F.rawbuy && F.rawbuy.rows) || []; const RLi = (F && F.rawledger && F.rawledger.items) || {};
+    if (rows.length) {
+      out.push('**원료 재고** (전산 ' + md(sn.d) + (S.ecountSync && S.ecountSync.updatedAt ? ' ' + hm(S.ecountSync.updatedAt).split(' ')[1] : '') + ' 기준)');
+      rows.slice(0, 6).forEach((i, n) => {
+        let l = (n + 1) + '. ' + rn(i.name) + ' : **' + gq(i.qty) + '**' + (Number(i.qty) < 0 ? ' [[r:전산 마이너스]]' : '');
+        const r = rb.find(x => x.code === i.code); if (r && r.weekly > 0) { const w = r.stock / r.weekly; l += '\n   주간 사용 약 ' + gq(r.weekly) + ' → 약 ' + N(Math.max(0, w)) + '주분' + (r.lv === 'red' ? ' [[r:부족]]' : r.lv === 'amber' ? ' [[o:발주 검토]]' : ''); }
+        const I = RLi[i.code]; const li = I && I.ins && I.ins.length ? I.ins[I.ins.length - 1] : null; if (li) l += '\n   마지막 입고 ' + md(li[0]) + ' ' + gq(li[1]) + (li[5] ? ' · ' + li[5] : '');
+        out.push(l);
+      });
+      if (rows.length > 6) out.push('외 ' + (rows.length - 6) + '개 더 있습니다. 낱말을 더 붙여 물어보세요.');
+      src.push(SRC('raw:stock'), SRC('raw:rledg'));
+    }
+    const FS = FA() && FA().stock && FA().stock.rows || []; const fr = FS.filter(r => hit(r.full || r.nm, tk) || hit(r.nm, tk));
+    if (fr.length) {
+      out.push('**완제품·생지 재고** (' + (FA().stock.at ? FA().stock.at + ' ' + (FA().stock.by || '') + ' 실물 기준' : '실물 기준') + ')');
+      fr.slice(0, 5).forEach((r, n) => out.push((n + 1) + '. ' + (r.full || r.nm) + ' : **' + ((r.phys && r.phys.txt) || '확인 필요') + '**' + (r.safety ? ' · 안전재고 ' + r.safety + '박스' : '') + (r.gapBox > 0 ? ' [[o:앞으로 출고 대비 ' + r.gapBox + '박스 모자람]]' : '')));
+      src.push(SRC('fin:stock'), SRC('fx:factory'));
+    }
+    if (!out.length) return null;
+    return { t: out.join('\n'), src };
+  }
+  /* 2. 입고 (원료 수불 + 육안검사) */
+  function aIn(q, tk) {
+    const [a, b, pn] = period(q, 'week'); const F = FF(); const RLi = (F && F.rawledger && F.rawledger.items) || {}; const L = [];
+    Object.keys(RLi).forEach(c => { const I = RLi[c]; if (tk.length && !hitAny(I.nm || c, tk) && !hitAny(c, tk)) return; (I.ins || []).forEach(x => { if (x[0] >= a && x[0] <= b) L.push({ d: x[0], n: rn(I.nm || c), g: x[1], sup: x[5] || '' }); }); });
+    L.sort((x, y) => x.d < y.d ? -1 : 1);
+    const out = ['**' + pn + ' 입고' + (tk.length ? ' · 「' + tk.join(' ') + '」' : '') + '** (' + md(a) + (a !== b ? '~' + md(b) : '') + ')'];
+    if (L.length) { out.push('원료 수불(이카운트 구매) ' + L.length + '건'); L.slice(0, 10).forEach((x, i) => out.push((i + 1) + '. ' + md(x.d) + ' ' + x.n + ' **' + gq(x.g) + '**' + (x.sup ? ' · ' + x.sup : ''))); if (L.length > 10) out.push('외 ' + (L.length - 10) + '건'); }
+    else out.push('원료 수불에는 이 기간 입고가 없습니다' + (F && F.rawledger ? ' (수불 자료 ' + (F.rawledger.asOf || '') + ' 기준)' : ''));
+    const es = inspEntries(); let ni = 0;
+    if (es) { const IR = []; es.forEach(e => { if (!e || e.date < a || e.date > b) return; (e.items || []).forEach(it => { if (tk.length && !hitAny(it.name, tk)) return; IR.push({ d: e.date, n: it.name, q: (it.qty || '') + (it.unit ? ' ' + it.unit : ''), p: !!it._ecPending }); }); });
+      ni = IR.length; if (IR.length) { out.push('육안검사일지 ' + IR.length + '줄'); IR.sort((x, y) => x.d < y.d ? -1 : 1).slice(0, 8).forEach((x, i) => out.push((i + 1) + '. ' + md(x.d) + ' ' + x.n + (x.q.trim() ? ' ' + x.q : '') + (x.p ? ' [[o:확인 필요]]' : ''))); if (IR.length > 8) out.push('외 ' + (IR.length - 8) + '줄'); } else out.push('육안검사일지에는 이 기간 해당 입고가 없습니다'); }
+    else out.push('육안검사일지는 아직 이 화면에서 열리지 않아 함께 보지 못했습니다. 아래 육안검사 단추로 한 번 열면 같이 찾아 드립니다.');
+    return { t: out.join('\n'), src: [SRC('raw:rledg'), SRC(ni || !es ? 'insp:list' : 'insp:eclink')] };
+  }
+  /* 3. 부족한 원료 */
+  function aShortRaw() {
+    const F = FF(); const out = []; const src = [];
+    if (!F) return { t: '공장 자료를 아직 받지 못했습니다. 잠시 뒤 다시 물어보세요.', src: [SRC('raw:rbuy')] };
+    const rb = (F.rawbuy && F.rawbuy.rows || []).filter(r => r.lv === 'red' || r.lv === 'amber').sort((x, y) => (x.lv === 'red' ? 0 : 1) - (y.lv === 'red' ? 0 : 1));
+    out.push('**원료 발주 점검** (' + (F.rawbuy && F.rawbuy.built || '') + ' 기준) 빨강 ' + ((F.rawbuy.cnt || {}).red || 0) + ' · 주황 ' + ((F.rawbuy.cnt || {}).amber || 0) + ' · 여유 ' + ((F.rawbuy.cnt || {}).green || 0));
+    if (rb.length) rb.slice(0, 8).forEach((r, i) => out.push((i + 1) + '. ' + (r.nm || r.item) + ' ' + (r.lv === 'red' ? '[[r:부족]]' : '[[o:발주 검토]]') + ' 재고 ' + gq(r.stock) + (r.short > 0 ? ' · 안전재고까지 ' + gq(r.short) + ' 모자람' : '') + (r.orderBy ? ' · 발주 권장 ' + md(r.orderBy) : '') + (r.sup ? '\n   거래처 ' + r.sup : '')));
+    else out.push('안전재고 아래로 내려간 원료는 없습니다 [[g:여유]]');
+    const rr = (F.raw && F.raw.rows || []).filter(r => r.lv === 'red' || r.lv === 'amber');
+    if (rr.length) { out.push('**생지·반제품 원료 남은 기간**'); rr.slice(0, 6).forEach((r, i) => out.push((i + 1) + '. ' + r.nm + ' ' + (r.lv === 'red' ? '[[r:' : '[[o:') + (r.weeks <= 0 ? '재고 없음' : '약 ' + N(r.weeks) + '주분') + ']] 재고 ' + N(r.stock) + (r.unit || '') + ' · 주간 ' + N(r.weekly) + (r.unit || ''))); }
+    const sn = snapNow(); const neg = sn ? (sn.s.items || []).filter(i => Number(i.qty) < 0) : [];
+    if (neg.length) out.push('전산 마이너스 원료: ' + neg.map(i => rn(i.name) + ' ' + gq(i.qty)).join(', ') + ' [[o:입력 누락 확인]]');
+    src.push(SRC('raw:rbuy'), SRC('raw:stock'));
+    return { t: out.join('\n'), src };
+  }
+  /* 4. 완제품·생지 부족 */
+  function aShortFin() {
+    const f = S.finSum || null, A = FA(); const out = []; const src = [SRC('fin:stock')];
+    const own = (A && A.factory && A.factory.need && A.factory.need.own || []).filter(r => (r.shortBox || 0) > 0 || (r.shortEa || 0) > 0);
+    if (own.length) { out.push('**앞으로 14일 출고 대비 모자란 제품** (' + md(A.factory.need.from) + '~' + md(A.factory.need.to) + ')'); own.slice(0, 8).forEach((r, i) => out.push((i + 1) + '. ' + r.nm + ' [[r:' + (r.shortBox > 0 ? r.shortBox + '박스' : (r.shortEa || 0) + '개') + ' 모자람]]' + (r.shortDate ? ' · ' + md(r.shortDate) + ' 출고분부터' : '') + ' · 출고 예정 ' + (r.dueBox || 0) + '박스')); src.push(SRC('fx:factory')); }
+    if (f && f.shorts && f.shorts.length) { out.push('**안전재고 아래 품목** ' + (f.shortN || f.shorts.length) + '개 (완제품 화면 ' + hm(f.at) + ' 기준)'); f.shorts.slice(0, 8).forEach((r, i) => out.push((i + 1) + '. ' + r.n + ' 재고 ' + r.q + r.u + ' / 안전 ' + r.sf + r.u + ' [[o:' + r.sh + r.u + ' 모자람]]')); if ((f.shortN || 0) > 8) out.push('외 ' + (f.shortN - 8) + '개'); }
+    if (!out.length) return { t: '완제품·생지 부족 자료가 아직 없습니다. 완제품·생지 화면을 한 번 열면 요약이 들어옵니다.', src };
+    return { t: out.join('\n'), src };
+  }
+  /* 5. 육안검사 */
+  function aInsp(q) {
+    const es = inspEntries();
+    if (!es) return { t: '육안검사일지가 아직 이 화면에서 열리지 않았습니다.\n아래 단추로 육안검사를 한 번 열고 다시 물어보시면 바로 세어 드립니다.', src: [SRC('insp:eclink'), SRC('insp:list')] };
+    const [a, b, pn] = period(q, 'today'); const out = [];
+    const pend = inspPending() || []; const pl = pend.map(p => ({ d: p.e && p.e.date, n: (p.it && p.it.name) || (p.row && p.row.name) || (p.r && p.r.name) || '' }));
+    if (/확인\s*필요|확인할|안\s*된|미확인|남은/.test(q) || pend.length) {
+      out.push('**육안검사 확인 필요** (자동 입력 뒤 담당자 확인 전) 전체 [[' + (pend.length ? 'o' : 'g') + ':' + pend.length + '건]]');
+      const inP = pl.filter(x => x.d >= a && x.d <= b); if (pn !== '오늘' || inP.length) out.push(pn + ' ' + inP.length + '건');
+      pl.sort((x, y) => x.d < y.d ? 1 : -1).slice(0, 8).forEach((x, i) => out.push((i + 1) + '. ' + md(x.d) + ' ' + x.n));
+      if (pl.length > 8) out.push('외 ' + (pl.length - 8) + '건');
+    }
+    const day = es.filter(e => e && e.date >= a && e.date <= b);
+    out.push('**' + pn + ' 육안검사일지** ' + day.length + '장 · ' + day.reduce((s, e) => s + (e.items || []).length, 0) + '품목');
+    day.slice(0, 6).forEach((e, i) => out.push((i + 1) + '. ' + md(e.date) + ' ' + (e.supplier || '거래처 빈칸') + ' · ' + (e.items || []).map(x => x.name).slice(0, 3).join(', ') + ((e.items || []).length > 3 ? ' 외' : '') + ' · 검사자 ' + (e.checker ? e.checker : '[[o:빈칸]]') + (e.passResult ? ' · ' + e.passResult : '')));
+    return { t: out.join('\n'), src: [SRC('insp:eclink'), SRC('insp:list')] };
+  }
+  /* 6. CCP 일지 + K-HACCP 점검 */
+  function aCcp(q) {
+    const [a, b, pn] = period(q, 'today'); const out = []; const L = (S.ccp && S.ccp.logs) || {};
+    const ks = Object.keys(L).filter(k => { const d = k.split('|')[0]; return d >= a && d <= b; }).sort();
+    out.push('**' + pn + ' CCP 일지** (' + md(a) + (a !== b ? '~' + md(b) : '') + ') ' + ks.length + '개');
+    let bad = 0, miss = 0, wait = 0, ok = 0;
+    ks.forEach((k, i) => { const g = L[k]; let st = ''; try { if (g.skip) st = '작성 안 함(해당 없음)'; else { const s = ccpState(g); const ap = typeof ccpApproved === 'function' && ccpApproved(g); if (s.bad) { bad++; st = '[[r:한계기준 이탈 ' + s.bad + ']]'; } else if (s.miss) { miss++; st = '[[o:입력 필요 ' + s.miss + '칸]]'; } else if (ap) { ok++; st = '[[g:승인됨]]'; } else if (s.done) { wait++; st = '[[o:작성 완료 · 승인 대기]]'; } else { wait++; st = '[[o:작성 완료 대기]]'; } } } catch (e) { st = '확인 필요'; }
+      if (i < 12) out.push((i + 1) + '. ' + (a !== b ? md(k.split('|')[0]) + ' ' : '') + ccpTypeName(k.split('|')[1]) + ' : ' + st + (g.who ? ' · ' + g.who : '')); });
+    if (ks.length > 12) out.push('외 ' + (ks.length - 12) + '개');
+    if (!ks.length) out.push(pn + ' CCP 일지가 아직 없습니다. 생산이 없는 날이면 정상입니다.');
+    else out.push('정리: 승인 ' + ok + ' · 대기 ' + wait + ' · 입력 필요 ' + miss + ' · 이탈 ' + bad);
+    const A = FA(); const kh = A && A.khaccp && A.khaccp[0];
+    if (kh && kh.counts) { out.push('**K-HACCP 점검** (' + (kh.when || kh.label || '') + ', ' + (kh.range || '') + ')\n미작성 ' + kh.counts.unwritten + ' · 미승인 ' + kh.counts.unapproved + ' · 이탈 ' + kh.counts.deviation); (kh.unwritten || []).slice(0, 4).forEach((u, i) => out.push('   ' + (i + 1) + '. ' + (u.title || '') + (u.note ? ' — ' + u.note : ''))); }
+    const F = FF(); const miss7 = F && F.ccp && (F.ccp.miss || []).filter(m => m.date >= addD(kst(0), -7));
+    if (miss7 && miss7.length) out.push('최근 7일 빠진 CCP: ' + miss7.slice(0, 5).map(m => md(m.date) + ' ' + m.nm + '(' + (m.lack || []).join('·') + ')').join(', '));
+    return { t: out.join('\n'), src: [SRC('ccp:pccp'), SRC('fx:factory', 'K-HACCP 점검(공장 현황)')] };
+  }
+  /* 7. 생산 */
+  function aProd(q) {
+    const [a, b, pn] = period(q, 'today'); const sl = (S.prod && S.prod.slog) || {}; const sum = {}; let n = 0;
+    Object.values(sl).forEach(x => { if (!x || x.d < a || x.d > b) return; n++; (x.l || []).forEach(([c, v]) => { sum[c] = (sum[c] || 0) + (Number(v) || 0); }); });
+    const ks = Object.keys(sum).sort((x, y) => sum[y] - sum[x]);
+    const out = ['**' + pn + ' 생산 전송** (' + md(a) + (a !== b ? '~' + md(b) : '') + ') ' + n + '번 · ' + ks.length + '품목'];
+    ks.slice(0, 12).forEach((c, i) => { const it = (() => { try { return prodItem(c); } catch (e) { return null; } })(); out.push((i + 1) + '. ' + prodName(c) + ' **' + N(sum[c]) + (it && it.unit ? it.unit : '') + '**'); });
+    if (!ks.length) out.push('이 기간에 이 앱으로 보낸 생산 기록이 없습니다. 생산실 앱에서 보낸 기록은 공유된 뒤에 보입니다.');
+    return { t: out.join('\n'), src: [SRC('prod:plog'), SRC('ccp:pccp')] };
+  }
+  /* 8. 출고 예정 */
+  function aOut(q) {
+    const A = FA(); const days = (A && A.delivery && A.delivery.days) || []; const [a, b, pn] = period(q, /이번\s*주|주간/.test(q) ? 'week' : 'today');
+    let L = days.filter(d => d.date >= a && d.date <= b); let lab = pn;
+    if (!L.length && pn === '이번 주') L = days.slice(0, 7);
+    const out = ['**' + lab + ' 출고 예정** (' + (A && A.delivery ? A.delivery.updated + ' 기준' : '자료 없음') + ')'];
+    if (!L.length) out.push('이 날짜에 잡힌 출고(미래 판매 전표)가 없습니다.');
+    L.forEach(d => { out.push(md(d.date) + ' · 거래처 **' + d.custs.length + '곳** · ' + N(d.qty) + '개' + (d.runs && d.runs.length ? ' · ' + d.runs.join(', ') + ' 코스' : '')); if (L.length <= 2) d.custs.slice(0, 8).forEach((c, i) => out.push('   ' + (i + 1) + '. ' + c.name + ' ' + c.qty + '개' + (c.top && c.top[0] ? ' — ' + cut(c.top[0], 26) : ''))); });
+    return { t: out.join('\n'), src: [SRC('fx:factory', '공장 현황(출고 예정)'), SRC('sale:pord')] };
+  }
+  /* 9. 소비기한 */
+  function aExp() {
+    const out = []; let r = null; try { r = homeRaw(); } catch (e) {}
+    if (r) { out.push('**원료 소비기한** (실사 ' + md(r.cw) + ' 기준) 지남 ' + (r.over || 0) + ' · 1개월 안 ' + ((r.m1 || 0) - (r.over || 0)) + ' · 2개월 안 ' + (r.m2 || 0)); (r.soon || []).slice(0, 6).forEach((x, i) => out.push((i + 1) + '. ' + x.name + ' ' + x.exp + ' ' + (x.dd < 0 ? '[[r:' + (-x.dd) + '일 지남]]' : '[[o:' + x.dd + '일 남음]]'))); }
+    const f = S.finSum; if (f) { out.push('**완제품·생지 소비기한** 임박 ' + (f.exp || 0) + ' · 31일 안 ' + (f.n31 || 0)); (f.loss || []).slice(0, 5).forEach((x, i) => out.push((i + 1) + '. ' + x.n + ' ' + (x.q || '') + ' 기한 ' + x.exp + ' ' + (x.k === 'expired' ? '[[r:지남 ' + x.ddt + ']]' : '[[o:' + x.ddt + ']]'))); }
+    if (!out.length) out.push('소비기한 자료가 아직 없습니다.');
+    return { t: out.join('\n'), src: [SRC('raw:fifo'), SRC('fin:expiry')] };
+  }
+  /* 10. 오늘 할 일·요약 */
+  function aTodo() {
+    const F = FF(); const out = [];
+    const td = (F && F.todo) || [];
+    if (td.length) { out.push('**오늘 챙길 일** (공장 자료 ' + (FA().built || '') + ' 기준) ' + td.length + '건'); td.slice(0, 8).forEach((x, i) => out.push((i + 1) + '. ' + (x.lv === 'red' ? '[[r:급함]] ' : x.lv === 'amber' ? '[[o:주의]] ' : '') + (x.role ? '[' + x.role + '] ' : '') + x.title)); if (td.length > 8) out.push('외 ' + (td.length - 8) + '건'); }
+    const pend = inspPending(); if (pend && pend.length) out.push('육안검사 확인 필요 [[o:' + pend.length + '건]]');
+    try { const t = kst(0); const L = S.ccp.logs || {}; const ks = Object.keys(L).filter(k => k.startsWith(t + '|')); let m = 0, w = 0; ks.forEach(k => { const g = L[k]; if (g.skip) return; const s = ccpState(g); if (s.bad || s.miss) m++; else if (!(typeof ccpApproved === 'function' && ccpApproved(g))) w++; }); if (ks.length) out.push('오늘 CCP 일지 ' + ks.length + '개 · 입력 필요·이탈 ' + m + ' · 승인 대기 ' + w); } catch (e) {}
+    try { if (saleUi && saleUi.ordNew) out.push('새 발주 접수 [[o:' + saleUi.ordNew + '건]]'); } catch (e) {}
+    if (!out.length) out.push('지금 따로 챙길 일이 보이지 않습니다.');
+    return { t: out.join('\n'), src: [SRC('fx:factory'), SRC('home')] };
+  }
+  /* 11. 발주 접수 */
+  function aOrd() { let n = 0, at = ''; try { n = saleUi.ordNew || 0; at = saleUi.ordAt ? hm(saleUi.ordAt) : ''; } catch (e) {} return { t: '**거래처 발주 접수** 새 발주 ' + (n ? '[[o:' + n + '건]]' : '[[g:0건]]') + (at ? ' (' + at + ' 확인)' : '') + '\n자세한 품목은 발주 접수 화면에서 봅니다.', src: [SRC('sale:pord'), SRC('fx:factory', '공장 현황(출고 예정)')] }; }
+  /* 12. 전달사항 */
+  function aNotice(tk) {
+    const L = Object.values(S.notices || {}).filter(n => n && !n.del && (!tk.length || hitAny(n.text, tk))).sort((a, b) => (b.ts || '') < (a.ts || '') ? -1 : 1);
+    const out = ['**전달사항** ' + L.length + '건' + (tk.length ? ' (「' + tk.join(' ') + '」)' : ' · 최근 것부터')];
+    L.slice(0, 6).forEach((n, i) => out.push((i + 1) + '. ' + hm(n.ts || n.created) + ' ' + (n.author || '') + (n.pin ? ' 📌' : '') + '\n   ' + cut(n.text, 70)));
+    return { t: out.join('\n'), src: [SRC('notice')] };
+  }
+  function aHelp() {
+    return { t: '빵봇은 앱 자료를 읽어서 답합니다. 이렇게 물어보세요.\n\n1. 재고: 「고메버터 재고 얼마야」「몽블랑 재고」\n2. 입고: 「이번 주 입고된 버터」「어제 입고」\n3. 부족: 「부족한 원료」「부족한 완제품」\n4. 육안검사: 「오늘 육안검사 확인 필요 몇 건」\n5. 일지: 「CCP 일지 오늘 됐어?」「어제 CCP」\n6. 생산: 「오늘 생산」「이번 주 생산」\n7. 출고: 「오늘 출고 예정」「내일 출고」\n8. 소비기한: 「소비기한 임박」\n9. 요약: 「오늘 할 일 알려줘」\n10. 전달사항: 「전달사항 보여줘」\n\n빵봇은 보기만 합니다. 재고·일지·이카운트 값은 바꾸지 않습니다.', src: [] };
+  }
+  /* 낱말 찾기 (뜻을 못 알아들었을 때) */
+  function aFind(tk) {
+    if (!tk.length) return null;
+    const st = aStock('', tk); if (st) return st;
+    const out = []; const src = [];
+    const es = inspEntries(); if (es) { const IR = []; es.forEach(e => (e.items || []).forEach(it => { if (hitAny(it.name, tk)) IR.push({ d: e.date, n: it.name, q: (it.qty || '') + (it.unit ? ' ' + it.unit : '') }); })); if (IR.length) { out.push('**육안검사일지에서 찾음** ' + IR.length + '줄 (최근 것부터)'); IR.sort((a, b) => a.d < b.d ? 1 : -1).slice(0, 6).forEach((x, i) => out.push((i + 1) + '. ' + md(x.d) + ' ' + x.n + ' ' + x.q)); src.push(SRC('insp:list')); } }
+    const td = (FF() && FF().todo) || []; const tdh = td.filter(x => hitAny(x.title + ' ' + (x.detail || ''), tk)); if (tdh.length) { out.push('**오늘 챙길 일에서 찾음**'); tdh.slice(0, 4).forEach((x, i) => out.push((i + 1) + '. ' + x.title)); src.push(SRC('fx:factory')); }
+    return out.length ? { t: out.join('\n'), src } : null;
+  }
+
+  /* ── 질문 뜻 읽기 ── */
+  function answer(q0) {
+    const q = String(q0).toLowerCase(); const tk = toks(q0);
+    if (/뭘\s*물|뭐\s*물|무엇을|도움말|사용법|할\s*수\s*있|어떻게\s*써|기능/.test(q)) return aHelp();
+    if (/육안|입고\s*검사|검사\s*일지|검사일지/.test(q)) return aInsp(q);
+    if (/ccp|씨씨피|haccp|해썹|일지.*(됐|썼|작성|승인|빠|완료)|금속\s*검출|급냉|급속\s*냉동|오븐\s*가열|크림\s*배합/.test(q)) return aCcp(q);
+    if (/전달\s*사항|공지|특이\s*사항/.test(q)) return aNotice(tk.filter(t => !/전달사항|공지|특이사항|보여/.test(t)));
+    if (/소비\s*기한|유통\s*기한|기한\s*(임박|지난|지남)|폐기/.test(q) && !tk.length) return aExp();
+    if (/출고|배송|나가는/.test(q)) return aOut(q);
+    if (/발주\s*(접수|들어|온|왔)|주문\s*(들어|온|왔|접수)|새\s*발주/.test(q)) return aOrd();
+    if (/부족|모자|떨어|바닥|발주\s*(필요|해야|할)|마이너스/.test(q)) { if (/완제품|생지|박스|제품|빵/.test(q) && !/원료/.test(q)) return aShortFin(); if (tk.length) { const s = aStock(q0, tk); if (s) return s; } return aShortRaw(); }
+    if (/입고|들어온|들어왔|구매/.test(q)) return aIn(q, tk);
+    if (/생산|만든|만들었/.test(q)) return aProd(q);
+    if (/할\s*일|급한|챙길|요약|브리핑|현황|오늘\s*(뭐|어때)/.test(q)) return aTodo();
+    if (/소비\s*기한|유통\s*기한/.test(q)) return aExp();
+    if (tk.length) { const s = aStock(q0, tk); if (s) return s; const f = aFind(tk); if (f) return f; }
+    return { t: '「' + cut(q0, 30) + '」에 맞는 자료를 찾지 못했습니다.\n품목 이름을 넣어 「○○ 재고」처럼 물어보시거나 아래 단추를 눌러 보세요.\n(빵봇은 앱에 있는 재고·입고·일지·출고 자료만 봅니다)', src: [], note: '「뭘 물어볼 수 있어?」를 누르면 물어볼 수 있는 것을 보여 드립니다.' };
+  }
+  function ask(q) {
+    C.msgs.push({ r: 'u', t: q }); let a;
+    try { a = answer(q) || { t: '자료를 찾지 못했습니다.', src: [] }; } catch (e) { a = { t: '답을 만들다 문제가 생겼습니다. 화면을 새로 고친 뒤 다시 물어보세요.\n(' + (e && e.message || e) + ')', src: [] }; }
+    C.msgs.push({ r: 'b', t: a.t, src: a.src, note: a.note }); saveC();
+    if (!document.body.classList.contains('bb-on')) open(); else render();
+  }
+  window.__bb = { ver: BB_VER, open, close, ask, answer, go, toks, period };
+})(); } catch (e) { console.warn('v303 빵봇', e); }
 
 </script>
 <script>

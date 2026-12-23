@@ -475,3 +475,16 @@
 - 주소: https://lee1812-oss.github.io/wonryo/insp.html (manifest insp.webmanifest, 아이콘은 admin_*.png 재사용).
 - index.html 안에서는 INSP_APP이 없어 아무 일도 안 함. 블록 버전은 insp_patch.js의 IA_VER.
 - 남은 일: 김명우 과장 PC를 이 주소로 바꾸기(원격, 과장님 화면 공유 코드 필요) — 바꾸기 전에 단독 파일의 「JSON 백업 저장」을 받아 12/11 이후 과장님 입력분을 공유 저장소에 합칠 것(불러오기는 v091 ②로 공유 값 우선이라 올라가지 않음 → 12/10처럼 조조가 합치기). P270(CDI 버터 행)도 그때.
+
+## 🍞 빵봇 도우미 v303 (2026-12-23 조조, 이혜영 상무님 「통합 재고관리에 조조에게 묻기처럼 빵봇이라는 이름을 붙여서 기능을 추가해줘」)
+- 화면: 오른쪽 아래 「🍞 빵봇」 단추(#bbFab, z-index 30) → 오른쪽 대화창(#bbC, z-index 38, PC 460px · 700px 이하 전체 폭). 자주 묻는 질문 칩 9개, 🎤 말로 묻기(Web Speech, 지원 안 되면 숨김, 끝에 「종료」라고 말하면 바로 보냄), 답마다 📂 근거 단추 → 그 화면으로 이동(homeGo, 공장 현황은 S.ui.homeTab='factory', 전달사항은 #nbOpen 클릭). 휴대폰 아래 탭·생산 입력 장바구니(nav.tabs·.pnw-cart·#fldAutoNote)가 있으면 단추를 그 위로 올림(lift, 0.8초마다). 조조 상황실 「조조에게 묻기」(sc_ui.js) 사용감을 따름.
+- 코드: app-code 맨 끝 「v303 · 🍞 빵봇」 블록 하나(bbBot) + 블록이 만드는 <style id="bbStyle">. 블록을 빼면 v302와 같음. 시험 창구 window.__bb (answer(q)·ask(q)·go(t)·open·close·toks·period).
+- 읽는 자료(쓰기 없음): 전산재고 S.snapshots 최신 · 원료 발주 FAC.factory.rawbuy.rows(단가 필드는 읽지 않음) · 원료 수불 FAC.factory.rawledger.items(ins = 입고) · 생지 원료 남은 기간 FAC.factory.raw · 완제품 FAC.stock.rows·FAC.factory.need.own·S.finSum · 육안검사 inspFrame 의 entries·ecPendingRows()(같은 출처라 contentWindow.eval, 육안검사 창이 아직 안 열렸으면 「한 번 열어 달라」고 답) · CCP S.ccp.logs + ccpState/ccpApproved · K-HACCP 점검 FAC.khaccp[0] · 최근 빠진 CCP FAC.factory.ccp.miss · 생산 S.prod.slog · 출고 예정 FAC.delivery.days · 할 일 FAC.factory.todo · 발주 접수 saleUi.ordNew · 전달사항 S.notices · 소비기한 homeRaw()·S.finSum.loss.
+- 질문 뜻(answer): 도움말 → 육안검사 → CCP·HACCP → 전달사항 → 소비기한 → 출고 → 발주 접수 → 부족(완제품/원료) → 입고 → 생산 → 할 일·요약 → 품목 낱말이면 재고 → 육안검사·할 일에서 낱말 찾기. 기간 말(오늘·어제·그저께·내일·모레·이번 주·지난주·다음 주·이번 달·최근 7일)은 period().
+- 저장: 대화 기록만 이 기기 localStorage 'bb_chat_v1'(최근 30개). S·공유 저장소·이카운트·육안검사 자료에 쓰지 않음(12/23 시험: 질문 13개 답 만들 때 네트워크 POST 0건, localStorage는 bb_chat_v1만). 근거 단추로 화면을 열면 그 화면이 평소 메뉴를 누른 것과 똑같이 동작함.
+- 전용 앱: window.FIELD_APP·SILSA_APP·INSP_APP 이면 아무것도 안 만듦(생산실 키오스크·금요일 실사·육안검사 전용 앱에는 빵봇 없음). app-code 는 로그인 뒤에만 실행되므로 로그인 전에는 단추가 없음.
+- AI 문장 답: 이번 판은 꺼짐(키를 저장소·HTML에 넣지 않음). 켜는 길(설계만, 서버 배포 안 함):
+  1. 사내 대화 Apps Script(「빵을그리다 사내 대화 (앱)」, 이카운트 중계와 분리)에 새 파일 bb_ai.gs — action 'bbAsk' {key, q, ctx}. key 는 team_chat 과 같은 KEY_HASH 비교(로그인한 앱만 호출).
+  2. 키는 스크립트 속성 BB_AI_KEY(Gemini), 켜기 BB_AI_ON=true, 하루 300번(속성 bb:day·bb:n). 상무님이 편집기 › 프로젝트 설정 › 스크립트 속성에 직접 넣고 새 버전 배포.
+  3. 앱은 규칙 답(위 answer 결과 글)을 ctx 로만 보냄(최대 6KB) — 질문과 관련된 화면 자료만, 단가·거래처 단가표·열쇠는 애초에 안 넣고, 주민번호·계좌·전화·열쇠 모양은 보내기 전에 가림. 규칙 답이 「찾지 못했습니다」일 때나 「AI로 풀어서」 단추를 눌렀을 때만 호출.
+  4. 앱 쪽은 BB_AI 상수와 TC_URL 재사용으로 켬(다음 판).
