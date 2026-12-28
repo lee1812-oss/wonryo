@@ -11,7 +11,7 @@
    - 이 화면은 보기만 한다. 공유 저장소·이카운트에 아무것도 쓰지 않는다. 지우려면 field.html의 field_ec2chk.js 불러오기 줄과 a[9]를 빼면 된다. */
 (function () {
   if (!window.FIELD_APP) return;
-  const VER = 'v001', BUILT = '2026-12-28 20:10';
+  const VER = 'v002', BUILT = '2026-12-28 20:20';   /* v002: 박스·낱개·비상품 묶음 통합 표시(상무님 「통합으로 보면 된다」) */
   const DAYS = 10;
   const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const inner = r => { try { const o = JSON.parse(r.note || '{}'); return typeof o.n === 'string' ? JSON.parse(o.n || '{}') : (o.n || {}); } catch (e) { return {}; } };
@@ -119,7 +119,7 @@
     /* ③ 조조가 나눈 값 */
     h += '<h3>3. 조조가 이카운트에 넣으려고 제품별로 나눈 값 (붙여넣기 자료)</h3>';
     if (!K) h += '<div class="pb">' + (S.oldChk ? '키오스크가 조조 점검 뒤에 다시 저장돼서, 예전 점검 값은 보여 주지 않습니다. 21:00에 지금 값으로 다시 나눕니다.' : '아직 조조가 이 날 자료를 만들지 않았습니다(21:00에 만듭니다).') + '</div>';
-    else (K.plan || []).forEach(p => { const x = !(p.cons || []).length; h += '<div class="pb' + (x ? ' x' : '') + '"><b>' + E(p.n || N[p.c] || p.c) + '</b> <span class="c">' + E(p.c) + '</span> · 수량 <b>' + fmt(p.q) + '</b>' + (x ? ' — <b style="color:#B71C1C">원료 줄 없음 → 이 제품은 넣을 수 없음</b>' : '');
+    else (K.plan || []).forEach(p => { const m = !(p.cons || []).length && p.mem; const x = !(p.cons || []).length && !m; h += '<div class="pb' + (x ? ' x' : '') + '"><b>' + E(p.n || N[p.c] || p.c) + '</b> <span class="c">' + E(p.c) + '</span> · 수량 <b>' + fmt(p.q) + '</b>' + (x ? ' — <b style="color:#B71C1C">원료 줄 없음 → 이 제품은 넣을 수 없음</b>' : '') + (m ? ' — <b style="color:#1B5E20">생산 수량만 넣음 · 원료는 「' + E(N[p.mem] || p.mem) + '」 줄에 함께(묶음 통합)</b>' : '');
       if (!x) { h += '<table><tbody>'; p.cons.forEach(z => { h += '<tr><td>' + E(z.n || '') + '</td><td class="c">' + E(z.c) + '</td><td class="n">' + fmt(z.q) + '</td></tr>'; }); h += '</tbody></table>'; }
       h += '</div>'; });
     /* ④ 상태 */

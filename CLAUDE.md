@@ -513,3 +513,5 @@
 - 자료: plog ec2chk~날짜(사무실 PC aside_tools\ecount_prod2_prep\prod2_prep.js v005가 붙여넣기 자료 만들 때 올림), ec2run~날짜(prod2_auto.js v002 자동 입력 결과). reqTs가 지금 ec2req.ts와 같을 때만 같은 값으로 보여 줌(다르면 「다시 저장됨 — 21:00에 다시 점검」). ec2done이 req 뒤면 완료(띠 없음), 저장 뒤 키오스크가 다시 저장되면 빨강 「전표 정정 필요」.
 - field_patch.js: ECOUNT 블록에 window.__ec2CurD(지금 보는 날짜) 한 줄 추가. field.html 불러오기 a[9]. 지우려면 그 줄과 a[9]만 빼면 됨.
 - 버전: field.html FIELD_STAFF_VER·field_patch.js FHX_VER v052, sw.js wonryo-v320(ASSETS에 field_ec2chk.js). 설명영상: 영향 없음(입력 순서·저장 방식 변경 없음, 미반영 날에만 뜨는 안내 띠).
+
+- field_ec2chk.js v002 (2026-12-28 20:20, 이혜영 상무님 「박스와 비상품 낱개 생산에 쓴 생지를 입력했으니 통합으로 보면 된다」): 조조 도구 prod2_prep v007이 박스·낱개·비상품을 한 묶음으로 보고 원료는 박스 줄에 모두, 낱개·비상품은 생산 수량만 넣음. 확인 화면에 「생산 수량만 넣음 · 원료는 박스 줄에 함께(묶음 통합)」 초록 표시. 서로 다른 제품 사이 나누기는 ECOUNT 입력 화면 평소 사용량(__ec2Std) 비율.
