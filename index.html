@@ -1451,7 +1451,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
    ═════════════════════════════════════════════════════════════ */
 const APP_NAME = '원료수불부';
 const FILE_NAME = '통합재고관리';   /* v052: 내보내는 파일 이름은 플랫폼 이름으로 */
-const APP_VER = '303'; const APP_BUILT = '2026-12-23 14:52'; /* v303 (2026-12-23): 🍞 빵봇 도우미 — 오른쪽 아래 단추, 앱 자료에서 찾아 답하고 근거 화면으로 이동(읽기 전용) */ /* v302 (2026-12-16): 새 회사 로고(빵을그리다) 반영 — 동기화 표시·인쇄 머리 로고 */ /* v301 (2026-12-08): 오븐 한계기준표에 「밀소금빵」 이름 추가 — DB114 DB.구운 밀소금빵 BOX = K-HACCP 「D.구운 냉동 소금빵 BOX」(12/03 확인)인데 이름이 달라 「기준표에 없는 제품」 이탈로 뜨던 문제. 기준값 170±3℃·15±3분·품온 85~99℃는 그대로 */   /* v154: 머리글에 버전·업데이트 시각 표시 — 배포할 때마다 함께 바꿈 */
+const APP_VER = '304'; const APP_BUILT = '2026-12-28 19:03'; /* v304 (2026-12-28): 📦 안전재고 점검 — 통합 대시보드 하위 화면, Aside 매일 3주 점검(safety.enc.json) 읽기 전용 */ /* v303 (2026-12-23): 🍞 빵봇 도우미 — 오른쪽 아래 단추, 앱 자료에서 찾아 답하고 근거 화면으로 이동(읽기 전용) */ /* v302 (2026-12-16): 새 회사 로고(빵을그리다) 반영 — 동기화 표시·인쇄 머리 로고 */ /* v301 (2026-12-08): 오븐 한계기준표에 「밀소금빵」 이름 추가 — DB114 DB.구운 밀소금빵 BOX = K-HACCP 「D.구운 냉동 소금빵 BOX」(12/03 확인)인데 이름이 달라 「기준표에 없는 제품」 이탈로 뜨던 문제. 기준값 170±3℃·15±3분·품온 85~99℃는 그대로 */   /* v154: 머리글에 버전·업데이트 시각 표시 — 배포할 때마다 함께 바꿈 */
 try { const hv = document.getElementById('hVer'); if (hv) { hv.textContent = `v${APP_VER} · ${APP_BUILT} 업데이트`; hv.title = '현재 열려 있는 통합 재고관리 버전과 마지막 업데이트 시각'; } } catch (e) {}
 const STORE_KEY = 'wonryo_subulbu_v1';
 
@@ -11827,6 +11827,196 @@ body.bb-on #bbC{display:flex}
   window.__bb = { ver: BB_VER, open, close, ask, answer, go, toks, period };
 })(); } catch (e) { console.warn('v303 빵봇', e); }
 
+
+/* ═══════════════════════════════════════════════════════════════
+   v304 · 2026-12-28 이혜영 상무님 요청 「매일 쉽게 조회하고 파악하기 좋게 통합재고관리에 메뉴」
+   통합 대시보드 › 📦 안전재고 점검
+   · 자료: Aside 루틴 No.64(월~금 19:00)가 김기수 차장 일일 보고와 같은 완제품 실물(이 앱 공유 저장소) − 이카운트 3주 출고 주문으로
+     안전재고 기준(상무님 12/28 결정)에 모자라는 완제품·원부재료를 계산해 lee1812-oss.github.io/drawbread/safety.enc.json 으로 올림.
+     열쇠는 공장 현황과 같은 facKey() — 로그인한 기기만 풀 수 있음. 배합 숫자·박스당 원료량은 파일에 없음.
+   · 읽기 전용 화면. 이 앱의 재고·설정은 바꾸지 않음.
+   ═══════════════════════════════════════════════════════════════ */
+try { (function sfSafety() {
+  if (window.FIELD_APP || window.SILSA_APP || window.INSP_APP || window.__safLoad) return;
+  let SAF = null, SAF_AT = 0, SAF_ERR = '', SAF_BUSY = null;
+  try { const c = JSON.parse(localStorage.getItem('wonryo_saf_v1') || 'null'); if (c && c.d) SAF = c.d; } catch (e) { }
+  function safLoad(force) {
+    if (SAF_BUSY) return SAF_BUSY;
+    if (!force && SAF && Date.now() - SAF_AT < 5 * 60e3) return Promise.resolve(SAF);
+    SAF_BUSY = (async () => {
+      try {
+        const k = await facKey(); if (!k) throw new Error('로그인(재고 비밀번호) 후에 볼 수 있어요');
+        const r = await fetch('https://lee1812-oss.github.io/drawbread/safety.enc.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) throw new Error(r.status === 404 ? '아직 점검 자료가 올라오지 않았어요 (매일 월~금 19:00에 올라와요)' : '점검 자료를 받지 못했어요 (' + r.status + ')');
+        const e = await r.json(); const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+        const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(k), 'PBKDF2', false, ['deriveKey']);
+        const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b(e.salt), iterations: 100000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        SAF = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b(e.iv) }, key, b(e.ct)))); SAF_AT = Date.now(); SAF_ERR = '';
+        try { localStorage.setItem('wonryo_saf_v1', JSON.stringify({ at: SAF_AT, d: SAF })); } catch (x) { }
+      } catch (err) { SAF_ERR = err && err.name === 'OperationError' ? '자료 열쇠가 맞지 않아요 — 조조(Aside)에게 알려 주세요' : String((err && err.message) || err); }
+      finally { SAF_BUSY = null; }
+      return SAF;
+    })();
+    return SAF_BUSY;
+  }
+  const WK = '일월화수목금토';
+  const md = s => { if (!s) return ''; const m = String(s).match(/(\d{4})-(\d{2})-(\d{2})/); if (!m) return esc(s); const d = new Date(+m[1], +m[2] - 1, +m[3]); return `${+m[2]}/${+m[3]}(${WK[d.getDay()]})`; };
+  const nf = v => v == null || v === '' ? '-' : Number(v).toLocaleString('ko-KR');
+  const qty = (v, u) => `<span class="sf-nw">${nf(v)}${u === 'g' ? 'g' : ' ' + esc(u || '')}</span>`;
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const finLv = j => /주문 부족/.test(j) ? 'red' : /안전재고 부족/.test(j) ? 'amber' : 'ok';
+  const rawLv = j => j === '부족' ? 'red' : /확인/.test(j) ? 'amber' : 'ok';
+  const LVTXT = { red: '빨강', amber: '주황', ok: '초록' };
+
+  function css() {
+    if (document.getElementById('sfCss')) return; const st = document.createElement('style'); st.id = 'sfCss';
+    st.textContent = `
+.sf{font-size:17px;color:var(--ink,#1d2327)}
+.sf .sf-nw{white-space:nowrap}
+.sf-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0 12px}
+.sf-head h2{font-size:22px;font-weight:800;margin:0}
+.sf-head .meta{flex:1;min-width:240px;font-size:15px;color:#3d464d;line-height:1.5}
+.sf-btn{min-height:54px;padding:0 18px;border-radius:10px;border:1px solid var(--line,#d5dbe0);background:var(--paper,#fff);font-size:16px;font-weight:700;cursor:pointer;color:var(--ink,#1d2327)}
+.sf-btn:hover{border-color:var(--brand,#173f4b)}
+.sf-warn{background:#fff4e5;border:1px solid #f0b45a;color:#7a4a00;border-radius:10px;padding:12px 14px;margin:0 0 12px;font-weight:700;line-height:1.5}
+.sf-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.sf-k{border:1px solid var(--line,#d5dbe0);border-radius:12px;padding:12px 14px;background:var(--paper,#fff);text-align:left;cursor:pointer;min-height:54px}
+.sf-k .l{font-size:15px;font-weight:700;color:#3d464d}.sf-k .v{font-size:32px;font-weight:800;line-height:1.15}
+.sf-k.red{border-left:6px solid #c62828}.sf-k.red .v{color:#c62828}
+.sf-k.amber{border-left:6px solid #e08600}.sf-k.amber .v{color:#b36200}
+.sf-k.ok{border-left:6px solid #2e7d32}.sf-k.ok .v{color:#2e7d32}
+.sf h3{font-size:19px;font-weight:800;margin:18px 0 10px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.sf h3 small{font-size:14px;font-weight:600;color:#4a545b}
+.sf-fin{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.sf-c{border:1px solid var(--line,#d5dbe0);border-radius:12px;background:var(--paper,#fff);padding:14px 16px;border-top:6px solid #2e7d32}
+.sf-c.red{border-top-color:#c62828}.sf-c.amber{border-top-color:#e08600}
+.sf-ct{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:10px}
+.sf-ct b{font-size:19px}
+.sf-tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:14px;font-weight:800;white-space:nowrap}
+.sf-tag.red{background:#fde8e8;color:#b71c1c}.sf-tag.amber{background:#fff1dc;color:#9a5300}.sf-tag.ok{background:#e6f4e7;color:#1b5e20}
+.sf-eq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center;background:#f5f7f8;border-radius:10px;padding:10px 6px;margin-bottom:10px}
+.sf-eq .l{font-size:14px;color:#4a545b;font-weight:700}.sf-eq .v{font-size:23px;font-weight:800}
+.sf-eq .v.neg{color:#c62828}
+.sf-line{font-size:16px;line-height:1.6;margin:2px 0}
+.sf-line.big{font-weight:800}.sf-line.red{color:#b71c1c;font-weight:800}
+.sf-c details{margin-top:8px;font-size:15px}.sf-c summary{cursor:pointer;font-weight:700;color:#173f4b;min-height:36px;display:flex;align-items:center}
+.sf-ord{width:100%;border-collapse:collapse;margin-top:4px}.sf-ord td{padding:5px 4px;border-top:1px solid #e6eaed}.sf-ord td:last-child{text-align:right;white-space:nowrap;font-weight:700}
+.sf-seg{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.sf-seg button{min-height:54px;padding:0 16px;border-radius:10px;border:1px solid var(--line,#d5dbe0);background:#fff;font-size:16px;font-weight:700;cursor:pointer;color:#1d2327}
+.sf-seg button.on{background:#173f4b;color:#fff;border-color:#173f4b}
+.sf-tw{overflow-x:auto;border:1px solid var(--line,#d5dbe0);border-radius:12px;background:#fff}
+.sf-t{width:100%;border-collapse:collapse;font-size:16px;min-width:860px}
+.sf-t th{background:#e8edf3;color:#17324f;font-weight:800;padding:10px 8px;text-align:left;white-space:nowrap;font-size:15px}
+.sf-t td{padding:10px 8px;border-top:1px solid #e6eaed;vertical-align:top;line-height:1.45;word-break:keep-all;overflow-wrap:break-word}
+.sf-t td.sup{white-space:nowrap}
+.sf-t td.n{text-align:right;white-space:nowrap}.sf-t td.c{text-align:center;white-space:nowrap}
+.sf-t td.need{font-weight:800;white-space:nowrap}
+.sf-t td.why{font-size:14.5px;color:#3d464d;word-break:keep-all}
+.sf-pol{border:1px solid var(--line,#d5dbe0);border-radius:12px;background:#fff;padding:12px 16px}
+.sf-pol ol{margin:6px 0;padding-left:22px}.sf-pol li{line-height:1.7}
+.sf-pol .note{font-size:15px;color:#3d464d;line-height:1.6;margin-top:8px}
+.sf-empty{padding:18px;text-align:center;color:#3d464d}
+@media (max-width:760px){.sf-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.sf-fin{grid-template-columns:1fr}.sf-head h2{font-size:20px}}
+@media print{.sf-btn,.sf-seg,.fx-nav{display:none}.sf-c,.sf-t tr{break-inside:avoid}}`;
+    document.head.appendChild(st);
+  }
+
+  function finCard(f) {
+    const lv = finLv(f.judge);
+    const ords = (f.orders || []).map(o => `<tr><td class="sf-nw">${md(o.d)}</td><td>${esc(o.c || '')}</td><td>${nf(o.q)} ${esc(f.unit)}</td></tr>`).join('');
+    const tgt = f.finT ? `${nf(f.finT)} ${esc(f.unit)}${f.key === 'gul' && f.finT ? ' (10배합)' : ''}` : '두지 않음 (원부재료로 보유)';
+    const src = f.finTsrc && /확정 전/.test(f.finTsrc) ? ' <span class="sf-tag amber">확정 전 · 앱 값</span>' : '';
+    let need = '';
+    if (f.prodNeed > 0) need = `<div class="sf-line big">생산 필요: <span class="sf-nw">${nf(f.prodNeed)} ${esc(f.prodUnit || f.unit)}</span></div>`;
+    const out = f.outDay ? `<div class="sf-line red">${md(f.outDay)} 출고분부터 모자람</div>` : '';
+    return `<div class="sf-c ${lv}">
+  <div class="sf-ct"><b>${esc(f.nm)}</b><span class="sf-tag ${lv}">${esc(f.judge)}</span></div>
+  <div class="sf-eq"><div><div class="l">실물</div><div class="v">${nf(f.phys)}</div></div><div><div class="l">3주 주문</div><div class="v">− ${nf(f.ord)}</div></div><div><div class="l">3주 뒤</div><div class="v${f.after < 0 ? ' neg' : ''}">${nf(f.after)}</div></div></div>
+  <div class="sf-line">단위: ${esc(f.unit)} · 실물 기준 <span class="sf-nw">${esc(f.physAt || '')}</span></div>
+  <div class="sf-line">완제품 안전재고: <span class="sf-nw">${tgt}</span>${src}</div>
+  <div class="sf-line">원부재료 안전재고: <span class="sf-nw">${nf(f.rawT)} ${f.key === 'gul' ? '배합분' : '박스분'}</span></div>
+  ${need}${out}
+  ${ords ? `<details><summary>3주 주문 ${f.orders.length}건 보기</summary><table class="sf-ord">${ords}</table></details>` : '<div class="sf-line" style="color:#4a545b">3주 안 주문 없음</div>'}
+</div>`;
+  }
+
+  function rawRows(list) {
+    if (!list.length) return '<tr><td colspan="8" class="sf-empty">해당 원료가 없습니다</td></tr>';
+    return list.map((r, i) => { const lv = rawLv(r.judge); return `<tr>
+<td class="c">${i + 1}</td><td><b>${esc(r.nm)}</b></td><td>${esc(r.use || '')}</td><td class="n">${qty(r.stock, r.unit)}</td>
+<td class="c"><span class="sf-tag ${lv}">${esc(r.judge)}</span></td><td class="need">${r.shortPk ? nf(r.shortPk) + esc(r.ordU || '') : '-'}</td>
+<td class="why">${esc(r.basis || '')}</td><td class="sup">${esc(r.sup || '')}</td></tr>`; }).join('');
+  }
+
+  function render(box) {
+    css(); box = box || $('#homeBox'); if (!box) return;
+    const nav = fxNav('safety');
+    const L = SAF;
+    if (!L) {
+      box.innerHTML = nav + `<div class="sf"><div class="sf-head"><h2>📦 안전재고 3주 점검</h2></div><div class="card"><div class="sf-empty">${SAF_ERR ? esc(SAF_ERR) : '점검 자료를 불러오는 중…'}</div></div></div>`;
+      fxBindNav(); if (!SAF_ERR) safLoad(true).then(() => { if (S.ui.menu === 'home' && S.ui.homeTab === 'safety') render(); });
+      return;
+    }
+    if (Date.now() - SAF_AT > 5 * 60e3) safLoad().then(() => { if (S.ui.menu === 'home' && S.ui.homeTab === 'safety') render(); });
+    const fin = L.fin || [], raws = L.raws || [];
+    const finBad = fin.filter(f => finLv(f.judge) !== 'ok');
+    const rS = raws.filter(r => r.judge === '부족'), rC = raws.filter(r => /확인/.test(r.judge)), rO = raws.filter(r => rawLv(r.judge) === 'ok');
+    const flt = S.ui.sfRaw || 'short';
+    const rl = flt === 'short' ? rS : flt === 'check' ? rC : raws;
+    const stale = L.today !== today();
+    const physDay = String(L.physAt || '').slice(0, 10);
+    const pol = L.policy || {};
+    const polLi = (pol.products || []).filter(p => !p.helper).map(p => {
+      const fin = p.key === 'gul' ? `완제품 ${nf(p.finBatch)}배합` : p.fin ? `완제품 ${nf(p.fin)}${esc(p.unit)}` : p.fin === null ? `완제품 확정 전(지금은 앱 값 ${nf(p.finApp)}${esc(p.unit)}로 점검)` : '완제품 두지 않음';
+      const raw = p.key === 'gul' ? `원부재료 ${nf(p.rawBatch)}배합분` : `원부재료 ${nf(p.raw)}박스분`;
+      return `<li><b>${esc(p.nm)}</b>: ${fin} + ${raw}</li>`;
+    }).join('');
+    box.innerHTML = nav + `<div class="sf">
+<div class="sf-head"><h2>📦 안전재고 3주 점검</h2>
+ <div class="meta"><span class="sf-nw">실물 <b>${esc(L.physAt || '')}</b> 기준</span> · <span class="sf-nw">주문 <b>${md(L.today)} ~ ${md(L.until)}</b></span><br><span class="sf-nw">점검 ${esc(L.built || '')}</span> · <span class="sf-nw">매일 월~금 19:00 자동 갱신</span></div>
+ <button class="sf-btn" id="sfRe">↻ 다시 받기</button></div>
+${stale ? `<div class="sf-warn">⚠ 오늘 점검 전입니다. 마지막 점검(${esc(L.built || '')}) 자료를 보여 드립니다. 오늘 실물이 입력되면 19:00에 새로 갱신됩니다.</div>` : ''}
+${!stale && physDay && physDay !== L.today ? `<div class="sf-warn">⚠ 오늘 실물 입력 전 — 마지막 실물(${esc(L.physAt)}) 기준입니다.</div>` : ''}
+<div class="sf-kpi">
+ <button class="sf-k ${finBad.length ? 'red' : 'ok'}" data-sfgo="fin"><div class="l">완제품 부족</div><div class="v">${finBad.length}<small style="font-size:16px"> / ${fin.length}</small></div></button>
+ <button class="sf-k ${rS.length ? 'red' : 'ok'}" data-sfgo="short"><div class="l">원부재료 부족</div><div class="v">${rS.length}</div></button>
+ <button class="sf-k ${rC.length ? 'amber' : 'ok'}" data-sfgo="check"><div class="l">확인 필요</div><div class="v">${rC.length}</div></button>
+ <button class="sf-k ok" data-sfgo="all"><div class="l">원부재료 충분</div><div class="v">${rO.length}</div></button>
+</div>
+<h3 id="sfFin">1. 완제품 <small>실물 − 3주 주문 = 3주 뒤 · 안전재고에 못 미치면 생산 필요</small></h3>
+<div class="sf-fin">${fin.map(finCard).join('')}</div>
+<h3 id="sfRaw">2. 원부재료 <small>3주 생산 필요분 + 원부재료 안전재고만큼 만들 수 있는지 · 더 필요는 발주 단위</small></h3>
+<div class="sf-seg">
+ <button data-sfr="short" class="${flt === 'short' ? 'on' : ''}">부족 ${rS.length}</button>
+ <button data-sfr="check" class="${flt === 'check' ? 'on' : ''}">확인 필요 ${rC.length}</button>
+ <button data-sfr="all" class="${flt === 'all' ? 'on' : ''}">전체 ${raws.length}</button>
+</div>
+<div class="sf-tw"><table class="sf-t"><thead><tr><th>No</th><th>원료</th><th>쓰는 제품</th><th style="text-align:right">재고</th><th style="text-align:center">판정</th><th>더 필요</th><th>재고 근거</th><th>매입처</th></tr></thead>
+<tbody>${rawRows(rl)}</tbody></table></div>
+${(L.notes || []).length ? `<h3>3. 특이사항</h3><div class="sf-pol"><ol>${L.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ol></div>` : ''}
+<h3>${(L.notes || []).length ? 4 : 3}. 안전재고 기준 <small>이혜영 상무님 결정 2026-12-28</small></h3>
+<div class="sf-pol"><ol>${polLi}</ol>
+ <div class="note">※ 판정 — 「주문 부족」 = 3주 주문을 실물로 못 채움, 「안전재고 부족」 = 주문은 되지만 3주 뒤 안전재고 아래.<br>
+ ※ 실물은 김명우 과장 입력(김기수 차장 일일 보고와 같은 자료), 주문은 이카운트 출고 예정입니다.<br>
+ ※ 원부재료 재고는 금요일 실사(${esc(L.silsaLast || '')}) 값이고, 실사에서 빠진 원료는 「재고 근거」에 적었습니다.<br>
+ ※ 배합 숫자·필요량은 보안상 이 화면에 넣지 않습니다. PDF는 조조 상황실 PDF 탭에 있습니다.</div></div>
+</div>`;
+    fxBindNav();
+    const re = $('#sfRe'); if (re) re.onclick = () => { re.textContent = '받는 중…'; safLoad(true).then(() => render()); };
+    $$('#homeBox [data-sfr]').forEach(b => b.onclick = () => { S.ui.sfRaw = b.dataset.sfr; save(); render(); });
+    $$('#homeBox [data-sfgo]').forEach(b => b.onclick = () => {
+      const g = b.dataset.sfgo; if (g === 'fin') { const t = $('#sfFin'); if (t) t.scrollIntoView({ behavior: 'smooth' }); return; }
+      S.ui.sfRaw = g; save(); render(); const t = $('#sfRaw'); if (t) t.scrollIntoView({ behavior: 'smooth' });
+    });
+  }
+  window.renderSafety = render; window.__safLoad = safLoad; window.__safSet = d => { SAF = d; SAF_AT = Date.now(); SAF_ERR = ''; };
+
+  /* 메뉴 연결: 통합 대시보드 하위 화면에 「📦 안전재고 점검」 */
+  const ICO_SF = '<svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>';
+  const _hi = homeItems; homeItems = function () { const it = _hi.apply(this, arguments); const at = it.findIndex(x => x[0] === 'night'); it.splice(at < 0 ? it.length : at, 0, ['safety', '안전재고 점검', ICO_SF]); return it; };
+  const _nav = fxNav; fxNav = function (cur) { const h = _nav.call(this, cur); const btn = '<button data-fxgo="safety" class="' + (cur === 'safety' ? 'on' : '') + '">📦 안전재고 점검</button>'; const i = h.indexOf('<button data-fxgo="night"'); return i < 0 ? h.replace(/<\/div>$/, btn + '</div>') : h.slice(0, i) + btn + h.slice(i); };
+  const _rh = renderHome; renderHome = function () { if ((S.ui.homeTab || 'home') === 'safety') { render(); return; } return _rh.apply(this, arguments); };
+})(); } catch (e) { console.warn('v304 안전재고 점검', e); }
 </script>
 <script>
 /* ═══════════════════════════════════════════════════════════════════════

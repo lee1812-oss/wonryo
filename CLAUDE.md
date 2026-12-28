@@ -476,6 +476,13 @@
 - index.html 안에서는 INSP_APP이 없어 아무 일도 안 함. 블록 버전은 insp_patch.js의 IA_VER.
 - 남은 일: 김명우 과장 PC를 이 주소로 바꾸기(원격, 과장님 화면 공유 코드 필요) — 바꾸기 전에 단독 파일의 「JSON 백업 저장」을 받아 12/11 이후 과장님 입력분을 공유 저장소에 합칠 것(불러오기는 v091 ②로 공유 값 우선이라 올라가지 않음 → 12/10처럼 조조가 합치기). P270(CDI 버터 행)도 그때.
 
+## 📦 안전재고 점검 v304 (2026-12-28 조조, 이혜영 상무님 「이 작업은 매일 쉽게 조회하고 파악하기 좋게 빵을그리다 통합재고관리에 메뉴를 넣어서 반영해줘」)
+- 화면: 통합 대시보드 하위 화면(통합 · 공장 현황 · 📦 안전재고 점검 · 변경 승인). S.ui.homeTab='safety'. 휴대폰 아래 탭에도 「안전재고 점검」이 생김. 원료 필터 S.ui.sfRaw('short'|'check'|'all').
+- 내용: 위 숫자 4칸(완제품 부족 · 원부재료 부족 · 확인 필요 · 원부재료 충분) → 1. 완제품 카드(실물 − 3주 주문 = 3주 뒤, 완제품·원부재료 안전재고, 생산 필요, 바닥 출고일, 3주 주문 목록) → 2. 원부재료 표(부족/확인 필요/전체, 더 필요는 발주 단위) → 특이사항 → 안전재고 기준(상무님 12/28 결정). 오늘 점검 전이면 주황 띠로 「마지막 점검 자료」 표시.
+- 자료: https://lee1812-oss.github.io/drawbread/safety.enc.json (공장 자료와 같은 facKey 열쇠, 로그인한 기기만). Aside 루틴 No.64(월~금 19:00, aside_tools\safety_stock\ssk.js → ssk.publish)가 올림. 배합 숫자·박스당 원료량은 파일에 없음(보안). 읽기 전용, 이 앱 자료는 바꾸지 않음. 5분 캐시 + localStorage 'wonryo_saf_v1'.
+- 코드: app-code 맨 끝 「v304 안전재고 점검」 블록 하나(sfSafety, homeItems·fxNav·renderHome 감싸기, <style id="sfCss">). 블록을 빼면 v303과 같음. 시험 창구 window.renderSafety · window.__safLoad(force) · window.__safSet(d).
+- 기준 원본: Aside data\dashboard\safety_policy.json (육쪽 완제품 50+원료 50박스분, 굴뚝빵 10+10배합분, 몽블랑·빅몽블랑 원료 각 300박스분, 치즈듬뿍 20·마늘바게트 10박스분 원료). 몽블랑·빅몽블랑 완제품은 확정 전이라 앱 값으로 점검(「확정 전 · 앱 값」 표시).
+
 ## 🍞 빵봇 도우미 v303 (2026-12-23 조조, 이혜영 상무님 「통합 재고관리에 조조에게 묻기처럼 빵봇이라는 이름을 붙여서 기능을 추가해줘」)
 - 화면: 오른쪽 아래 「🍞 빵봇」 단추(#bbFab, z-index 30) → 오른쪽 대화창(#bbC, z-index 38, PC 460px · 700px 이하 전체 폭). 자주 묻는 질문 칩 9개, 🎤 말로 묻기(Web Speech, 지원 안 되면 숨김, 끝에 「종료」라고 말하면 바로 보냄), 답마다 📂 근거 단추 → 그 화면으로 이동(homeGo, 공장 현황은 S.ui.homeTab='factory', 전달사항은 #nbOpen 클릭). 휴대폰 아래 탭·생산 입력 장바구니(nav.tabs·.pnw-cart·#fldAutoNote)가 있으면 단추를 그 위로 올림(lift, 0.8초마다). 조조 상황실 「조조에게 묻기」(sc_ui.js) 사용감을 따름.
 - 코드: app-code 맨 끝 「v303 · 🍞 빵봇」 블록 하나(bbBot) + 블록이 만드는 <style id="bbStyle">. 블록을 빼면 v302와 같음. 시험 창구 window.__bb (answer(q)·ask(q)·go(t)·open·close·toks·period).
