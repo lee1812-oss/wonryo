@@ -1451,7 +1451,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
    ═════════════════════════════════════════════════════════════ */
 const APP_NAME = '원료수불부';
 const FILE_NAME = '통합재고관리';   /* v052: 내보내는 파일 이름은 플랫폼 이름으로 */
-const APP_VER = '304'; const APP_BUILT = '2026-12-28 19:03'; /* v304 (2026-12-28): 📦 안전재고 점검 — 통합 대시보드 하위 화면, Aside 매일 3주 점검(safety.enc.json) 읽기 전용 */ /* v303 (2026-12-23): 🍞 빵봇 도우미 — 오른쪽 아래 단추, 앱 자료에서 찾아 답하고 근거 화면으로 이동(읽기 전용) */ /* v302 (2026-12-16): 새 회사 로고(빵을그리다) 반영 — 동기화 표시·인쇄 머리 로고 */ /* v301 (2026-12-08): 오븐 한계기준표에 「밀소금빵」 이름 추가 — DB114 DB.구운 밀소금빵 BOX = K-HACCP 「D.구운 냉동 소금빵 BOX」(12/03 확인)인데 이름이 달라 「기준표에 없는 제품」 이탈로 뜨던 문제. 기준값 170±3℃·15±3분·품온 85~99℃는 그대로 */   /* v154: 머리글에 버전·업데이트 시각 표시 — 배포할 때마다 함께 바꿈 */
+const APP_VER = '305'; const APP_BUILT = '2026-12-29 08:29'; /* v305 (2026-12-29): 🛒 발주관리 — 통합 대시보드 하위 화면, 안전재고 기준 2주 정기 발주 제안 → 거래처 발송용 발주서(v019) 인쇄·메일 글 복사 → 보냈음 기록 → 입고 확인 (자동 발송 없음) */ /* v304 (2026-12-28): 📦 안전재고 점검 — 통합 대시보드 하위 화면, Aside 매일 3주 점검(safety.enc.json) 읽기 전용 */ /* v303 (2026-12-23): 🍞 빵봇 도우미 — 오른쪽 아래 단추, 앱 자료에서 찾아 답하고 근거 화면으로 이동(읽기 전용) */ /* v302 (2026-12-16): 새 회사 로고(빵을그리다) 반영 — 동기화 표시·인쇄 머리 로고 */ /* v301 (2026-12-08): 오븐 한계기준표에 「밀소금빵」 이름 추가 — DB114 DB.구운 밀소금빵 BOX = K-HACCP 「D.구운 냉동 소금빵 BOX」(12/03 확인)인데 이름이 달라 「기준표에 없는 제품」 이탈로 뜨던 문제. 기준값 170±3℃·15±3분·품온 85~99℃는 그대로 */   /* v154: 머리글에 버전·업데이트 시각 표시 — 배포할 때마다 함께 바꿈 */
 try { const hv = document.getElementById('hVer'); if (hv) { hv.textContent = `v${APP_VER} · ${APP_BUILT} 업데이트`; hv.title = '현재 열려 있는 통합 재고관리 버전과 마지막 업데이트 시각'; } } catch (e) {}
 const STORE_KEY = 'wonryo_subulbu_v1';
 
@@ -12017,6 +12017,357 @@ ${(L.notes || []).length ? `<h3>3. 특이사항</h3><div class="sf-pol"><ol>${L.
   const _nav = fxNav; fxNav = function (cur) { const h = _nav.call(this, cur); const btn = '<button data-fxgo="safety" class="' + (cur === 'safety' ? 'on' : '') + '">📦 안전재고 점검</button>'; const i = h.indexOf('<button data-fxgo="night"'); return i < 0 ? h.replace(/<\/div>$/, btn + '</div>') : h.slice(0, i) + btn + h.slice(i); };
   const _rh = renderHome; renderHome = function () { if ((S.ui.homeTab || 'home') === 'safety') { render(); return; } return _rh.apply(this, arguments); };
 })(); } catch (e) { console.warn('v304 안전재고 점검', e); }
+/* ═══════════════════════════════════════════════════════════════
+   v305 · 2026-12-29 이혜영 상무님 요청 「안전재고 기준으로 2주에 한 번 발주 → 만든 발주서 양식에 반영해 출력 → 거래처 발주,
+         재고관리와 발주관리를 하나의 웹사이트에서」
+   통합 대시보드 › 🛒 발주관리 (📦 안전재고 점검 바로 옆, 휴대폰 아래 탭)
+   · 자료: v304와 같은 safety.enc.json(같은 열쇠 facKey, 로그인한 기기만) — raws(원료별 판정·발주 단위 부족) +
+     orderCat(거래처 발송용 발주서 v019 품목표·양식·HACCP 입고 기준, Aside aside_tools/order_form/order_cat.js). 단가·담당자 연락처 없음.
+   · 제안 = 안전재고 점검 「더 필요(발주 단위)」 ÷ 환산 − 입고 전 2주 발주(같은 품목). 3주 = 2주 주기 + 입고 최대 1주.
+   · 기록: S.rbuy.po (원료 발주와 같은 장부·기기 공유, src:'2w', lines[].k = 발주서 품목 키, fill = 다시 인쇄용). 「보냈음 기록」 때만 남김.
+     입고 확인: 모두 입고 → status 'recv' / 일부 → lines[].got·part / 미입고 → miss. 구매 입력(v291) 자동 입고 완료도 그대로 됨.
+   · 자동 발송 없음: 인쇄(PDF 저장)·메일 글 복사까지만. 초안은 S.o2w(기기마다), 정기일 기준 S.o2w.anchor(기본 2027-01-07 목, 14일마다).
+   · 블록을 지우면 v304 그대로.
+   ═══════════════════════════════════════════════════════════════ */
+try { (function o2wBlock() {
+  if (window.FIELD_APP || window.SILSA_APP || window.INSP_APP || window.__o2w) return;
+  const WK = '일월화수목금토';
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const addD = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+  const md = s => { if (!s) return ''; const d = new Date(String(s).slice(0, 10) + 'T00:00:00'); return isNaN(d) ? esc(s) : `${d.getMonth() + 1}/${d.getDate()}(${WK[d.getDay()]})`; };
+  const dotd = s => { if (!s) return ''; const d = new Date(s + 'T00:00:00'); return isNaN(d) ? '' : `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}(${WK[d.getDay()]})`; };
+  const days = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
+  const nf = v => v == null || v === '' ? '-' : Number(v).toLocaleString('ko-KR');
+  const locD = iso => { const d = new Date(iso); return isNaN(d) ? '' : ymd(d); };
+  const norm = s => String(s || '').replace(/\(주\)|주식회사|㈜|\(.*?\)|\s/g, '');
+  const ANCHOR0 = '2027-01-07';
+  /* 입고 요청일 기본값 (2026년 카톡·이카운트 기록): 철은 발주 3~4일 뒤 월·화 입고 / 한국내츄럴 5~7일 여유·고메버터 화·목만 / 사우스코어 2~8일.
+     바이큰·바게트번은 기록이 없어 빈칸(담당이 넣음). */
+  const LEAD = { '철은인터내셔날': { min: 3, wd: [1, 2, 3, 4, 5] }, '한국내츄럴치즈': { min: 5, wd: [2, 4] }, '사우스코어': { min: 3, wd: [1, 2, 3, 4, 5] } };
+  let SAF = null, ERR = '';
+
+  function O() { const o = S.o2w = (S.o2w && typeof S.o2w === 'object') ? S.o2w : {}; if (!o.d || typeof o.d !== 'object') o.d = {}; if (!o.anchor) o.anchor = ANCHOR0; return o; }
+  function D(sup) { const o = O(); const d = o.d[sup] = o.d[sup] || {}; ['q', 'nt', 'rqOff'].forEach(k => { if (!d[k] || typeof d[k] !== 'object') d[k] = {}; }); if (!Array.isArray(d.ex)) d.ex = []; return d; }
+  function cat() { return SAF && SAF.orderCat && Array.isArray(SAF.orderCat.sups) ? SAF.orderCat : null; }
+  function sups() { const C = cat(); if (!C) return []; const m = []; C.sups.forEach(p => { let g = m.find(x => x.sup === p.sup); if (!g) m.push(g = { sup: p.sup, pages: [] }); g.pages.push(p); }); return m; }
+  function nextDay() { const a = O().anchor || ANCHOR0, t = today(); if (t <= a) return a; const k = Math.ceil(days(a, t) / 14); return addD(a, k * 14); }
+  /* 양력 고정 공휴일만 건너뜀(설·추석·석가탄신일·대체공휴일은 담당이 확인) */
+  const HOL = ['01-01', '03-01', '05-05', '06-06', '08-15', '10-03', '10-09', '12-25'];
+  function dueOf(sup, od) { const L = LEAD[sup]; if (!L || !od) return ''; let d = addD(od, L.min); for (let i = 0; i < 14; i++) { if (L.wd.includes(new Date(d + 'T00:00:00').getDay()) && !HOL.includes(d.slice(5))) return d; d = addD(d, 1); } return ''; }
+  function po() { try { return rbS().po || []; } catch (e) { return []; } }
+  /* 입고 전 발주량: 재고 점검 시각(SAF.built) 뒤에 들어온 것은 점검 재고에 아직 없으므로 받은 것도 뺀다(다음 19:00 점검부터 재고에 잡힘) */
+  const kstS = iso => { const d = new Date(iso); return isNaN(d) ? '' : new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' '); };
+  function openN(k) {
+    const t = today(), b = (SAF && SAF.built) || '';
+    return po().filter(p => p.src === '2w' && (p.status === 'sent' || p.status === 'recv') && days(locD(p.at), t) <= 21).reduce((s, p) => s + (p.lines || []).filter(l => l.k === k).reduce((a, l) => {
+      const n = Number(l.n) || 0; const gAt = l.gotAt || (p.status === 'recv' ? p.doneAt : '');
+      const got = p.status === 'recv' && l.got == null ? n : (Number(l.got) || 0);
+      const inStock = gAt && b && kstS(gAt) <= b ? got : 0; return a + Math.max(0, n - inStock);
+    }, 0), 0);
+  }
+  function lastPo(sup) { const L = po().filter(p => p.status !== 'cancel' && norm(p.sup) === norm(sup)).sort((a, b) => String(b.at).localeCompare(String(a.at))); return L[0] || null; }
+  /* 품목 하나의 제안 */
+  function sugOf(page, it) {
+    const C = cat(), k = page.key + '#' + it.i; const out = { k, sug: 0, raw: null, memo: '', open: 0, code: '' };
+    if (!C || !SAF) return out;
+    const codes = Object.entries(C.map || {}).filter(([c, m]) => m.key === page.key && m.i === it.i);
+    codes.forEach(([c, m]) => { const r = (SAF.raws || []).find(x => x.code === c); if (!r) return; out.raw = r; out.code = c; out.memo = m.memo || ''; if (r.shortPk > 0) out.sug += Math.ceil(r.shortPk / (m.div || 1)); });
+    out.open = openN(k); out.sug0 = out.sug; out.sug = Math.max(0, out.sug - out.open);
+    return out;
+  }
+  function rqFor(sup) { try { return (window.rqWait ? rqWait() : []).filter(q => norm(q.sup) === norm(sup) || norm(q.sup).includes(norm(sup)) || norm(sup).includes(norm(q.sup))); } catch (e) { return []; } }
+  /* 거래처 하나의 현재 값(초안 + 제안) */
+  function model(g) {
+    const d = D(g.sup), rows = [], ex = [];
+    g.pages.filter(p => !p.newp).forEach(p => p.items.forEach(it => {
+      const s = sugOf(p, it); const has = Object.prototype.hasOwnProperty.call(d.q, s.k);
+      rows.push({ p, it, s, q: has ? d.q[s.k] : (s.sug > 0 ? String(s.sug) : ''), nt: d.nt[s.k] || '', edited: has });
+    }));
+    rqFor(g.sup).forEach(q => { if (!d.rqOff[q.id]) ex.push({ nm: q.name, spec: q.spec || '', q: String(q.n || ''), u: q.u || '', nt: '추가 요청' + (q.from ? ' · ' + q.from : ''), rq: q.id }); });
+    d.ex.forEach((x, i) => ex.push(Object.assign({}, x, { xi: i })));
+    const od = d.od || today(), due = d.due != null ? d.due : dueOf(g.sup, od);
+    return { d, rows, ex, od, due };
+  }
+  const qOn = v => String(v || '').trim() !== '' && Number(v) !== 0;
+
+  function css() {
+    if (document.getElementById('owCss')) return; const st = document.createElement('style'); st.id = 'owCss';
+    st.textContent = `
+.ow{font-size:17px;color:var(--ink,#1d2327)}.ow .nw{white-space:nowrap}
+.ow-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0 12px}.ow-head h2{font-size:22px;font-weight:800;margin:0}
+.ow-head .meta{flex:1;min-width:240px;font-size:15px;color:#3d464d;line-height:1.5}
+.ow-btn{min-height:54px;padding:0 18px;border-radius:10px;border:1px solid var(--line,#d5dbe0);background:var(--paper,#fff);font-size:16px;font-weight:700;cursor:pointer;color:var(--ink,#1d2327)}
+.ow-btn:hover{border-color:#173f4b}.ow-btn.main{background:#173f4b;color:#fff;border-color:#173f4b}.ow-btn.ok{background:#2e7d32;color:#fff;border-color:#2e7d32}
+.ow-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.ow-k{border:1px solid var(--line,#d5dbe0);border-radius:12px;padding:12px 14px;background:#fff;text-align:left;cursor:pointer;min-height:54px;border-left:6px solid #173f4b}
+.ow-k .l{font-size:15px;font-weight:700;color:#3d464d}.ow-k .v{font-size:30px;font-weight:800;line-height:1.15}.ow-k .s{font-size:14px;color:#3d464d;font-weight:600}
+.ow-k.red{border-left-color:#c62828}.ow-k.red .v{color:#c62828}.ow-k.amber{border-left-color:#e08600}.ow-k.amber .v{color:#b36200}.ow-k.ok{border-left-color:#2e7d32}.ow-k.ok .v{color:#2e7d32}
+.ow-seg{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.ow-seg button{min-height:54px;padding:0 16px;border-radius:10px;border:1px solid var(--line,#d5dbe0);background:#fff;font-size:16px;font-weight:700;cursor:pointer;color:#1d2327}
+.ow-seg button.on{background:#173f4b;color:#fff;border-color:#173f4b}
+.ow-info{background:#f3f7f8;border:1px solid #d5e1e4;border-radius:10px;padding:10px 14px;margin:0 0 12px;line-height:1.6;font-size:15.5px}
+.ow-warn{background:#fff4e5;border:1px solid #f0b45a;color:#7a4a00;border-radius:10px;padding:10px 14px;margin:0 0 12px;font-weight:700;line-height:1.5}
+.ow-sups{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.ow-sc{border:1px solid var(--line,#d5dbe0);border-radius:12px;background:#fff;padding:14px 16px;text-align:left;cursor:pointer;border-top:6px solid #9aa6ad;min-height:54px;font-size:16px;color:#1d2327}
+.ow-sc.red{border-top-color:#c62828}.ow-sc.amber{border-top-color:#e08600}.ow-sc.ok{border-top-color:#2e7d32}
+.ow-sc b.t{font-size:20px;display:block;margin-bottom:6px}.ow-sc .ln{line-height:1.6}
+.ow-tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13.5px;font-weight:800;white-space:nowrap;vertical-align:middle}
+.ow-tag.red{background:#fde8e8;color:#b71c1c}.ow-tag.amber{background:#fff1dc;color:#9a5300}.ow-tag.ok{background:#e6f4e7;color:#1b5e20}.ow-tag.blue{background:#e3eefb;color:#174ea6}.ow-tag.gray{background:#eef0f2;color:#3d464d}
+.ow-tag.cold{background:#e3eefb;color:#174ea6}.ow-tag.chill{background:#e2f3ee;color:#0f6b52}
+.ow-dates{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:0 0 12px}.ow-dates label{display:flex;flex-direction:column;font-size:15px;font-weight:700;gap:4px}
+.ow-dates input{min-height:54px;font-size:17px;padding:0 10px;border:1px solid var(--line,#d5dbe0);border-radius:10px}
+.ow-list{border:1px solid var(--line,#d5dbe0);border-radius:12px;background:#fff;overflow:hidden}
+.ow-r{display:grid;grid-template-columns:44px minmax(0,1fr) 150px 110px 120px 170px;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid #e6eaed}
+.ow-r:first-child{border-top:0}.ow-r.hd{background:#e8edf3;color:#17324f;font-weight:800;font-size:15px}
+.ow-r.on{background:#fffbea}.ow-r .no{text-align:center;color:#3d464d;font-weight:700}
+.ow-r .nm{line-height:1.4}.ow-r .nm b{font-size:17px}.ow-r .nm .sp{font-size:14.5px;color:#3d464d;white-space:nowrap}
+.ow-r .st{font-size:14.5px;line-height:1.4}.ow-r .sg{text-align:center;font-size:15px;line-height:1.35}
+.ow-r .sg b{font-size:19px}.ow-r input{width:100%;min-height:54px;font-size:18px;padding:0 8px;border:1px solid #b9c3ca;border-radius:9px;box-sizing:border-box}
+.ow-r input.q{text-align:center;font-weight:800;border:2px solid #173f4b}.ow-r input.nt{font-size:15px}
+.ow-r .memo{display:block;font-size:13.5px;color:#9a5300;font-weight:700;margin-top:2px}
+.ow-r .u{font-size:14px;color:#3d464d;text-align:center}
+.ow-act{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px;position:sticky;bottom:0;background:linear-gradient(transparent,#fff 18%);padding:16px 0 8px;z-index:2}
+.ow-sub{font-size:19px;font-weight:800;margin:16px 0 8px}
+.ow-h{border:1px solid var(--line,#d5dbe0);border-radius:12px;background:#fff;padding:12px 16px;margin-bottom:10px}
+.ow-h .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.ow-h .top b{font-size:18px}
+.ow-h .ls{font-size:15px;color:#2b3338;line-height:1.6;margin:6px 0}.ow-h .bt{display:flex;gap:8px;flex-wrap:wrap}
+.ow-rt{width:100%;border-collapse:collapse;font-size:16px}.ow-rt td,.ow-rt th{padding:8px 6px;border-top:1px solid #e6eaed;text-align:left}.ow-rt input{width:90px;min-height:48px;font-size:17px;text-align:center;border:1px solid #b9c3ca;border-radius:8px}
+.ow-empty{padding:18px;text-align:center;color:#3d464d}
+@media (max-width:860px){.ow-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.ow-r{grid-template-columns:36px minmax(0,1fr) 110px;grid-template-areas:"no nm nm" "st st st" "sg q q" "nt nt nt"}.ow-r .no{grid-area:no}.ow-r .nm{grid-area:nm}.ow-r .st{grid-area:st}.ow-r .sg{grid-area:sg;text-align:left}.ow-r .qq{grid-area:q}.ow-r .ntc{grid-area:nt}.ow-r.hd{display:none}.ow-act{position:static;display:grid;grid-template-columns:1fr 1fr;background:none;padding:12px 0}.ow-act .main{grid-column:1/-1}.ow-head .meta .nw{white-space:normal}.ow-head .meta{flex:1 1 100%;min-width:0;order:3}}`;
+    document.head.appendChild(st);
+  }
+  function stTag(st) { return st === '냉동' ? '<span class="ow-tag cold">냉동</span>' : st === '냉장' ? '<span class="ow-tag chill">냉장</span>' : ''; }
+  function judgeTag(r) { if (!r) return '<span class="ow-tag gray">점검 없음</span>'; const j = r.judge || ''; const c = j === '부족' ? 'red' : /확인/.test(j) ? 'amber' : 'ok'; return `<span class="ow-tag ${c}">${esc(j)}</span>`; }
+
+  /* ── 발주서(v019 양식) HTML ── */
+  function formHtml(g, m, stamp) {
+    const C = cat(); const pages = [];
+    const qh = (q, u) => qOn(q) ? `${esc(q)}<small> ${esc(u || '')}</small>` : '';
+    const dt = v => v ? `<span class="fd">${dotd(v)}</span>` : '<span class="dg"></span>.<span class="dg"></span>.<span class="dg"></span><span class="dw">(<i></i>)</span>';
+    const exOn = m.ex.filter(x => qOn(x.q) || String(x.nm || '').trim());
+    const hasNewp = g.pages.some(p => p.newp);
+    let exLeft = exOn.slice(), over = 0;
+    for (const o of g.pages) {
+      let r = '', k = 0;
+      if (!o.newp) {
+        for (const it of o.items) { k++; const row = m.rows.find(x => x.p.key === o.key && x.it.i === it.i) || {}; r += `<tr class="${it.hot ? 'hot' : ''}"><td class="c">${k}</td><td class="mk">${esc(it.mk)}</td><td class="nm">${esc(it.nm)}</td><td class="c">${esc(it.spec)}</td><td class="c ks">${it.ksH || ''}</td><td class="c cd">${it.cdH || ''}</td><td class="q">${qh(row.q, it.unit)}</td><td class="bn">${esc(row.nt || '')}</td></tr>`; }
+        if (!hasNewp) { while (k < o.total && exLeft.length) { const x = exLeft.shift(); k++; r += `<tr><td class="c">${k}</td><td class="mk"></td><td class="nm">${esc(x.nm)}</td><td class="c">${esc(x.spec || '')}</td><td></td><td></td><td class="q">${qh(x.q, x.u)}</td><td class="bn">${esc(x.nt || '')}</td></tr>`; } }
+        while (k < o.total) { k++; r += `<tr><td class="c">${k}</td><td></td><td></td><td></td><td></td><td></td><td class="q"></td><td></td></tr>`; }
+      } else {
+        if (!exLeft.length) continue;
+        while (k < o.total && exLeft.length) { const x = exLeft.shift(); k++; r += `<tr><td class="c">${k}</td><td class="mk"></td><td class="nm">${esc(x.nm)}</td><td class="c">${esc(x.spec || '')}</td><td class="q">${qh(x.q, x.u)}</td><td class="bn">${esc(x.nt || '')}</td></tr>`; }
+        while (k < o.total) { k++; r += `<tr><td class="c">${k}</td><td></td><td></td><td></td><td class="q"></td><td></td></tr>`; }
+      }
+      const np = o.newp;
+      pages.push(`<section class="f${o.dense ? ' dense' : ''}"><div class="vr">${esc(stamp)}</div><div class="hd"><div class="lt"><div class="t">발주서${o.sub ? ` <span class="sb">${esc(o.sub)}</span>` : ''}</div><div class="to"><b>${esc(o.sup)}</b> 귀중</div><div class="fr">빵을그리다(주) · 담당 <b>서재우 부장</b></div><div class="fm">명세표 메일 <b>${esc(C.mail || '')}</b></div></div><table class="dt"><tr><th>발주일</th><td>${dt(m.od)}</td></tr><tr><th>입고 요청일</th><td>${dt(m.due)}</td></tr></table></div>
+<div class="tw"><table class="it"><colgroup><col style="width:5%"><col style="width:${np ? 22 : 15.5}%"><col><col style="width:${np ? 16 : 13}%">${np ? '' : '<col style="width:8.5%"><col style="width:11%">'}<col style="width:${np ? 15 : 10.5}%"><col style="width:${np ? 16 : 8.5}%"></colgroup><thead><tr><th>No</th><th>제조사 · 브랜드</th><th>제품명</th><th>규격 · 단위</th>${np ? '' : '<th>수입/<br>국내</th><th>성적서<br>수령일</th>'}<th>발주량</th><th>비고${np ? '<br><small>(용도 등)</small>' : ''}</th></tr></thead><tbody>${r}</tbody></table></div>${C.notes || ''}</section>`);
+    }
+    over = exLeft.length;
+    const t = `${(m.od || today()).replace(/-/g, '')}_원료발주서_${g.sup.replace(/[\\/:*?"<>|()\s]/g, '')}`;
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(t)}</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"><style>${C.css || ''}
+.q{text-align:center;font-size:15pt;font-weight:800;white-space:nowrap}.q small{font-size:10.5pt;font-weight:600}.bn{font-size:10pt;line-height:1.15;padding:0 1.2mm!important}.fd{font-weight:700;letter-spacing:.3px}
+.pbar{position:sticky;top:0;background:#173f4b;color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;font:600 16px Pretendard,sans-serif;z-index:9}.pbar button{min-height:48px;padding:0 18px;font:700 17px Pretendard,sans-serif;border-radius:8px;border:0;cursor:pointer}
+@media screen{body{margin:0 auto;background:#eef1f3}.f{background:#fff;margin:10px 0;padding-left:0}}@media print{.pbar{display:none}}</style></head><body><div class="pbar"><button id="pb">🖨 인쇄 · PDF로 저장</button><span>용지 A4 · 단면 · 배경 그래픽 켜기</span></div>${pages.join('')}</body></html>`;
+    return { html, over, title: t };
+  }
+  function eqRows(doc) { doc.querySelectorAll('.f').forEach(f => { const tw = f.querySelector('.tw'), t = f.querySelector('.it'), th = t && t.querySelector('thead'); if (!tw || !th) return; const rows = [...t.querySelectorAll('tbody tr')]; const H = tw.getBoundingClientRect().height - th.getBoundingClientRect().height - 1; const h = Math.floor(H / rows.length * 10) / 10; if (h > 10) rows.forEach(r => r.style.height = h + 'px'); }); }
+  function openPrint(g, m) {
+    const d = new Date(); const C = cat();
+    const stamp = `${(C && C.ver) || 'v019'} · ${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const F = formHtml(g, m, stamp);
+    if (F.over) toast(`추가 품목 ${F.over}개가 칸이 모자라 빠졌어요 — 품목을 줄여 주세요`);
+    const w = window.open('', '_blank'); if (!w) { toast('새 창이 막혔어요 — 브라우저에서 팝업을 허용해 주세요'); return; }
+    w.document.open(); w.document.write(F.html); w.document.close();
+    const go = () => { try { eqRows(w.document); const b = w.document.getElementById('pb'); if (b) b.onclick = () => w.print(); w.focus(); setTimeout(() => { try { w.print(); } catch (e) { } }, 250); } catch (e) { } };
+    try { (w.document.fonts && w.document.fonts.ready ? w.document.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 350)); } catch (e) { setTimeout(go, 800); }
+  }
+  function mailText(g, m) {
+    const C = cat() || {}; const L = [];
+    m.rows.filter(r => qOn(r.q)).forEach(r => L.push(`${r.it.nm} (${r.it.spec}) : ${r.q} ${r.it.unit || ''}${r.nt ? ' · ' + r.nt : ''}`));
+    m.ex.filter(x => qOn(x.q)).forEach(x => L.push(`${x.nm}${x.spec ? ' (' + x.spec + ')' : ''} : ${x.q} ${x.u || ''}${x.nt ? ' · ' + x.nt : ''}`));
+    return [`[빵을그리다] 원료 발주서 (${dotd(m.od)})`, '', `${g.sup} 담당자님 안녕하세요.`, '빵을그리다 서재우 부장입니다.', '', '아래와 같이 발주드립니다.', `☞ 발주일 ${dotd(m.od)}`, `☞ 입고 요청일 ${m.due ? dotd(m.due) : '(협의)'}`, '', ...L.map((x, i) => `${i + 1}. ${x}`), '',
+      `※ 거래명세표는 발주 확인 후 ${C.mail || ''} 으로 먼저 보내 주세요.`, '※ 수량·단위는 발주서와 같게 부탁드립니다.', '※ 냉장 0~10℃ · 냉동 -18℃ 이하, 냉장·냉동품은 온도기록지 동봉 부탁드립니다.', '※ 대체품·품절은 사전 연락 및 승인 후 입고 부탁드립니다.', '※ 발주서(PDF)를 첨부합니다.', '', '확인 부탁드립니다. 감사합니다.'].join('\n');
+  }
+  async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { try { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (x) { return false; } } }
+  function record(g, m, via) {
+    const R = rbS(); const lines = [];
+    m.rows.filter(r => qOn(r.q)).forEach(r => { let buy = '', gg = 0; try { if (r.s.code && typeof RB_RAW0 !== 'undefined' && RB_RAW0[r.s.code]) { buy = RB_RAW0[r.s.code][2] || ''; const dv = ((cat().map || {})[r.s.code] || {}).div || 1; gg = (Number(RB_RAW0[r.s.code][4]) || 0) * dv; } } catch (e) { }
+      lines.push({ k: r.s.k, raw: r.s.code || '', buy, name: r.it.nm, bname: r.it.nm + ' ' + r.it.spec, n: Number(r.q) || 0, nq: String(r.q), u: r.it.unit || '', g: gg }); });
+    m.ex.filter(x => qOn(x.q)).forEach(x => lines.push({ k: '', raw: '', buy: '', name: x.nm, bname: x.nm + (x.spec ? ' ' + x.spec : ''), n: Number(x.q) || 0, nq: String(x.q), u: x.u || '', g: 0, rq: x.rq ? [x.rq] : undefined, ex: 1 }));
+    if (!lines.length) { toast('발주량을 넣은 품목이 없어요'); return null; }
+    const now = new Date().toISOString(); const td = today(); const nToday = po().filter(p => locD(p.at) === td).length;
+    const p = { id: 'po' + Date.now().toString(36), no: 'PO-' + td.slice(2).replace(/-/g, '') + '-' + pad(nToday + 1), at: now, sup: g.sup, due: m.due || '', note: '2주 정기 발주', lines, status: 'sent', via: via || '직접', by: (S.settings && S.settings.reporter) || '', mt: now, src: '2w',
+      fill: { od: m.od, due: m.due || '', q: Object.fromEntries(m.rows.filter(r => qOn(r.q)).map(r => [r.s.k, String(r.q)])), nt: Object.fromEntries(m.rows.filter(r => r.nt).map(r => [r.s.k, r.nt])), ex: m.ex.filter(x => qOn(x.q) || x.nm).map(x => ({ nm: x.nm, spec: x.spec || '', q: x.q, u: x.u || '', nt: x.nt || '' })) } };
+    R.po.push(p); try { if (window.rqMarkPo) rqMarkPo(p); } catch (e) { }
+    const o = O(); delete o.d[g.sup]; rbSave(); save();
+    try { logAdd({ ts: now, user: p.by, device: (S.share || {}).device || '', text: `2주 정기 발주 ${g.sup} ${lines.map(l => l.name + ' ' + l.nq + l.u).join(', ')} (${p.via})` }); } catch (e) { }
+    return p;
+  }
+  function fromPo(g, p) { const f = p.fill || {}; const m = { d: {}, od: f.od || locD(p.at), due: f.due || p.due || '', ex: (f.ex || []).slice(), rows: [] }; g.pages.filter(x => !x.newp).forEach(pg => pg.items.forEach(it => { const k = pg.key + '#' + it.i; m.rows.push({ p: pg, it, s: { k }, q: (f.q || {})[k] || '', nt: (f.nt || {})[k] || '' }); })); return m; }
+
+  /* ── 화면 ── */
+  function render() {
+    css(); const box = $('#homeBox'); if (!box) return;
+    const nav = fxNav('order2w');
+    if (!SAF) {
+      box.innerHTML = nav + `<div class="ow"><div class="ow-head"><h2>🛒 발주관리</h2></div><div class="card"><div class="ow-empty">${ERR ? esc(ERR) : '자료를 불러오는 중…'}</div></div></div>`; fxBindNav();
+      if (!ERR) load(true); return;
+    }
+    const C = cat();
+    if (!C) { box.innerHTML = nav + `<div class="ow"><div class="ow-head"><h2>🛒 발주관리</h2></div><div class="ow-warn">발주서 품목표가 아직 올라오지 않았어요. 매일 19:00 안전재고 점검 때 같이 올라옵니다. (조조에게 알려 주세요)</div></div>`; fxBindNav(); return; }
+    const v = S.ui.o2wView || 'sup';
+    const G = sups(), M = {}; G.forEach(g => M[g.sup] = model(g));
+    let nSug = 0, nChk = 0; G.forEach(g => M[g.sup].rows.forEach(r => { if (r.s.sug > 0) { nSug++; if (r.s.memo || (r.s.raw && /확인/.test(r.s.raw.judge))) nChk++; } }));
+    const td = today(), nd = nextDay(), dd = days(td, nd);
+    const wait = po().filter(p => p.status === 'sent' && days(locD(p.at), td) <= 45 && p.due && p.due <= td);
+    const stale = SAF.today && SAF.today !== td;
+    let body = '';
+    if (v === 'sup' && S.ui.o2wSup && G.find(g => g.sup === S.ui.o2wSup)) body = supView(G.find(g => g.sup === S.ui.o2wSup), M[S.ui.o2wSup]);
+    else if (v === 'hist') body = histView(G);
+    else if (v === 'set') body = setView();
+    else body = listView(G, M);
+    box.innerHTML = nav + `<div class="ow">
+<div class="ow-head"><h2>🛒 발주관리 <small style="font-size:16px;font-weight:700;color:#3d464d">2주 정기 발주</small></h2>
+ <div class="meta"><span class="nw">재고 점검 <b>${esc(SAF.built || '')}</b></span> · <span class="nw">발주서 양식 ${esc(C.ver || '')}</span><br><span class="nw">제안 = 3주(2주 주기 + 입고 1주) 생산분 + 원부재료 안전재고 − 지금 재고 − 입고 전 발주</span></div>
+ <button class="ow-btn" id="owRe">↻ 다시 받기</button></div>
+${stale ? `<div class="ow-warn">⚠ 오늘 재고 점검 전입니다. 마지막 점검(${esc(SAF.built || '')}) 기준 제안입니다. 매일 월~금 19:00에 새로 계산됩니다.</div>` : ''}
+<div class="ow-kpi">
+ <button class="ow-k ${dd <= 2 ? 'amber' : ''}" data-owgo="set"><div class="l">다음 정기 발주</div><div class="v">${md(nd)}</div><div class="s">${dd === 0 ? '오늘' : 'D-' + dd} · 14일마다</div></button>
+ <button class="ow-k ${nSug ? 'red' : 'ok'}" data-owgo="sup"><div class="l">발주 제안 품목</div><div class="v">${nSug}</div><div class="s">${G.length}개 거래처</div></button>
+ <button class="ow-k ${nChk ? 'amber' : 'ok'}" data-owgo="sup"><div class="l">확인 필요</div><div class="v">${nChk}</div><div class="s">규격·재고 근거 확인</div></button>
+ <button class="ow-k ${wait.length ? 'red' : 'ok'}" data-owgo="hist"><div class="l">입고 확인 대기</div><div class="v">${wait.length}</div><div class="s">입고 요청일 지남</div></button>
+</div>
+<div class="ow-seg"><button data-owv="sup" class="${v === 'sup' ? 'on' : ''}">거래처별 발주</button><button data-owv="hist" class="${v === 'hist' ? 'on' : ''}">발주 기록 · 입고 확인</button><button data-owv="set" class="${v === 'set' ? 'on' : ''}">⚙ 정기 발주일</button></div>
+${body}</div>`;
+    fxBindNav(); bind();
+  }
+  function listView(G, M) {
+    const cards = G.map(g => {
+      const m = M[g.sup]; const n = m.rows.filter(r => r.s.sug > 0).length, chk = m.rows.filter(r => r.s.sug > 0 && (r.s.memo || (r.s.raw && /확인/.test(r.s.raw.judge)))).length;
+      const ed = m.rows.filter(r => r.edited).length + m.d.ex.length; const lp = lastPo(g.sup); const op = po().filter(p => p.status === 'sent' && norm(p.sup) === norm(g.sup) && days(locD(p.at), today()) <= 21).length;
+      const lv = n ? (chk ? 'amber' : 'red') : 'ok';
+      return `<button class="ow-sc ${lv}" data-owsup="${esc(g.sup)}"><b class="t">${esc(g.sup)}</b>
+<div class="ln">${n ? `<span class="ow-tag red">제안 ${n}품목</span>` : '<span class="ow-tag ok">제안 없음</span>'} ${chk ? `<span class="ow-tag amber">확인 필요 ${chk}</span>` : ''} ${m.ex.length ? `<span class="ow-tag blue">추가 ${m.ex.length}</span>` : ''}</div>
+<div class="ln">품목 ${g.pages.reduce((s, p) => s + p.items.length, 0)}개 · 마지막 발주 ${lp ? md(locD(lp.at)) : '기록 없음'}${op ? ` · 입고 전 ${op}건` : ''}</div>
+${ed ? `<div class="ln" style="color:#174ea6;font-weight:700">✎ 고친 값 ${ed}개 저장됨</div>` : ''}</button>`;
+    }).join('');
+    return `<div class="ow-info">1. 거래처를 누르면 발주서와 같은 순서로 품목이 열리고, <b>제안 수량이 발주량 칸에 미리</b> 들어가 있습니다.<br>2. 수량을 고치면 이 기기에 바로 저장됩니다. → 3. 「🖨 발주서 인쇄·PDF」 → 4. 보낸 뒤 「✓ 보냈음 기록」.<br>※ 거래처로 자동 발송하지 않습니다. 메일·카톡 발송은 직접 해 주세요.</div><div class="ow-sups">${cards}</div>`;
+  }
+  function supView(g, m) {
+    const rows = m.rows.map((r, i) => {
+      const s = r.s, raw = s.raw; const stock = raw ? `${nf(raw.stock)}${raw.unit === 'g' ? 'g' : ' ' + esc(raw.unit || '')}` : '';
+      const chk = s.sug > 0 && (s.memo || (raw && /확인/.test(raw.judge)));
+      return `<div class="ow-r${qOn(r.q) ? ' on' : ''}"><div class="no">${i + 1}</div>
+<div class="nm"><b>${esc(r.it.nm)}</b> <span class="sp">${esc(r.it.spec)}</span> ${stTag(r.it.st)}${r.it.mk ? `<div class="sp">${esc(r.it.mk)}</div>` : ''}${s.memo && s.sug0 > 0 ? `<span class="memo">⚠ ${esc(s.memo)}</span>` : ''}</div>
+<div class="st">${raw ? `${judgeTag(raw)}<br><span class="nw">재고 ${stock}</span>` : '<span class="ow-tag gray">점검 없음</span><br><span style="font-size:13.5px">필요하면 직접 입력</span>'}</div>
+<div class="sg">${s.sug0 > 0 ? `제안 <b>${s.sug}</b> ${esc(r.it.unit || '')}${s.open ? `<br><small>발주분 ${s.open} 뺌</small>` : ''}${chk ? '<br><span class="ow-tag amber">확인 필요</span>' : ''}` : (raw ? '<span style="color:#2e7d32;font-weight:700">충분</span>' : '-')}</div>
+<div class="qq"><input class="q" inputmode="decimal" data-owq="${esc(s.k)}" value="${esc(r.q)}" placeholder="" aria-label="${esc(r.it.nm)} 발주량"><div class="u">${esc(r.it.unit || '')}</div></div>
+<div class="ntc"><input class="nt" data-ownt="${esc(s.k)}" value="${esc(r.nt)}" placeholder="비고" aria-label="${esc(r.it.nm)} 비고"></div></div>`;
+    }).join('');
+    const ex = m.ex.map((x, i) => `<div class="ow-r on"><div class="no">+${i + 1}</div><div class="nm"><b>${esc(x.nm)}</b> <span class="sp">${esc(x.spec || '')}</span>${x.rq ? ' <span class="ow-tag blue">추가 요청</span>' : ''}</div><div class="st">${esc(x.nt || '')}</div><div class="sg">${x.rq ? `<button class="ow-btn" data-owrqoff="${esc(x.rq)}" style="min-height:44px;font-size:14px">이번엔 빼기</button>` : `<button class="ow-btn" data-owxdel="${x.xi}" style="min-height:44px;font-size:14px">지우기</button>`}</div><div class="qq"><input class="q" value="${esc(x.q)}" ${x.rq ? 'disabled' : `data-owxq="${x.xi}"`} inputmode="decimal"><div class="u">${esc(x.u || '')}</div></div><div class="ntc"></div></div>`).join('');
+    const nOn = m.rows.filter(r => qOn(r.q)).length + m.ex.filter(x => qOn(x.q)).length;
+    const lp = lastPo(g.sup);
+    return `<div class="ow-head" style="margin-top:4px"><button class="ow-btn" data-owback="1">← 거래처 목록</button><h2 style="font-size:21px">${esc(g.sup)}</h2><span class="nw" style="font-size:15px;color:#3d464d">마지막 발주 ${lp ? md(locD(lp.at)) + ' · ' + esc(lp.no || '') : '기록 없음'}</span></div>
+<div class="ow-dates"><label>발주일<input type="date" id="owOd" value="${esc(m.od)}"></label><label>입고 요청일<input type="date" id="owDue" value="${esc(m.due || '')}"></label>
+<span style="font-size:14.5px;color:#3d464d;max-width:420px;line-height:1.5">${LEAD[g.sup] ? '입고 요청일 기본값 = 지난 입고 기록 기준(고칠 수 있음) · 설·추석 연휴는 직접 확인' : '입고까지 걸리는 날 기록이 없어 빈칸입니다. 거래처와 정한 날을 넣어 주세요.'}</span></div>
+<div class="ow-list"><div class="ow-r hd"><div class="no">No</div><div>제품명 · 규격</div><div>재고 · 판정</div><div style="text-align:center">제안</div><div style="text-align:center">발주량</div><div>비고</div></div>${rows}${ex}</div>
+<div class="ow-sub">추가 · 신규 품목 <small style="font-size:14px;font-weight:600;color:#3d464d">발주서 ${g.pages.some(p => p.newp) ? '「추가 · 신규 품목」 장' : '빈 줄'}에 들어갑니다</small></div>
+<div class="ow-dates" id="owAdd"><label>제품명<input id="owXn" placeholder="예) 탈지분유"></label><label>규격<input id="owXs" placeholder="예) 1kg" style="width:120px"></label><label>수량<input id="owXq" inputmode="decimal" style="width:90px"></label><label>단위<input id="owXu" placeholder="봉" style="width:80px"></label><label>비고<input id="owXt" placeholder="용도 등"></label><button class="ow-btn" id="owXadd">＋ 넣기</button></div>
+<div class="ow-act"><button class="ow-btn main" id="owPrint">🖨 발주서 인쇄 · PDF (${nOn}품목)</button><button class="ow-btn" id="owMail">📋 메일 글 복사</button><button class="ow-btn ok" id="owRec">✓ 보냈음 기록</button><button class="ow-btn" id="owReset">↺ 제안값으로</button></div>`;
+  }
+  function stOf(p) {
+    if (p.status === 'cancel') return ['gray', '취소'];
+    if (p.status === 'recv') return ['ok', '입고됨' + (p.doneAt ? ' ' + md(locD(p.doneAt)) : '')];
+    if (p.part) return ['amber', '일부 입고'];
+    if (p.miss) return ['red', '미입고 ' + md(locD(p.miss))];
+    if (p.due && p.due < today()) return ['red', '입고 확인 필요'];
+    return ['blue', '발주함 · 입고 전'];
+  }
+  function histView() {
+    const td = today(); const L = po().filter(p => days(locD(p.at), td) <= 60).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    if (!L.length) return '<div class="card"><div class="ow-empty">최근 60일 발주 기록이 없습니다.</div></div>';
+    return `<div class="ow-info">원료 발주 탭에서 보낸 발주도 같이 보입니다. 구매 입력(거래명세표)을 넣으면 같은 거래처 발주는 자동으로 「입고됨」이 됩니다.</div>` + L.map(p => {
+      const [c, t] = stOf(p); const ls = (p.lines || []).map(l => `${esc(l.name)} ${esc(l.nq || l.n)}${esc(l.u || '')}${l.got != null && Number(l.got) < Number(l.n) ? ` <b style="color:#9a5300">(받음 ${esc(l.got)})</b>` : ''}`).join(' · ');
+      return `<div class="ow-h"><div class="top"><span class="ow-tag ${c}">${esc(t)}</span><b>${esc(p.sup)}</b><span class="nw">${md(locD(p.at))} 발주</span>${p.due ? `<span class="nw">입고 요청 ${md(p.due)}</span>` : ''}<span class="nw" style="color:#3d464d">${esc(p.no || '')} · ${p.src === '2w' ? '2주 정기' : '원료 발주'} · ${esc(p.via || '')}${p.by ? ' · ' + esc(p.by) : ''}</span></div>
+<div class="ls">${ls}</div>${p.recvBy ? `<div class="ls" style="color:#1b5e20">✓ ${esc(p.recvBy)}</div>` : ''}
+<div class="bt">${p.status === 'sent' ? `<button class="ow-btn ok" data-owrecv="${esc(p.id)}">📦 입고 확인</button>` : ''}${p.src === '2w' && p.fill ? `<button class="ow-btn" data-owrep="${esc(p.id)}">🖨 발주서 다시 인쇄</button>` : ''}${p.status === 'sent' ? `<button class="ow-btn" data-owcan="${esc(p.id)}">취소</button>` : ''}</div></div>`;
+    }).join('');
+  }
+  function setView() {
+    const a = O().anchor || ANCHOR0; const L = [0, 1, 2, 3, 4, 5].map(i => addD(nextDay(), i * 14));
+    return `<div class="ow-h"><div class="ow-dates"><label>정기 발주 기준일 (이 날부터 14일마다)<input type="date" id="owAnc" value="${esc(a)}"></label><button class="ow-btn main" id="owAncSave">저장</button></div>
+<div class="ls">다음 정기 발주일: ${L.map(d => `<span class="nw">${md(d)}</span>`).join(' · ')}</div>
+<div class="ls">※ 추천: 모든 거래처를 <b>격주 목요일</b>에 한 번에(철은 → 다음 주 월·화 입고, 한국내츄럴 → 5일 뒤 화요일 입고 · 고메버터 화·목만 입고). 연말 휴무를 피해 첫 정기일을 2027-01-07(목)로 두었습니다.<br>※ 정기일이 아니어도 언제든 「거래처별 발주」에서 바로 발주할 수 있습니다. 중간에 급한 원료는 「원료 발주 › 추가 발주 요청」을 쓰면 다음 발주에 같이 들어갑니다.<br>※ 이 설정은 이 기기에만 저장됩니다.</div></div>`;
+  }
+  function recvModal(p) {
+    const rows = (p.lines || []).map((l, i) => `<tr><td>${esc(l.name)}</td><td class="nw">${esc(l.nq || l.n)} ${esc(l.u || '')}</td><td><input data-owgot="${i}" inputmode="decimal" value="${esc(l.got != null ? l.got : (l.nq || l.n))}"></td></tr>`).join('');
+    modal(`<h2>📦 입고 확인 · ${esc(p.sup)}</h2><p class="muted">${md(locD(p.at))} 발주 ${esc(p.no || '')} · 받은 수량을 확인해 주세요. 덜 온 품목은 숫자를 고치면 남은 양이 「입고 전」으로 남아 다음 제안에서 빠집니다.</p>
+<table class="ow-rt"><thead><tr><th>품목</th><th>발주</th><th>받은 수량</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px"><button class="btn" id="owRvNo">아직 안 옴 (미입고)</button><button class="btn" id="owRvPart">받은 수량대로 저장</button><button class="btn primary" id="owRvAll">모두 입고됨</button><button class="btn" onclick="closeModal()">닫기</button></div>`);
+    const fin = mode => {
+      const now = new Date().toISOString(), who = (S.settings && S.settings.reporter) || '';
+      if (mode === 'no') { p.miss = now; }
+      else {
+        $$('#modalBody [data-owgot]').forEach(inp => { const l = p.lines[+inp.dataset.owgot]; if (l) { const v = mode === 'all' ? (Number(l.n) || 0) : (Number(inp.value) || 0); if (Number(l.got) !== v) l.gotAt = now; l.got = v; } });
+        const full = p.lines.every(l => Number(l.got) >= Number(l.n));
+        if (full) { p.status = 'recv'; p.part = 0; p.doneAt = now; p.recvBy = '입고 확인 ' + md(today()) + (who ? ' · ' + who : ''); } else { p.part = 1; p.recvBy = '일부 입고 ' + md(today()) + (who ? ' · ' + who : ''); }
+        delete p.miss;
+      }
+      p.mt = now; rbSave(); closeModal(); toast(mode === 'no' ? '미입고로 표시했어요' : p.status === 'recv' ? '입고됨으로 기록했어요' : '일부 입고로 기록했어요'); render();
+    };
+    $('#owRvAll').onclick = () => fin('all'); $('#owRvPart').onclick = () => fin('part'); $('#owRvNo').onclick = () => fin('no');
+  }
+  function bind() {
+    const re = $('#owRe'); if (re) re.onclick = () => { re.textContent = '받는 중…'; load(true); };
+    $$('#homeBox [data-owv]').forEach(b => b.onclick = () => { S.ui.o2wView = b.dataset.owv; if (b.dataset.owv === 'sup') S.ui.o2wSup = ''; save(); render(); });
+    $$('#homeBox [data-owgo]').forEach(b => b.onclick = () => { S.ui.o2wView = b.dataset.owgo; S.ui.o2wSup = ''; save(); render(); });
+    $$('#homeBox [data-owsup]').forEach(b => b.onclick = () => { S.ui.o2wView = 'sup'; S.ui.o2wSup = b.dataset.owsup; save(); render(); window.scrollTo(0, 0); });
+    const bk = $('#homeBox [data-owback]'); if (bk) bk.onclick = () => { S.ui.o2wSup = ''; save(); render(); };
+    const g = sups().find(x => x.sup === S.ui.o2wSup);
+    if (g && (S.ui.o2wView || 'sup') === 'sup') {
+      const d = D(g.sup);
+      $$('#homeBox [data-owq]').forEach(i => i.oninput = () => { d.q[i.dataset.owq] = i.value.replace(/[^\d.]/g, ''); d.at = new Date().toISOString(); i.closest('.ow-r').classList.toggle('on', qOn(i.value)); save(); });
+      $$('#homeBox [data-ownt]').forEach(i => i.oninput = () => { d.nt[i.dataset.ownt] = i.value; save(); });
+      $$('#homeBox [data-owxq]').forEach(i => i.oninput = () => { const x = d.ex[+i.dataset.owxq]; if (x) { x.q = i.value.replace(/[^\d.]/g, ''); save(); } });
+      $$('#homeBox [data-owxdel]').forEach(b => b.onclick = () => { d.ex.splice(+b.dataset.owxdel, 1); save(); render(); });
+      $$('#homeBox [data-owrqoff]').forEach(b => b.onclick = () => { d.rqOff[b.dataset.owrqoff] = 1; save(); render(); });
+      const od = $('#owOd'), du = $('#owDue');
+      if (od) od.onchange = () => { d.od = od.value; if (d.due == null) { } save(); render(); };
+      if (du) du.onchange = () => { d.due = du.value; save(); };
+      const xa = $('#owXadd'); if (xa) xa.onclick = () => { const nm = $('#owXn').value.trim(); if (!nm) return toast('제품명을 넣어 주세요'); d.ex.push({ nm, spec: $('#owXs').value.trim(), q: $('#owXq').value.replace(/[^\d.]/g, ''), u: $('#owXu').value.trim(), nt: $('#owXt').value.trim() }); save(); render(); };
+      const cur = () => model(g);
+      $('#owPrint').onclick = () => openPrint(g, cur());
+      $('#owMail').onclick = async () => { const ok = await copyText(mailText(g, cur())); toast(ok ? '메일 글을 복사했어요 — 메일 본문에 붙여 넣고 발주서 PDF를 첨부해 주세요' : '복사가 안 됐어요'); };
+      $('#owReset').onclick = () => { if (!confirm(g.sup + ' 고친 수량·비고·추가 품목을 지우고 제안값으로 되돌릴까요?')) return; delete O().d[g.sup]; save(); render(); };
+      $('#owRec').onclick = () => {
+        const m = cur(); const n = m.rows.filter(r => qOn(r.q)).length + m.ex.filter(x => qOn(x.q)).length; if (!n) return toast('발주량을 넣은 품목이 없어요');
+        modal(`<h2>✓ 보냈음 기록 · ${esc(g.sup)}</h2><p>${n}품목 · 발주일 ${dotd(m.od)} · 입고 요청일 ${m.due ? dotd(m.due) : '(빈칸)'}</p><p class="muted">거래처에 실제로 보낸 뒤 눌러 주세요. 기록하면 「입고 전」으로 계산되고 「발주 기록 · 입고 확인」에 남습니다. 어떻게 보냈나요?</p>
+<div class="row" style="gap:8px;flex-wrap:wrap">${['메일', '카톡', '전화', '팩스', '직접'].map(x => `<button class="btn primary" data-owvia="${x}" style="min-height:54px;min-width:84px">${x}</button>`).join('')}<button class="btn" onclick="closeModal()">닫기</button></div>`);
+        $$('#modalBody [data-owvia]').forEach(b => b.onclick = () => { const p = record(g, cur(), b.dataset.owvia); closeModal(); if (p) { toast(`${g.sup} 발주 ${p.lines.length}품목 기록했어요 (${p.no})`); S.ui.o2wView = 'hist'; S.ui.o2wSup = ''; save(); render(); } });
+      };
+    }
+    $$('#homeBox [data-owrecv]').forEach(b => b.onclick = () => { const p = po().find(x => x.id === b.dataset.owrecv); if (p) recvModal(p); });
+    $$('#homeBox [data-owrep]').forEach(b => b.onclick = () => { const p = po().find(x => x.id === b.dataset.owrep); const gg = p && sups().find(x => norm(x.sup) === norm(p.sup)); if (gg) openPrint(gg, fromPo(gg, p)); else toast('이 거래처 양식을 찾지 못했어요'); });
+    $$('#homeBox [data-owcan]').forEach(b => b.onclick = () => { const p = po().find(x => x.id === b.dataset.owcan); if (!p || !confirm(p.sup + ' ' + md(locD(p.at)) + ' 발주를 취소로 바꿀까요? (기록은 남습니다)')) return; p.status = 'cancel'; p.mt = new Date().toISOString(); rbSave(); render(); });
+    const as = $('#owAncSave'); if (as) as.onclick = () => { const v = $('#owAnc').value; if (!v) return; O().anchor = v; save(); toast('정기 발주 기준일을 저장했어요'); render(); };
+  }
+  function load(force) {
+    if (!window.__safLoad) { ERR = '안전재고 점검 기능(v304)이 없어 자료를 못 읽어요'; return; }
+    window.__safLoad(force).then(d => { SAF = d || SAF; ERR = d ? '' : '자료를 받지 못했어요 — 로그인(재고 비밀번호) 뒤 「다시 받기」를 눌러 주세요'; if (S.ui.menu === 'home' && S.ui.homeTab === 'order2w') render(); });
+  }
+  try { const c = JSON.parse(localStorage.getItem('wonryo_saf_v1') || 'null'); if (c && c.d) SAF = c.d; } catch (e) { }
+  window.__o2w = { render, load, model: () => sups().map(model), formHtml, mailText, nextDay, dueOf, sups };
+
+  /* 메뉴 연결: 통합 대시보드 › 🛒 발주관리 (📦 안전재고 점검 다음) + 안전재고 점검·원료 발주 화면에 바로 가기 */
+  const ICO_OW = '<svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h11l2-8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>';
+  const _hi = homeItems; homeItems = function () { const it = _hi.apply(this, arguments); const at = it.findIndex(x => x[0] === 'safety'); it.splice(at < 0 ? it.length : at + 1, 0, ['order2w', '발주관리', ICO_OW]); return it; };
+  const _nav = fxNav; fxNav = function (cur) { const h = _nav.call(this, cur); const btn = '<button data-fxgo="order2w" class="' + (cur === 'order2w' ? 'on' : '') + '">🛒 발주관리</button>'; const i = h.indexOf('<button data-fxgo="night"'); return i < 0 ? h.replace(/<\/div>$/, btn + '</div>') : h.slice(0, i) + btn + h.slice(i); };
+  const _rh = renderHome; renderHome = function () { if ((S.ui.homeTab || 'home') === 'order2w') { if (!SAF) load(); render(); return; } return _rh.apply(this, arguments); };
+  const goOw = () => { S.ui.menu = 'home'; S.ui.homeTab = 'order2w'; S.ui.o2wView = 'sup'; S.ui.o2wSup = ''; save(); renderAll(); window.scrollTo(0, 0); };
+  window.__o2wGo = goOw;
+  try { const hb = document.getElementById('homeBox'); if (hb && window.MutationObserver) new MutationObserver(() => { const h = hb.querySelector('.sf-head'); if (h && !h.querySelector('.ow-go')) h.insertAdjacentHTML('beforeend', '<button class="sf-btn ow-go" onclick="__o2wGo()">🛒 이 부족분으로 발주하기</button>'); }).observe(hb, { childList: true }); } catch (e) { }
+  try { const _rr2 = renderRbuy; renderRbuy = function () { const x = _rr2.apply(this, arguments); try { const sec = document.querySelector('section.view[data-view="rbuy"]'); if (sec && !sec.querySelector('.ow-go2')) sec.insertAdjacentHTML('afterbegin', '<div class="ow-go2" style="margin:0 0 10px"><button class="btn primary" style="min-height:54px;font-size:16px" onclick="__o2wGo()">🛒 2주 정기 발주 (안전재고 기준 · 거래처 발주서 출력)</button></div>'); } catch (e) { } return x; }; } catch (e) { }
+})(); } catch (e) { console.warn('v305 발주관리', e); }
 </script>
 <script>
 /* ═══════════════════════════════════════════════════════════════════════
