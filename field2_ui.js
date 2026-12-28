@@ -1,4 +1,8 @@
-/* ══ 생산실 앱 새 화면(시험) field2_ui.js · v002 2026-12-29 (v001 2026-12-28) ══
+/* ══ 생산실 앱 새 화면(시험) field2_ui.js · v003 2026-12-29 (v002 · v001 2026-12-28) ══
+   v003 (상무님 요청 핵심 「생산품목과 그 생산에 소모된 원부재료를 터치로 입력」): ⑤ 쓴 원료를 새 화면 안에서 끝냄
+     원료 목록 · 평소 양 · 소비기한(선입선출) · 추가 목록 = 이전 화면 ECOUNT 입력 화면을 보이지 않게 열어 그대로 읽음 · 값은 같은 초안 칸(S.ec2.draft) · 저장은 같은 「저장」 단추(doSave)
+     제안 값은 회색 단추로만 · 이카운트 나눔 미리보기 = prod2_prep v008 plan 과 같은 식(평소 사용량에 없는 원료는 미리보기 없음)
+     그 밖: 이전 화면 알림 띠를 새 화면 위 띠로 · 생산량 보낸 목록 오른쪽 · 되묻기(낱개 ≥ 박스 입수, 보통의 3배) · 더 보기 자주 쓰는 3개
    v002 (검수 반영): H1 금속 작업 후는 작업 전 → 제품 확인 뒤 시각에만 · 같은/이른 시각 막음 · 저장 뒤 첫 화면
      H2 저장된 줄은 「보기」 · 「이 기록 고치기」를 눌러야 편집 · 바꾼 값 없으면 저장 잠금 · H3 미래 시각(지금+1분 넘음) 저장 막음
      H4 품온은 제안 · 「같음」 없이 직접 입력 · 제안 근거는 FLD.autoHow 그대로 · H5 배합 · 급냉 단계(운영 fldTileStat · fldNext)
@@ -19,7 +23,8 @@
   const CFG = window.FIELD_UI2 || {};
   const VER = CFG.ver || 'v001', BUILT = CFG.built || '';
   const API = window.__fv2 = { VER, BUILT };
-  const say = (m, ms) => { try { toast(m, ms); } catch (e) { } try { if (API.flash) API.flash(m, ms); } catch (e) { } };
+  const fvOn = () => { try { return !!(ROOT && ROOT.isConnected && !ROOT.classList.contains('off')); } catch (e) { return false; } };
+  const say = (m, ms) => { if (fvOn() && API.flash) { try { API.flash(m, ms); return; } catch (e) { } } try { toast(m, ms); } catch (e) { } };   /* v003: 새 화면이 보일 때는 화면 위 띠만(이전 화면 검은 알림 띠 겹침 없앰) */
   const E = s => { try { return esc(s); } catch (e) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); } };
   const mm = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
   const hm = n => { n = ((n % 1440) + 1440) % 1440; return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); };
@@ -190,6 +195,29 @@
     '#fv2 .v2-ini{display:grid;place-items:center;width:100%;height:100%;font-size:30px;font-weight:800;color:var(--db-brown)}',
     '#fv2 .v2-prog{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:6px}#fv2 .v2-prog li{display:flex;gap:10px;align-items:center;font-size:19px;font-weight:800;padding:8px 10px;border-radius:8px;background:#F6F2EC}#fv2 .v2-prog li.ok{background:var(--db-green-tint);color:var(--db-green)}#fv2 .v2-prog li.bad{background:var(--db-red-tint);color:var(--db-red)}#fv2 .v2-prog li.warn{background:var(--db-orange-tint);color:var(--db-orange)}#fv2 .v2-prog li small{font-size:17px;color:var(--db-sub);margin-left:auto;white-space:nowrap}',
     '#fv2 .v2-pad.nodot button[data-k="."]{display:none}#fv2 .v2-pad.nodot button[data-k="0"]{grid-column:span 2}',
+    'body.fv2-ech #ec2{position:fixed!important;left:-30000px!important;top:0!important;width:900px!important;height:700px!important;visibility:hidden!important;pointer-events:none!important}',
+    'body:has(#fv2:not(.off)) #toast{display:none!important}',
+    '#fv2 .v2-mr{border:2px solid var(--db-line);border-radius:10px;background:#fff;padding:10px 12px;margin:0 0 10px}',
+    '#fv2 .v2-mr.need{border-color:var(--db-orange);background:var(--db-orange-tint)}#fv2 .v2-mr.opt{background:#FBF9F6}',
+    '#fv2 .v2-mr.sel{border-color:var(--db-ink);box-shadow:inset 0 0 0 2px var(--db-ink)}',
+    '#fv2 .v2-mrh{display:flex;align-items:center;gap:10px;justify-content:space-between}#fv2 .v2-mrh b{font-size:22px;font-weight:800;line-height:1.25}',
+    '#fv2 .v2-mrg{font-size:17px;font-weight:700;color:var(--db-sub);margin:2px 0 6px;line-height:1.35}',
+    '#fv2 .v2-mrv{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#fv2 .v2-mrv .sp{flex:1}',
+    '#fv2 .v2-mval{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;min-width:80px}#fv2 .v2-mval.empty{color:#9A8F86}',
+    '#fv2 .v2-sm2{min-height:56px;padding:0 14px;border-radius:8px;border:2px solid var(--db-line-strong);background:#fff;font-size:18px;font-weight:800;white-space:nowrap}#fv2 .v2-sm2.on{background:var(--db-ink);color:#fff;border-color:var(--db-ink)}',
+    '#fv2 .v2-sgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}',
+    '#fv2 .v2-sg{min-height:56px;padding:4px 12px;border-radius:8px;border:2px dashed #B3A79C;background:#F3EFEB;color:#4E453E;font-size:18px;font-weight:700;text-align:left;line-height:1.2}#fv2 .v2-sg b{font-size:20px;color:#2B1D14}#fv2 .v2-sg small{display:block;font-size:17px;font-weight:600;color:#6B6058}',
+    '#fv2 .v2-mxp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:17px;font-weight:700;color:var(--db-sub)}#fv2 .v2-mxp b{color:var(--db-ink)}#fv2 .v2-mxp.bad,#fv2 .v2-mxp.bad b{color:#B42318}',
+    '#fv2 .v2-dpk{position:relative;display:inline-flex;align-items:center;min-height:54px;padding:0 14px;border-radius:8px;border:2px solid var(--db-line-strong);background:#fff;font-size:17px;font-weight:800;color:var(--db-ink);overflow:hidden}#fv2 .v2-dpk input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}',
+    '#fv2 .v2-h3{font-size:19px;font-weight:800;margin:14px 0 8px}#fv2 .v2-h3 small{font-size:17px;color:var(--db-sub);font-weight:700;margin-left:6px}',
+    '#fv2 .v2-srch{width:100%;min-height:60px;border:2px solid var(--db-line-strong);border-radius:8px;padding:0 14px;font-size:20px;font-family:inherit;-webkit-user-select:text;user-select:text;background:#fff}',
+    '#fv2 .v2-mprod.wide{margin-bottom:12px;padding-top:10px;padding-bottom:10px}#fv2 .v2-mprod .v2-chip{min-height:48px}',
+    '#fv2 .v2-mr .v2-sm{min-height:56px;min-width:60px}#fv2 .v2-mrv{min-height:58px}',
+    '@media (max-height:860px){#fv2 .v2-hero{padding:10px 16px}#fv2 .v2-hero .t{font-size:26px;margin:0}#fv2 .v2-mx{border-spacing:0 6px}#fv2 .v2-cell{min-height:62px;padding:3px 8px}#fv2 .v2-ph{width:44px;height:44px}#fv2 .v2-dr{min-height:66px}#fv2 .v2-main>.v2-note,#fv2 .v2-cols .v2-note{margin:8px 0}}',
+    '@media (max-height:860px){#fv2 .v2-card:has(.v2-qu)>.v2-sub{display:none}#fv2 .v2-exp{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding:8px 12px;margin-top:8px}#fv2 .v2-exp>*{grid-column:1/-1}#fv2 .v2-exp>.lb{grid-column:1}#fv2 .v2-exp>.lb+div{grid-column:2}#fv2 .v2-exp .row{margin-top:4px}#fv2 .v2-qv{margin-top:8px}#fv2 .v2-qv button{min-height:56px;padding:2px 14px}#fv2 .v2-qu>*{padding-top:6px;padding-bottom:6px}#fv2 .v2-sum{margin-top:6px}}',
+    '#fv2 .v2-t small{font-size:17px!important}',
+    '#fv2 .v2-mstrip{background:#fff;border:1px solid var(--db-line);border-radius:10px;padding:8px 14px;margin:0 0 12px;font-size:19px;font-weight:700;line-height:1.45}#fv2 .v2-mstrip>b:first-child{color:var(--db-sub);margin-right:6px}#fv2 .v2-mstrip.warn{border:2px solid var(--db-orange);background:var(--db-orange-tint)}',
+    '#fv2 .v2-q3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}#fv2 .v2-q3b{min-height:96px;border-radius:10px;border:2px solid var(--db-brown);background:#fff;font-size:21px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}#fv2 .v2-q3b span{font-size:30px}',
     '#fv2 .v2-clr{width:100%;min-height:54px;margin-top:8px;border-radius:8px;border:2px solid var(--db-line);background:#fff;font-size:17px;font-weight:800;color:var(--db-sub)}',
     'body:has(#fv2:not(.off)) #modalBody .row button.btn{min-height:80px;padding:0 30px;font-size:22px;font-weight:800;margin-left:16px}body:has(#fv2:not(.off)) #modalBody .v2-msum{font-size:26px;font-weight:800;margin:0 0 10px;color:#2B1D14}',
     /* 세로·좁은 화면 */
@@ -210,6 +238,7 @@
   API.flash = (m, ms) => { const bad = /⚠|못|먼저|확인하세요|확인해|막|없습니다|안 됩니다|오류|이어야|빨라야|늦어야|뒤로는|아직 오지|눌러 주세요/.test(String(m)); V.msg = { t: String(m), k: bad ? 'bad' : 'ok' };
     clearTimeout(msgT); msgT = setTimeout(() => { V.msg = null; try { if (V.view !== 'old') paint(); } catch (e) { } }, Math.max(5000, ms || 0)); setTimeout(() => { try { if (V.view !== 'old' && ROOT) { const o = ROOT.querySelector('.v2-msg'); if (!o || o.textContent !== V.msg.t) paint(); } } catch (e) { } }, 0); };
   const isAdmin = /[?&]admin(=|&|$)/.test(location.search);
+  try { const _t0 = window.toast; if (typeof _t0 === 'function' && !_t0.__fv2) { const w = function (m, ms) { if (fvOn() && V.view !== 'old' && API.flash) { if (/CCP 일지 준비됨/.test(String(m))) return; try { API.flash(m, ms); return; } catch (e) { } } return _t0.apply(this, arguments); }; w.__fv2 = 1; window.toast = w; } } catch (e) { }   /* v003: 이전 화면 알림도 새 화면이 보일 때는 위 띠로 */
 
   /* ── 자료 읽기 (쓰기 없음) ── */
   function todayItems() {
@@ -393,12 +422,12 @@
       + '</div></div>';
     const late = lateNotes();
     const hero = '<div class="v2-card v2-hero" style="grid-template-columns:minmax(0,1fr)' + (nx.k === 'done' ? ' auto' : '') + (nx.warn ? ';border-color:var(--db-orange)' : '') + '"><div><div class="k">' + (nx.wait ? '기다리는 중' : '지금 할 일') + '</div>' + (nx.nm ? '<div class="s" style="font-size:22px;color:var(--db-ink)">' + E(nx.nm) + '</div>' : '') + '<div class="t">' + E(nx.t) + '</div><div class="s">' + E(nx.s || '') + '</div></div>'
-      + (nx.k === 'done' ? '<span class="tag ok">완료</span>' : '') + '</div>'
-      + late.map(i => '<div class="v2-note warn">⏰ ' + E(String(i.msg).replace(/\s*·\s*잰 그때 바로 적어 주세요/, '') + ' · 잰 그때 바로 적어 주세요') + '</div>').join('');
+      + (nx.k === 'done' ? '<span class="tag ok">완료</span>' : '') + '</div>';
+    const lateH = late.map(i => '<div class="v2-note warn">⏰ ' + E(String(i.msg).replace(/\s*·\s*잰 그때 바로 적어 주세요/, '') + ' · 잰 그때 바로 적어 주세요') + '</div>').join('');
     const table = its.length ? '<div class="v2-card"><h2 class="v2-h">오늘 품목 <span class="tag mute">' + its.length + '개</span><span class="v2-sub" style="margin:0">칸을 누르면 그 품목 · 그 단계로 갑니다</span></h2><table class="v2-mx"><thead><tr><th>품목</th><th>' + (its.some(x => typeOn('mix', x) || typeOn('freeze', x)) ? '② 오븐 / 배합' : '② 오븐 가열') + '</th><th>③ 금속검출</th><th>④ 생산량</th></tr></thead><tbody>' + rows + '</tbody></table>'
       + '<button type="button" class="v2-big" data-v2="go" data-to="pick">＋ 품목 더 고르기</button></div>'
       : '<div class="v2-card"><h2 class="v2-h">오늘 품목</h2><p class="v2-sub">아직 시작한 품목이 없습니다. 아래 「품목 고르기」를 누르세요.</p></div>';
-    return '<div class="v2-cols"><div>' + hero + table + '</div><div>' + day + '</div></div>';
+    return '<div class="v2-cols"><div>' + hero + table + '</div><div>' + day + lateH + '</div></div>';   /* v003: 늦게 적은 값 알림은 오른쪽(왼쪽 품목 표를 위로) */
   }
 
   /* ── ① 품목 고르기 ── */
@@ -681,7 +710,7 @@
     const desc = U.F ? '박스 · 낱개 · 비상품을 한 화면에서 넣고 「확인하고 보내기」. 이카운트 생산입고 · 생산작업일보 · 금속 통과량이 함께 들어갑니다.' : '수량을 넣고 「확인하고 보내기」. 이카운트 생산입고 · 생산작업일보에 들어갑니다.';
     const mid = '<div class="v2-card"><h2 class="v2-h">' + nmH + ' · 생산량</h2><p class="v2-sub">' + desc + '</p><div class="v2-qu" style="--n:' + U.us.length + '">' + tiles + '</div>' + qv + sum + exp + cart + '</div>';
     const dot = !U.us.every(x => /BOX|EA|개|박스|봉|PK/i.test(x.u.unit || ''));
-    return chips + '<div class="v2-cols"><div>' + mid + sentListHtml() + '</div><div>' + padHtml('숫자판 → ' + ((U.us.find(x => x.u.code === FLD.qa) || {}).k || '칸을 누르세요'), !dot) + '</div></div>';
+    return chips + '<div class="v2-cols"><div>' + mid + '</div><div>' + padHtml('숫자판 → ' + ((U.us.find(x => x.u.code === FLD.qa) || {}).k || '칸을 누르세요'), !dot) + sentListHtml() + '</div></div>';
   }
   function qtyKey(k) { const c = FLD.qa; if (!c) return; FLD.qx = FLD.qx || {}; FLD.qt = FLD.qt || {};
     if (k === 'C') { FLD.qx[c] = ''; FLD.qt[c] = 0; return; }
@@ -694,6 +723,8 @@
     if (!wk()) { say('먼저 위의 👤 에서 작업자(서명)를 고르세요'); V.prev = V.view; V.view = 'who'; return paint(); }
     const U = qtyUnits(V.code); const any = U.us.some(x => n0(FLD.qx[x.u.code]) > 0);
     const parts = U.us.filter(x => n0(FLD.qx[x.u.code]) > 0).map(x => (U.F ? x.k + ' ' : '') + FLD.qx[x.u.code] + ' ' + (x.u.unit || ''));
+    { const qw = []; try { const st0 = prodStats() || {}; const pk0 = U.F && U.F.B ? prodPack(U.F.B) : 0; U.us.forEach(x => { const v = n0(FLD.qx[x.u.code]); if (!(v > 0)) return; if (U.F && x.u === U.F.E && pk0 && v >= pk0) qw.push('박스 1개 = ' + pk0 + '개인데 낱개 ' + v + '개'); const md = n0((st0[x.u.code] || {}).med); if (md > 0 && v > md * 3) qw.push(x.k + ' ' + v + ' ' + (x.u.unit || '') + ' (보통 ' + md + ')'); }); } catch (e) { }
+      const qk = qw.join('|') + '#' + JSON.stringify(FLD.qx); if (qw.length && V.qwarn !== qk) { V.qwarn = qk; say('⚠ 한 번 더 확인해 주세요 — ' + qw.join(' · ') + '. 맞으면 「그래도 보내기」', 8000); return paint(); } }   /* 낮음 L5 */
     if (any) { const b = document.querySelector('#fld .fld-body [data-fqput]'); if (!b) { say('생산량 화면을 다시 여는 중입니다 — 한 번 더 눌러 주세요'); qtyEnter(V.code); return paint(); }
       b.click();   /* 이전 화면 「담기」와 같은 처리(소비기한 · 확인 창 포함) */
       if (document.querySelector('.fwarn-bg, #modal.on, .modal.on')) { paint(); return; }   /* 확인 창(소비기한 등)이 떠 있음 → 누른 뒤 다시 보내기 */
@@ -710,12 +741,156 @@
     setTimeout(back, 500);
   }
 
-  /* ── ⑤ 쓴 원료 ── */
-  function allocOf(req) {   /* 미리보기만: 평소 사용량(__ec2Std) 비율, 박스 · 낱개 · 비상품은 한 묶음(12/28 상무님 「통합으로」). 저장하지 않음 */
-    const S0 = window.__ec2Std ? __ec2Std() : null; if (!S0 || !req) return null; const std = S0.std || {}, sib = S0.sib || {};
-    const units = {}; (req.prod || []).forEach(p => { let h = p.c, u = n0(p.q); if (sib[p.c]) { h = sib[p.c][0]; u = n0(p.q) / (n0(sib[p.c][1]) || 1); } else { const hh = headOf(p.c); if (hh !== p.c) { const pk = (() => { try { return prodPack(itemOf(hh)) || 0; } catch (e) { return 0; } })(); h = hh; u = pk ? n0(p.q) / pk : 0; } } units[h] = (units[h] || 0) + u; });
-    return (req.cons || []).map(c => { const w = {}; let tot = 0; Object.keys(units).forEach(h => { const m = ((std[h] && std[h].m) || []).find(z => z[0] === c.c); const q = m ? n0(m[3]) : 0; const x = units[h] * q; if (x > 0) { w[h] = x; tot += x; } });
-      const sh = tot > 0 ? Object.keys(w).map(h => ({ h, q: n0(c.q) * w[h] / tot })) : null; return { c, sh }; });
+  /* ── ⑤ 쓴 원료 (v003: 새 화면 안에서 터치 입력) ──
+     - 원료 목록 · 평소 양 · 소비기한(선입선출) · 원료 추가 목록은 이전 화면 ECOUNT 입력 화면(field_patch.js)을 보이지 않게 열어 그 화면이 계산한 값을 그대로 읽는다(ecRead).
+     - 값은 이전 화면 setDraft와 같은 초안 칸(S.ec2.draft[날짜].cons · addM · cexp)에 넣고, 저장은 이전 화면의 「저장」 단추(doSave)를 그대로 누른다 → ec2req 형식 같음.
+     - 평소 · 지난번 · 아까 저장 값은 회색 제안 단추로만. 작업자가 누르거나 숫자를 넣어야 값이 된다(아무것도 안 하면 저장 단추 잠김). */
+  const r1 = (v, n) => { const p = Math.pow(10, n || 0); return Math.round(v * p) / p; };
+  const numS = s => { const v = Number(String(s == null ? '' : s).replace(/,/g, '').trim()); return isFinite(v) ? v : 0; };
+  const toEcQ = (u, v) => u === 'g' ? Math.round(v) : (u > 1 ? r1(v / u, 4) : r1(v, 4));   /* 이전 화면 toEc 와 같은 식 */
+  function ecStore() { S.ec2 = S.ec2 || {}; S.ec2.req = S.ec2.req || {}; S.ec2.done = S.ec2.done || {}; S.ec2.draft = S.ec2.draft || {}; return S.ec2; }
+  function ecSet(f) { const E2 = ecStore(), d = D(); const x = E2.draft[d] || (E2.draft[d] = { prod: null, cons: {}, addM: [], ts: '' }); x.cons = x.cons || {}; f(x); x.ts = new Date().toISOString(); try { save(); } catch (e) { } }
+  const ecRealOpen = () => !!document.getElementById('ec2') && !document.body.classList.contains('fv2-ech');
+  function ecHidden(fn) {
+    if (!window.__ec2Open || ecRealOpen()) return null;
+    document.body.classList.add('fv2-ech');
+    try { __ec2Open(D()); const b = document.getElementById('ec2'); return b ? fn(b) : null; }
+    finally { const b = document.getElementById('ec2'); if (b) b.remove(); document.body.classList.remove('fv2-ech'); }
+  }
+  const txt0 = el => { try { return String((el && el.childNodes[0] && el.childNodes[0].textContent) || '').trim(); } catch (e) { return ''; } };
+  function ecRead() {
+    try { if (window.__ec2LoadFifo) __ec2LoadFifo(); } catch (e) { }
+    return ecHidden(b => {
+      const xpOf = row => { const x = row.querySelector('.xp'); if (!x) return null; const di = x.querySelector('input[type=date]');
+        return { v: di ? di.value : '', src: ((x.querySelector('.xs') || {}).textContent || '').trim(), set: !!x.querySelector('[data-e2="xdef"]'), semi: x.classList.contains('semi'), no: x.classList.contains('no'), chip: ((x.querySelector('.fsk-x') || {}).textContent || '').trim() }; };
+      const prod = [...b.querySelectorAll('input[data-e2p]')].map(i => { const row = i.closest('.row'); return { c: i.dataset.e2p, n: txt0(row.querySelector('.nm')), q: numS(i.value), x: xpOf(row) }; });
+      const rows = [...b.querySelectorAll('input[data-e2m]')].map(i => { const row = i.closest('.row'), nm = row.querySelector('.nm'); const sub = ((nm.querySelector('small') || {}).textContent || '').trim(); const ut = ((row.querySelector('.u') || {}).textContent || '').trim(); const gt = row.classList.contains('gtrow');
+        let usual = 0, occ = 0, m;
+        if (gt) { const k = row.querySelector('.gtk b'); usual = k ? numS(k.textContent) : 0; }
+        else { if ((m = /평소대로면 ([\d,.]+)/.exec(sub))) usual = numS(m[1]); if ((m = /(?:배합표 값|가끔 쓰는 원료 · 평소) ([\d,.]+)/.exec(sub))) occ = numS(m[1]); }
+        const pk = /\((\d+)개 들이\)/.exec(sub); const u = ut === 'g' ? 'g' : pk ? Number(pk[1]) : (ut === '봉' || ut === '개') ? ut : 0;
+        return { c: i.dataset.e2m, n: txt0(nm), sub, ut, u, v: numS(i.value), usual, occ, mine: !!row.querySelector('[data-e2="delm"]'), gt, x: xpOf(row) }; });
+      const pm = b.querySelector('[data-e2="pickM"]'); let mats = []; if (pm) { pm.click(); mats = [...b.querySelectorAll('[data-e2="addm"]')].map(x => ({ c: x.dataset.c, n: x.textContent.trim() })); }
+      return { d: D(), prod, rows, mats, gtCard: !!b.querySelector('.gtc'), at: Date.now() };
+    });
+  }
+  const ecData = force => { if (force || !V.ec || V.ec.d !== D() || Date.now() - V.ec.at > 30000) V.ec = ecRead() || V.ec; return V.ec; };
+  const mUnit = r => r.u === 'g' ? 'g' : r.u === '봉' ? '봉' : /시트/.test(r.n) ? '장' : /분할/.test(r.n) ? '조각' : (r.u > 1 || r.u === '개') ? '개' : '';
+  function mGuide(r) {   /* 단위 안내 · 낱개 환산 */
+    const u = mUnit(r);
+    if (r.u === 'g') return 'g(그램)로 넣기 · 저울에 단 합계';
+    if (r.u > 1) return u + ' 단위로 넣기 · 1포장 = ' + r.u + u + ' · 이카운트에는 포장 수(÷' + r.u + ')로 들어갑니다';
+    if (r.u === '봉' || r.u === '개') return u + ' 단위로 넣기';
+    return '이카운트 단위 그대로 넣기' + (/분할/.test(r.n) ? ' (조각 수)' : '');
+  }
+  function lastOf(c) { const E2 = ecStore(), d = D(); let best = null; Object.keys(E2.req).forEach(k => { if (k >= d) return; const q = E2.req[k]; ((q && q.x !== 0 && q.cons) || []).forEach(z => { if (z.c === c && (!best || k > best.k)) best = { k, v: n0(z.v) }; }); }); return best; }
+  function mVal(r) {   /* 이 화면에서 값으로 보는 것: ok(값 있음) · need(넣어야 함) · opt(가끔 쓰는 원료, 안 넣으면 0) */
+    const E2 = ecStore(), d = D(), dr = E2.draft[d], q = E2.req[d];
+    if (dr && dr.cons && dr.cons[r.c] != null) { const v = n0(dr.cons[r.c]); if (r.mine && v === 0) return { st: 'need', v: 0 }; return { st: 'ok', v, by: 'draft' }; }
+    if (q && q.x !== 0 && !(dr && dr.fresh)) { const s = (q.cons || []).find(z => z.c === r.c);
+      if (s) return Math.abs(n0(s.v) - r.v) < 1e-9 ? { st: 'ok', v: n0(s.v), by: 'saved' } : { st: 'need', v: 0, saved: n0(s.v) };
+      if (ec2State().k !== 'again') return { st: 'ok', v: 0, by: 'saved0' };
+    }
+    if (r.usual > 0 || r.mine || r.gt) return { st: 'need', v: 0 };
+    return { st: 'opt', v: 0 };
+  }
+  function mSugs(r, mv) {
+    const s = [], seen = new Set(); const add = (lb, v, sub) => { v = Math.round(v * 10) / 10; if (!(v > 0) || seen.has(v)) return; seen.add(v); s.push({ lb, v, sub }); };
+    if (mv.saved != null) add('아까 저장', mv.saved, '이 날 저장한 값');
+    if (mv.saved != null && r.v !== mv.saved) add('아까 저장 + 새 생산', r.v, '새로 보낸 생산분 평소 양을 더한 값');
+    if (r.gt) add('배합 기준', r.usual, '굴뚝빵 배합 수 × 1배합 기준');
+    else if (r.usual > 0) add('평소', r.usual, '오늘 만든 양 × 평소 사용량');
+    else if (r.occ > 0) add('평소', r.occ, /배합표/.test(r.sub) ? '배합표 값' : '가끔 쓰는 원료');
+    const L = lastOf(r.c); if (L) add('지난번', L.v, (+L.k.slice(5, 7)) + '/' + (+L.k.slice(8)) + ' 저장');
+    return s;
+  }
+  function splitPrev(prod, cons) {   /* 이카운트 자동 입력 도구(prod2_prep v008 plan)와 같은 나눔: 같은 묶음은 수량 비율, 다른 제품 사이는 키오스크 평소 사용량 비율 */
+    const S0 = window.__ec2Std ? __ec2Std() : null; const STD = (S0 && S0.std) || {}, SIB = (S0 && S0.sib) || {};
+    const prods = prod.filter(p => n0(p.q) > 0); const alloc = {}; prods.forEach(p => { alloc[p.c] = []; }); const unk = [];
+    const fam = c => (SIB[c] && SIB[c][0]) || c, per = c => (SIB[c] && Number(SIB[c][1])) || 1;
+    const G = {}; prods.forEach(p => { const f = fam(p.c); (G[f] = G[f] || []).push(p); }); const F = Object.keys(G); const rep = f => G[f].find(p => p.c === f) || G[f][0];
+    cons.forEach(x => { const Q = Math.round(n0(x.q) * 10) / 10; if (!Q || !prods.length) return;
+      if (/^MUKJI/.test(String(x.c || ''))) { const mk = prods.find(p => /굴뚝빵/.test(p.n || '') || p.c === 'DBS31') || prods[0]; alloc[rep(fam(mk.c)).c].push({ c: x.c, n: x.n, q: Q }); return; }
+      let c = [], w = [];
+      if (F.length === 1) { c = F; w = [1]; }
+      else { const ww = F.map(f => G[f].reduce((a, p) => { const st = STD[f]; const m = st && (st.m || []).find(z => z[0] === x.c); return a + (m ? Number(m[3]) * Number(p.q) / per(p.c) : 0); }, 0));
+        if (!ww.some(v => v > 0)) { unk.push(x); return; }   /* 도구는 여기서 사무실 PC의 이카운트 지난 기록(BOM)을 씀 → 이 기기에서는 같은 값을 낼 수 없어 미리보기에서 뺌 */
+        F.forEach((f, i) => { if (ww[i] > 0) { c.push(f); w.push(ww[i]); } }); }
+      const W = w.reduce((a, b2) => a + b2, 0); let rem = Q;
+      c.forEach((f, i) => { const part = i === c.length - 1 ? rem : Math.round(Q * w[i] / W * 10) / 10; rem = Math.round((rem - part) * 10) / 10; if (!(part > 0)) return;
+        const mm2 = G[f], mw = mm2.map(p => Number(p.q) / per(p.c)), MW = mw.reduce((a, b2) => a + b2, 0); let r2 = part;
+        mm2.forEach((p, j) => { const q2 = j === mm2.length - 1 ? Math.round(r2 * 10) / 10 : Math.round(part * mw[j] / MW * 10) / 10; r2 = Math.round((r2 - q2) * 10) / 10; if (q2 > 0) alloc[p.c].push({ c: x.c, n: x.n, q: q2 }); }); }); });
+    return { P: prods.map(p => ({ c: p.c, n: p.n, q: n0(p.q), cons: alloc[p.c] })), unk };
+  }
+  function splitHtml(sp) {
+    if (!sp || !sp.P.length) return '';
+    return '<div class="v2-card"><h2 class="v2-h">이카운트에 이렇게 나뉘어 들어갑니다 <span class="tag mute">참고</span></h2><p class="v2-sub">여러 제품이 같이 쓴 원료를 나누는 방식은 사무실 이카운트 자동 입력과 같습니다(같은 묶음은 수량 비율, 다른 제품 사이는 평소 사용량 비율). 이카운트 수량 · 소수 한 자리.</p>'
+      + '<table class="v2-t"><tbody>' + sp.P.map(p => '<tr><td style="width:42%"><b>' + E(short(p.n)) + '</b><br><small>생산 ' + E(f1(p.q)) + '</small></td><td>' + (p.cons.length ? p.cons.map(z => E(short(z.n)) + ' <b class="nw">' + E(f1(z.q)) + '</b>').join('<br>') : '<span class="v2-sub">원료 없음</span>') + '</td></tr>').join('') + '</tbody></table>'
+      + (sp.unk.length ? '<div class="v2-note info">' + sp.unk.map(x => E(short(x.n))).join(', ') + ': 평소 사용량에 없는 원료라 사무실에서 지난 기록 비율로 나눕니다(여기서는 미리보기 없음).</div>' : '') + '</div>';
+  }
+  function matsAll() { const rd = ecData(); if (!rd) return null; const L = rd.rows.map(r => Object.assign({ mv: mVal(r) }, r)); return { rd, L, need: L.filter(x => x.mv.st === 'need'), opt: L.filter(x => x.mv.st === 'opt') }; }
+  function matsChanged(A) { const q = ecStore().req[D()], dr = ecStore().draft[D()]; if (!q || q.x === 0) return true; if (ec2State().k === 'again') return true;
+    if (dr && ((dr.cexp && Object.keys(dr.cexp).length) || (dr.addM && dr.addM.length) || dr.fresh || dr.prod)) return true;
+    return A.L.some(r => Math.abs(n0(r.mv.v) - n0(((q.cons || []).find(z => z.c === r.c) || {}).v)) > 1e-9); }
+  function mRow(r) {
+    const mv = r.mv, u = mUnit(r), sel = V.ms === r.c, typing = sel && V.kt !== '';
+    const val = typing ? V.kt : mv.st === 'ok' ? f1(mv.v) : '';
+    const tag = mv.st === 'ok' ? (mv.v > 0 ? '<span class="tag ok">' + (mv.by === 'saved' ? '저장된 값' : '넣음') + '</span>' : '<span class="tag mute">안 씀</span>') : mv.st === 'need' ? '<span class="tag warn">넣어 주세요</span>' : '<span class="tag mute">가끔 쓰는 원료</span>';
+    const sg = mSugs(r, mv).map(s => '<button type="button" class="v2-sg" data-v2="msug" data-c="' + E(r.c) + '" data-v="' + s.v + '">' + E(s.lb) + ' <b>' + E(f1(s.v)) + '</b>' + E(u) + '<small>' + E(s.sub) + '</small></button>').join('');
+    const x = r.x; let xh = '';
+    if (x && (mv.v > 0 || typing)) { const bad = x.no && x.v; xh = '<div class="v2-mxp' + (bad ? ' bad' : '') + '"><span>📅 소비기한 <b>' + E(x.v ? x.v.replace(/-/g, '.') : '비어 있음') + '</b> · ' + E(x.src || (x.semi ? '해당 없음' : '포장에 적힌 날짜를 골라 주세요')) + '</span>'
+      + '<span class="v2-dpk">다른 입고분 날짜<input type="date" data-v2x="' + E(r.c) + '" value="' + E(x.v || '') + '"></span>' + (x.set ? '<button type="button" class="v2-sm2" data-v2="mxdef" data-c="' + E(r.c) + '">처음 값으로</button>' : '') + '</div>'; }
+    const ecq = mv.v > 0 && r.u > 1 ? ' <small class="v2-sub nw">이카운트 ' + E(f1(toEcQ(r.u, mv.v))) + '포장</small>' : '';
+    return '<div class="v2-mr ' + mv.st + (sel ? ' sel' : '') + '" data-v2="msel" data-c="' + E(r.c) + '"><div class="v2-mrh"><b>' + E(short(r.n)) + '</b>' + tag + '</div><div class="v2-mrg">' + E(mGuide(r)) + '</div>'
+      + '<div class="v2-mrv"><span class="v2-mval' + (val === '' ? ' empty' : '') + '">' + E(val === '' ? '—' : val) + '</span><span class="v2-unit">' + E(u) + '</span>' + ecq + '<span class="sp"></span>'
+      + '<button type="button" class="v2-sm" data-v2="mdn" data-c="' + E(r.c) + '">−</button><button type="button" class="v2-sm" data-v2="mup" data-c="' + E(r.c) + '">＋</button>'
+      + (r.mine ? '<button type="button" class="v2-sm2" data-v2="mdel" data-c="' + E(r.c) + '">✕ 빼기</button>' : '<button type="button" class="v2-sm2' + (mv.st === 'ok' && mv.v === 0 ? ' on' : '') + '" data-v2="mno" data-c="' + E(r.c) + '">안 씀</button>') + '</div>'
+      + (sg ? '<div class="v2-sgs">' + sg + '</div>' : '') + xh + '</div>';
+  }
+  function matsAddHtml(A) {
+    const have = new Set(A.L.map(r => r.c)); const q = (V.msq || '').trim();
+    const E2 = ecStore(), d = D(); const rec = []; Object.keys(E2.req).filter(k => k < d).sort().reverse().slice(0, 21).forEach(k => ((E2.req[k] && E2.req[k].cons) || []).forEach(z => { if (!have.has(z.c) && !rec.some(y => y.c === z.c)) rec.push({ c: z.c, n: z.n }); }));
+    const res = q ? A.rd.mats.filter(m => !have.has(m.c) && (m.n.indexOf(q) >= 0 || m.c.toLowerCase().indexOf(q.toLowerCase()) >= 0)).slice(0, 12) : [];
+    return '<div class="v2-card"><h2 class="v2-h">원료 더 넣기</h2>' + (rec.length ? '<div class="v2-sub" style="margin:0 0 6px">최근 쓴 원료</div><div class="v2-chips" style="margin:0 0 10px">' + rec.slice(0, 8).map(m => '<button type="button" class="v2-chip" data-v2="madd" data-c="' + E(m.c) + '">＋ ' + E(short(m.n)) + '</button>').join('') + '</div>' : '')
+      + '<input type="text" class="v2-srch" data-v2s="1" placeholder="원료 이름으로 찾기 (예: 버터, 우유)" value="' + E(V.msq || '') + '"><div class="v2-mres">' + matsResHtml(res, q) + '</div></div>';
+  }
+  const matsResHtml = (res, q) => q ? (res.length ? '<div class="v2-chips" style="margin:8px 0 0">' + res.map(m => '<button type="button" class="v2-chip" data-v2="madd" data-c="' + E(m.c) + '">＋ ' + E(short(m.n)) + '</button>').join('') + '</div>' : '<p class="v2-sub" style="margin:8px 0 0">찾는 원료가 없습니다 — 이전 화면 「원료 추가 요청」으로 알려 주세요.</p>') : '';
+  function matsSavedHtml(q, A) {
+    const dn = ecStore().done[D()], st = ec2State();
+    const unitOf = c => c.u === 'g' ? 'g' : /시트/.test(c.n) ? '장' : n0(c.u) > 1 || c.u === '개' ? '개' : c.u === '봉' ? '봉' : '';
+    return '<div class="v2-card"><h2 class="v2-h">⑤ 쓴 원료</h2><div class="v2-sent"><b class="big">✓ 저장 · ' + E(tShort(q.ts)) + ' · 원료 ' + (q.cons || []).length + '줄</b><p>' + E(q.who || '') + (st.k === 'done' ? ' · 이카운트 입력 완료' + (dn && dn.slip ? ' · 전표 ' + dn.slip : '') : st.k === 'fix' ? ' · 이카운트에 넣은 뒤 다시 저장함(사무실에서 전표 정정)' : ' · 사무실 PC가 이카운트 생산입고Ⅱ에 넣습니다') + '</p></div>'
+      + '<table class="v2-t" style="margin-top:10px"><thead><tr><th>원료</th><th style="text-align:right">쓴 양</th><th>소비기한</th></tr></thead><tbody>' + (q.cons || []).map(c => '<tr><td>' + E(short(c.n)) + '</td><td class="n">' + E(f1(c.v)) + ' ' + E(unitOf(c)) + (n0(c.u) > 1 ? '<br><small>이카운트 ' + E(f1(c.q)) + '</small>' : '') + '</td><td class="nw">' + E(c.e ? c.e.slice(2).replace(/-/g, '.') : '-') + '</td></tr>').join('') + '</tbody></table>'
+      + '<p class="v2-sub" style="margin-top:10px">값이 틀렸을 때만 「고치기」를 누르세요.' + (st.k === 'done' ? ' 이미 이카운트에 들어가서, 고쳐 저장하면 사무실에서 전표를 고칩니다.' : '') + '</p><button type="button" class="v2-sec" data-v2="mfix">고치기</button></div>';
+  }
+  function matsHtml() {
+    const d = D(), e2 = ec2State(), q = ecStore().req[d];
+    if (ecRealOpen()) return '<div class="v2-card"><h2 class="v2-h">⑤ 쓴 원료</h2><p class="v2-sub">ECOUNT 입력 화면이 열려 있습니다. 그 화면을 닫으면 여기서 이어서 넣을 수 있습니다.</p></div>';
+    const A = matsAll();
+    if (!A) return '<div class="v2-card"><h2 class="v2-h">⑤ 쓴 원료</h2><p class="v2-sub">원료 목록을 불러오지 못했습니다. 「더 보기 › ECOUNT 입력 화면」으로 넣어 주세요.</p></div>';
+    const pr = A.rd.prod.filter(p => p.q > 0);
+    const prodH = '<div class="v2-card v2-mprod"><h2 class="v2-h">오늘 보낸 생산 <span class="v2-sub" style="margin:0">④ 생산량에서 보낸 값</span></h2>' + (pr.length ? '<div class="v2-chips" style="margin:0">' + pr.map(p => '<span class="v2-chip" style="cursor:default"><span>' + E(short(p.n)) + ' <b>' + E(f1(p.q)) + '</b></span>' + (p.x && p.x.v ? '<small class="v2-sub" style="margin:0 0 0 6px">' + E(p.x.v.slice(2).replace(/-/g, '.')) + '</small>' : '') + '</span>').join('') + '</div>' : '<p class="v2-sub">아직 보낸 생산량이 없습니다. ④ 생산량을 먼저 보내세요.</p>') + '</div>';
+    if (q && q.x !== 0 && e2.k !== 'again' && !V.mfix && !matsChanged(A)) {
+      const sp = splitPrev(q.prod || [], q.cons || []);
+      return '<div class="v2-cols"><div>' + matsSavedHtml(q, A) + '</div><div>' + prodH + splitHtml(sp) + (isAdmin ? matsAdminHtml() : '') + '</div></div>';
+    }
+    if (A.rd.gtCard) return '<div class="v2-cols"><div>' + prodH + '<div class="v2-card"><h2 class="v2-h">굴뚝빵 배합 수</h2><p class="v2-sub">굴뚝빵 생지는 배합 수(묵지 포함 · 미포함)를 먼저 넣어야 원료 기준값이 나옵니다. 아래 단추로 ECOUNT 입력 화면에서 넣어 주세요.</p></div></div><div></div></div>';
+    const warn = e2.k === 'again' ? '<div class="v2-note warn">🆕 저장한 뒤 새로 보낸 생산 ' + e2.n + '개(' + E(e2.names.join(', ')) + ') — 원료 양을 확인하고 다시 저장해야 이카운트에 들어갑니다.</div>' : V.mfix && e2.k === 'done' ? '<div class="v2-note warn">이미 이카운트에 들어간 기록입니다. 고쳐 저장하면 사무실에서 전표를 고칩니다.</div>' : '';
+    if (!V.ms || !A.L.some(r => r.c === V.ms)) V.ms = (A.need[0] || A.L[0] || {}).c || '';
+    const main = A.L.filter(r => r.mv.st === 'need').concat(A.L.filter(r => r.mv.st === 'ok')), opt = A.opt;   /* 넣어야 할 줄을 맨 위로 */
+    const list = '<div class="v2-card"><h2 class="v2-h">실제로 꺼내 쓴 원료 ' + (A.need.length ? '<span class="tag warn">남은 ' + A.need.length + '개</span>' : main.length ? '<span class="tag ok">모두 넣음</span>' : '') + '</h2><p class="v2-sub">실제로 꺼낸 합계를 넣으세요 · 회색 단추는 참고 값(맞으면 누르기)</p>'
+      + (main.length ? main.map(mRow).join('') : '<p class="v2-sub">평소 쓰는 원료가 없는 제품입니다. 오른쪽 「원료 더 넣기」로 넣으세요.</p>')
+      + (opt.length ? '<h3 class="v2-h3">가끔 쓰는 원료 <small>쓴 날만 넣으세요 · 안 넣으면 0</small></h3>' + opt.map(mRow).join('') : '') + '</div>';
+    const cur = A.L.find(r => r.c === V.ms);
+    const cons = A.L.filter(r => r.mv.st !== 'need' && r.mv.v > 0).map(r => ({ c: r.c, n: r.n, q: toEcQ(r.u, r.mv.v) }));
+    const sp = !A.need.length && cons.length ? splitPrev(pr, cons) : null;
+    const right = (cur ? padHtml('숫자판 → ' + short(cur.n) + (mUnit(cur) ? ' (' + mUnit(cur) + ')' : ''), cur.u === 'g') : '') + matsAddHtml(A) + (sp ? splitHtml(sp) : '<div class="v2-card"><h2 class="v2-h">이카운트 나눔 <span class="tag mute">참고</span></h2><p class="v2-sub">원료를 모두 넣으면 제품별로 어떻게 나뉘어 들어가는지 여기에 보입니다.</p></div>') + (isAdmin ? matsAdminHtml() : '');
+    const strip = '<div class="v2-mstrip' + (warn ? ' warn' : '') + '"><b>오늘 보낸 생산</b> ' + (pr.length ? pr.map(p => E(short(p.n)) + ' <b class="nw">' + E(f1(p.q)) + '</b>').join(' · ') : '없음 — ④ 생산량을 먼저 보내세요') + (warn ? '<br>' + warn.replace(/<\/?div[^>]*>/g, '') : '') + '</div>';
+    return strip + '<div class="v2-cols"><div>' + list + '</div><div>' + right + '</div></div>';
+  }
+  function matsAdminHtml() {   /* 사무실(?admin)만: 새 기준표 제안(상무님 적용 전 계산에 안 씀) */
+    if (!V.prop && !V.propErr) propLoad();
+    const pr = V.prop; return '<div class="v2-card"><h2 class="v2-h">새 기준표 제안 <span class="tag warn">검토 후 적용</span></h2><p class="v2-sub">「제품 1단위당 원료」 제안입니다. 이혜영 상무님이 적용하기 전에는 계산에 쓰지 않습니다.</p>'
+      + (pr ? (pr.rules || []).map(r => '<div class="v2-note info"><b>' + E(r.title) + '</b><br>' + E(r.text) + '<br><small>' + E(r.src || '') + ' · 상태: ' + E(r.status === 'applied' ? '적용됨' : '검토 대기') + '</small></div>').join('') : '<p class="v2-sub">' + E(V.propErr ? '제안 자료가 아직 없습니다' : '불러오는 중…') + '</p>') + '</div>';
   }
   async function propLoad() {
     if (V.prop || V.propBusy) return; V.propBusy = true;
@@ -728,23 +903,31 @@
     } catch (err) { V.propErr = String((err && err.message) || err); }
     V.propBusy = false; if (V.view === 'mats') paint();
   }
-  function matsHtml() {
-    const d = D(), e2 = ec2State(), rq = e2.rq, dn = e2.dn; let by = {}; try { by = ccpProdByDate()[d] || {}; } catch (e) { }
-    const made = Object.keys(by).filter(c => n0(by[c].ec) > 0).map(c => { const it = itemOf(c); return '<tr><td>' + E(short(it.name || by[c].name)) + '</td><td class="n">' + f1(by[c].ec) + ' ' + E(it.unit || '') + '</td></tr>'; }).join('');
-    const stt = e2.k === 'none' ? '<span class="tag warn">아직 저장 안 함</span>' : e2.k === 'again' ? '<span class="tag warn">다시 저장 필요 · 새 생산 ' + e2.n + '개</span>' : e2.k === 'done' ? '<span class="tag ok">이카운트 입력 완료' + (dn.slip ? ' · ' + E(dn.slip) : '') + '</span>' : e2.k === 'fix' ? '<span class="tag bad">다시 저장됨 · 전표 정정 필요</span>' : '<span class="tag ok">저장됨 ' + E(tShort(rq.ts)) + '</span> <span class="tag mute">오늘 밤 이카운트 입력</span>';
-    const unitOf = c => c.u === 'g' ? 'g' : n0(c.u) > 0 ? '개' : (c.unit || '');
-    const again = e2.k === 'again' ? '<div class="v2-note warn">🆕 저장한 뒤 새로 보낸 생산 ' + e2.n + '개가 더해졌습니다(' + E(e2.names.join(', ')) + '). 아래 「쓴 원료 다시 저장」을 눌러 원료 양을 확인하고 한 번 더 저장해야 이카운트에 들어갑니다.</div>' : '';
-    const left = '<div class="v2-card"><h2 class="v2-h">오늘 만든 제품 <span class="v2-sub" style="margin:0">④ 생산량에서 보낸 값</span></h2>' + (made ? '<table class="v2-t"><tbody>' + made + '</tbody></table>' : '<p class="v2-sub">아직 보낸 생산량이 없습니다.</p>') + '</div>'
-      + '<div class="v2-card"><h2 class="v2-h">쓴 원료 저장 ' + stt + '</h2>' + again + (rq ? '<table class="v2-t"><thead><tr><th>원료</th><th style="text-align:right">실제 쓴 양</th></tr></thead><tbody>' + (rq.cons || []).map(c => '<tr><td>' + E(c.n) + '</td><td class="n">' + f1(c.v) + ' ' + E(unitOf(c)) + (c.q !== c.v ? '<br><small>이카운트 ' + f1(c.q) + ' ' + E(unitOf(c)) + '</small>' : '') + '</td></tr>').join('') + '</tbody></table>' : '<p class="v2-sub">아래 「쓴 원료 입력 화면 열기」를 누르면 ECOUNT 입력 화면이 열립니다. 만든 제품 · 평소 사용량이 미리 채워져 있고, 다른 칸만 고쳐 저장하면 됩니다.</p>') + '</div>';
-    if (!isAdmin) return left;   /* 검수 M9: 제품별 나눔 · 기준표 제안은 사무실(?admin)에서만 */
-    const al = rq ? allocOf(rq) : null;
-    const alHtml = '<div class="v2-card"><h2 class="v2-h">제품별 자동 나눔 <span class="tag mute">미리보기</span></h2><p class="v2-sub">여러 제품이 같이 쓴 원료를 평소 사용량 비율로 나눈 값입니다(박스 · 낱개 · 비상품은 한 묶음). 보기만 하고 저장 자료는 바꾸지 않습니다.</p>'
-      + (al ? '<table class="v2-t"><thead><tr><th>원료</th><th>제품별</th></tr></thead><tbody>' + al.map(x => '<tr><td>' + E(x.c.n) + '<br><small>합계 ' + f1(x.c.q) + '</small></td><td>' + (x.sh ? x.sh.map(s => E(short(itemOf(s.h).name)) + ' <b class="nw">' + f1(Math.round(s.q * 100) / 100) + '</b>').join('<br>') : '<span class="tag warn">평소 기준 없음</span>') + '</td></tr>').join('') + '</tbody></table>' : '<p class="v2-sub">쓴 원료를 저장하면 여기에 나눔이 보입니다.</p>')
-      + '</div>';
-    if (!V.prop && !V.propErr) propLoad();
-    const pr = V.prop; const prHtml = '<div class="v2-card"><h2 class="v2-h">새 기준표 제안 <span class="tag warn">검토 후 적용</span></h2><p class="v2-sub">「제품 1단위당 원료」 제안입니다. 이혜영 상무님이 적용하기 전에는 계산에 쓰지 않습니다.</p>'
-      + (pr ? (pr.rules || []).map(r => '<div class="v2-note info"><b>' + E(r.title) + '</b><br>' + E(r.text) + '<br><small>' + E(r.src || '') + ' · 상태: ' + E(r.status === 'applied' ? '적용됨' : '검토 대기') + '</small></div>').join('') : '<p class="v2-sub">' + E(V.propErr ? '제안 자료가 아직 없습니다' : '불러오는 중…') + '</p>') + '</div>';
-    return '<div class="v2-cols"><div>' + left + '</div><div>' + alHtml + prHtml + '</div></div>';
+  const mFind = c => { const A = matsAll(); return A ? A.L.find(r => r.c === c) : null; };
+  function mSetV(c, v) { ecSet(x => { x.cons[c] = v; }); }
+  function matsKey(k) { const c = V.ms; if (!c) return; const r = mFind(c); if (!r) return;
+    if (k === 'C') { V.kt = ''; ecSet(x => { delete x.cons[c]; }); return; }
+    let s = V.kt; if (k === '⌫') s = s.slice(0, -1); else if (k === '.') { if (r.u === 'g') return; if (!/\./.test(s)) s = (s || '0') + '.'; } else s = (s + k).replace(/^0+(\d)/, '$1');
+    if (s.length > 8) s = s.slice(0, 8); V.kt = s;
+    if (s === '' || s === '.') ecSet(x => { delete x.cons[c]; }); else mSetV(c, Number(s)); }
+  function matsSave() {
+    if (V.msaving) return; const d = D();
+    if (!wk()) { say('먼저 위의 👤 에서 작업자(서명)를 고르세요'); V.prev = V.view; V.view = 'who'; return paint(); }
+    const A = matsAll(); if (!A) { say('원료 목록을 불러오지 못했습니다'); return; }
+    if (!A.rd.prod.some(p => p.q > 0)) { say('먼저 ④ 생산량을 보내세요 — 만든 제품이 없습니다'); return; }
+    if (A.need.length) { V.ms = A.need[0].c; say('아직 넣지 않은 원료가 ' + A.need.length + '개 있습니다 — ' + short(A.need[0].n)); return paint(); }
+    /* 낮음 L5: 평소 · 지난번의 3배가 넘는 값은 한 번 되묻기 */
+    const big = A.L.filter(r => { const v = r.mv.v; if (!(v > 0)) return false; const ref = r.usual > 0 ? r.usual : (lastOf(r.c) || {}).v || 0; return ref > 0 && v > ref * 3; });
+    const bk = big.map(r => r.c + ':' + r.mv.v).join('|');
+    if (big.length && V.mbig !== bk) { V.mbig = bk; say('⚠ 평소보다 3배 넘게 많은 원료가 있습니다 — ' + big.map(r => short(r.n) + ' ' + f1(r.mv.v) + mUnit(r)).join(', ') + '. 맞으면 「그래도 저장」을 누르세요', 8000); return paint(); }
+    ecSet(x => { A.L.forEach(r => { x.cons[r.c] = n0(r.mv.v); }); });   /* 이 화면에서 확인한 값을 모두 초안에 → 이전 화면 저장이 같은 값을 씀 */
+    const t0 = (ecStore().req[d] || {}).ts || ''; V.msaving = true;
+    try { ecHidden(b => { const sv = b.querySelector('[data-e2="save"]'); if (sv) sv.click(); }); } catch (e) { say('저장 오류: ' + e.message); }
+    V.msaving = false; V.mbig = '';
+    const q = ecStore().req[d];
+    if (q && q.ts !== t0) { V.mfix = false; V.kt = ''; V.ec = null; say('저장 · ' + tShort(q.ts) + ' · 원료 ' + (q.cons || []).length + '줄 — 사무실 PC가 이카운트에 넣습니다', 6000); }
+    else say('저장하지 않았습니다 — 확인 창에서 「취소」를 눌렀거나 날짜를 다시 골라야 합니다');
+    V.ec = null; paint();
   }
 
   /* ── ⑥ 확인 · 종료 ── */
@@ -788,10 +971,11 @@
   }
   function moreHtml() {
     const b = (act, t, s) => '<button type="button" class="v2-dr" data-v2="' + act + '"><span><b>' + E(t) + '</b><small>' + E(s) + '</small></span><span class="tag mute" style="min-height:54px;padding:0 16px">열기 ›</span></button>';
-    return '<div class="v2-cols"><div class="v2-card"><h2 class="v2-h">더 보기</h2><div class="v2-day">'
+    const q3 = (act, ic, t) => '<button type="button" class="v2-q3b" data-v2="' + act + '"><span>' + ic + '</span>' + E(t) + '</button>';
+    return '<div class="v2-cols"><div class="v2-card"><h2 class="v2-h">더 보기</h2><div class="v2-q3">' + q3('ford', '📋', '주문현황') + q3('fprint', '🖨', '일지 출력') + q3('vcall', '📹', '영상통화') + '</div><div class="v2-day">'
       + b('oldhome', '이전 화면 (전체 메뉴)', '주문현황 · 일지 출력 · 수기 일지 · 위생 점검표 · K-HACCP 반영 요청 · 원료 추가 요청 · 영상통화 · 말로 개선 요청')
       + b('freeze', '생지 급냉 · 크림·마늘 배합', '반죽 · 배합한 날만')
-      + b('ec2', 'ECOUNT 입력 화면 (쓴 원료)', '쓴 원료를 고치는 화면')
+      + b('ec2', 'ECOUNT 입력 화면 (이전 화면)', '제품 고치기 · 인쇄 · 굴뚝빵 배합 수')
       + b('reload', '새로고침', '최신 판으로 다시 열기') + '</div></div>'
       + '<div class="v2-card"><h2 class="v2-h">이 화면은 시험 판입니다</h2><p class="v2-sub">저장되는 자료는 이전 화면과 같습니다. 문제가 있으면 「이전 화면 (전체 메뉴)」로 바로 이어서 쓰면 됩니다.</p><p class="v2-sub">판 ' + E(VER) + ' · ' + E(BUILT) + '</p></div></div>';
   }
@@ -800,7 +984,7 @@
   function place() { try { const f = document.getElementById('fld'); if (!f || !ROOT) return; const t = Math.max(0, Math.round(f.getBoundingClientRect().top)); if (ROOT.__t !== t) { ROOT.__t = t; ROOT.style.top = t + 'px'; } } catch (e) { } }
   function paint() {
     const f = document.getElementById('fld'); if (!f) return;
-    if (!ROOT) { ROOT = document.createElement('div'); ROOT.id = 'fv2'; ROOT.className = 'db-app db-kiosk'; ROOT.addEventListener('click', onClick); }
+    if (!ROOT) { ROOT = document.createElement('div'); ROOT.id = 'fv2'; ROOT.className = 'db-app db-kiosk'; ROOT.addEventListener('click', onClick); ROOT.addEventListener('change', onChange); ROOT.addEventListener('input', onInput); ROOT.addEventListener('click', ev => { const di = ev.target.closest && ev.target.closest('input[type=date]'); if (di) { try { di.showPicker && di.showPicker(); } catch (e) { } } }, true); }
     if (ROOT.parentNode !== f) f.appendChild(ROOT);
     if (V.view === 'old') { ROOT.classList.add('off'); showBack(true); return; }
     ROOT.classList.remove('off'); showBack(false);
@@ -815,17 +999,26 @@
         main = V.ro ? goBtn('처음 화면으로', 'home') : !V.F.length ? goBtn('품목을 고르세요', 'ovsave', true) : !ok ? goBtn('값을 모두 확인하면 저장', 'ovsave', true) : V.edit && !ovenChanged() ? goBtn('바뀐 값이 없습니다', 'ovsave', true) : goBtn(V.edit ? '고친 값 저장' : '일지에 저장', 'ovsave'); }
       else if (V.view === 'metal') { body = metalHtml(); const fs = V.mk === 'item' ? F_IT : F_TP; const ok = fs.every(z => V.mv[z[0]] === 'O' || V.mv[z[0]] === 'X'); const gate = V.mk === 'post' && !V.medit ? postGate(V.code) : { ok: true };
         main = V.mro ? goBtn('처음 화면으로', 'home') : !gate.ok ? goBtn('제품 확인 뒤에 저장할 수 있습니다', 'mtsave', true) : !ok ? goBtn('결과를 모두 누르면 저장', 'mtsave', true) : V.medit && JSON.stringify([V.tm, V.mv]) === V.morig ? goBtn('바뀐 값이 없습니다', 'mtsave', true) : goBtn(V.medit ? '고친 값 저장' : '일지에 저장', 'mtsave'); }
-      else if (V.view === 'qty') { body = qtyHtml(); main = qtySentInfo(V.code) && !V.more ? goBtn('다음 할 일로', 'start') : V.sending ? goBtn('보내는 중…', 'qtsend', true) : goBtn('확인하고 보내기', 'qtsend'); }
-      else if (V.view === 'mats') { body = matsHtml(); const e2 = ec2State(); main = goBtn(e2.k === 'none' ? '쓴 원료 입력 화면 열기' : e2.k === 'again' ? '쓴 원료 다시 저장 (입력 화면)' : '쓴 원료 고치기 (입력 화면)', 'ec2'); }
+      else if (V.view === 'qty') { body = qtyHtml(); main = qtySentInfo(V.code) && !V.more ? goBtn('다음 할 일로', 'start') : V.sending ? goBtn('보내는 중…', 'qtsend', true) : goBtn(V.qwarn ? '그래도 보내기' : '확인하고 보내기', 'qtsend'); }
+      else if (V.view === 'mats') { body = matsHtml(); main = matsMain(); }
       else if (V.view === 'end') { body = endHtml(); let blk = 1; try { blk = V.R ? __dayEnd.blocking(__dayEnd.check(curR().rows || [], D())).length : 1; } catch (e) { } const de = dayEndSent(); main = goBtn(!V.endOk ? '작성자 확인을 누르세요' : blk ? '빠진 칸을 먼저 채우세요' : de ? '작업 종료 다시 보내기' : '오늘 작업 종료 보내기', 'endgo', !V.endOk || !!blk); }
       else if (V.view === 'who') { body = whoHtml(); }
       else if (V.view === 'more') { body = moreHtml(); }
     } catch (e) { try { console.warn('[field2]', e); } catch (e2) { } body = '<div class="v2-card"><b style="font-size:22px">이 화면을 그리지 못했습니다</b><p class="v2-sub">이전 화면으로 이어서 기록하세요. 사무실에 알려 주세요.</p><button type="button" class="v2-big" data-v2="oldhome">이전 화면으로 계속하기</button></div>'; }
+    const ae = document.activeElement, keep = ae && ae.matches && ae.matches('#fv2 input[data-v2s]') ? { s: ae.selectionStart } : null;
     ROOT.innerHTML = topHtml() + railHtml(nx.k) + '<div class="v2-main">' + msgHtml() + body + '</div>' + botHtml(main);
+    if (keep) { const si = ROOT.querySelector('input[data-v2s]'); if (si) { si.focus(); try { si.setSelectionRange(keep.s, keep.s); } catch (e) { } } }
     ROOT.__v = V.view; if (same) { const s2 = ROOT.querySelector('.v2-main'); if (s2) s2.scrollTop = top; }
     place();
   }
-  API.paint = paint; API.next = () => nextTask();
+  function matsMain() { const e2 = ec2State(), q = ecStore().req[D()]; if (ecRealOpen()) return goBtn('ECOUNT 입력 화면을 닫아 주세요', 'none', true);
+    const A = matsAll(); if (!A) return goBtn('ECOUNT 입력 화면 열기', 'ec2'); if (A.rd.gtCard) return goBtn('굴뚝빵 배합 수 넣기 (ECOUNT 입력 화면)', 'ec2');
+    if (q && q.x !== 0 && e2.k !== 'again' && !V.mfix && !matsChanged(A)) return goBtn('다음 할 일로', 'start');
+    if (!A.rd.prod.some(p => p.q > 0)) return goBtn('먼저 ④ 생산량을 보내세요', 'msave', true);
+    if (A.need.length) return goBtn('남은 원료 ' + A.need.length + '개를 넣으면 저장', 'msave', true);
+    if (q && q.x !== 0 && !matsChanged(A)) return goBtn('바뀐 값이 없습니다', 'msave', true);
+    return goBtn(V.msaving ? '저장하는 중…' : V.mbig ? '그래도 저장' : e2.k === 'again' ? '확인하고 다시 저장' : '확인하고 저장', 'msave', !!V.msaving); }
+  API.paint = paint; API.split = (p, c) => splitPrev(p, c); API.next = () => nextTask();
   function showBack(on) {
     if (on && !BACK) { BACK = document.createElement('button'); BACK.id = 'fv2back'; BACK.type = 'button'; BACK.textContent = '◀ 새 화면으로'; BACK.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); backNew(); }; document.body.appendChild(BACK); }
     if (BACK) BACK.style.display = on ? '' : 'none';
@@ -841,13 +1034,19 @@
     if (v === 'metal') { if (code) metalLoad(code, (extra && extra.kind) || ''); else { V.code = ''; V.mk = ''; } }
     if (v === 'qty') { V.more = false; V.code = code || ''; if (code) qtyEnter(code); }
     if (v === 'end') { V.R = null; V.endOk = false; }
+    if (v === 'mats') { V.ec = null; V.mfix = false; V.kt = ''; V.msq = ''; V.ms = ''; V.mbig = ''; }
     if (v === 'pick') { V.pk = {}; }
     paint(); const m = ROOT && ROOT.querySelector('.v2-main'); if (m) m.scrollTop = 0;
   }
-  const dirty = () => (V.view === 'oven' && !V.ro && V.F.some(x => x.k !== 'time' && V.v[x.f] !== '' && V.v[x.f] != null && V.src[x.f] !== 'saved')) || (V.view === 'metal' && !V.mro && Object.keys(V.mv).length > 0) || (V.view === 'qty' && Object.keys(FLD.qx || {}).some(c => n0(FLD.qx[c]) > 0));
+  const dirty = () => (V.view === 'oven' && !V.ro && V.F.some(x => x.k !== 'time' && V.v[x.f] !== '' && V.v[x.f] != null && V.src[x.f] !== 'saved')) || (V.view === 'metal' && !V.mro && Object.keys(V.mv).length > 0) || (V.view === 'qty' && Object.keys(FLD.qx || {}).some(c => n0(FLD.qx[c]) > 0)) || (V.view === 'mats' && V.kt !== '');
 
+  function onChange(ev) { const t = ev.target; if (!t || !t.dataset) return;
+    if (t.dataset.v2x) { const c = t.dataset.v2x, v = t.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; ecSet(x => { x.cexp = Object.assign({}, x.cexp || {}); x.cexp[c] = v; }); V.ec = null; say('소비기한을 ' + v.replace(/-/g, '.') + '로 바꿨습니다'); paint(); } }
+  function onInput(ev) { const t = ev.target; if (!t || !t.dataset || !t.dataset.v2s) return; V.msq = t.value; const A = matsAll(); const box = ROOT.querySelector('.v2-mres'); if (!A || !box) return; const have = new Set(A.L.map(r => r.c)); const q = V.msq.trim();
+    box.innerHTML = matsResHtml(q ? A.rd.mats.filter(m => !have.has(m.c) && (m.n.indexOf(q) >= 0 || m.c.toLowerCase().indexOf(q.toLowerCase()) >= 0)).slice(0, 12) : [], q); }
   /* ── 누르기 ── */
   function onClick(ev) {
+    if (ev.target.closest && ev.target.closest('input')) return;   /* v003: 날짜 · 검색 입력칸은 기본 동작 그대로 */
     const b = ev.target.closest && ev.target.closest('[data-v2]'); if (!b || b.disabled) return;
     ev.preventDefault(); ev.stopPropagation();
     const a = b.dataset.v2, d = b.dataset;
@@ -867,7 +1066,7 @@
       if (a === 'more') return go('more');
       if (a === 'oldhome' || a === 'hyg') return goOld('menu', 'home');
       if (a === 'freeze') { const ty = tileSt('mix').cls !== 'mute' && !mixDone() ? 'mix' : 'freeze'; return openCcp(ty); }
-      if (a === 'ec2') { try { __ec2Open(D()); } catch (e) { say('ECOUNT 입력 화면을 열지 못했습니다'); } return; }
+      if (a === 'ec2') { V.ec = null; try { __ec2Open(D()); } catch (e) { say('ECOUNT 입력 화면을 열지 못했습니다'); } return; }
       /* 품목 고르기 */
       if (a === 'pk') { V.pk[d.c] = !V.pk[d.c]; return paint(); }
       if (a === 'pkall') { V.pkAll = !V.pkAll; return paint(); }
@@ -885,7 +1084,18 @@
       if (a === 'fup' || a === 'fdn') { const k = d.k; const base = V.v[k] !== '' && V.v[k] != null ? V.v[k] : V.sug[k]; const n = Number(base); if (base === '' || base == null || isNaN(n)) { V.sel = k; return paint(); } V.v[k] = String(Math.round((n + (a === 'fup' ? 1 : -1)) * 10) / 10); V.src[k] = 'typed'; V.sel = k; V.kt = ''; return paint(); }
       if (a === 'tadj') { const n = mm(V.tm); if (n != null) { const t = hm(n + Number(d.d)); if (futureT(t)) { say('지금(' + fldHM() + ')보다 뒤로는 못 넣습니다'); return paint(); } V.tm = t; } V.kt = ''; return paint(); }
       if (a === 'tnow') { V.tm = fldHM(); V.kt = ''; return paint(); }
-      if (a === 'key') { if (V.view === 'oven') ovenKey(d.k); else if (V.view === 'metal') metalKey(d.k); else if (V.view === 'qty') qtyKey(d.k); return paint(); }
+      if (a === 'key') { if (V.view === 'oven') ovenKey(d.k); else if (V.view === 'metal') metalKey(d.k); else if (V.view === 'qty') { V.qwarn = ''; qtyKey(d.k); } else if (V.view === 'mats') { V.mbig = ''; const r0 = mFind(V.ms); matsKey(d.k); if (r0 && !r0.x) V.ec = null; } return paint(); }
+      /* ⑤ 쓴 원료 (v003) */
+      if (a === 'msel') { if (V.ms !== d.c) { V.ms = d.c; V.kt = ''; } return paint(); }
+      if (a === 'msug') { V.ms = d.c; V.kt = ''; V.mbig = ''; const r0 = mFind(d.c); mSetV(d.c, Number(d.v)); if (r0 && !r0.x) V.ec = null; return paint(); }
+      if (a === 'mup' || a === 'mdn') { const r0 = mFind(d.c); if (!r0) return; V.ms = d.c; V.kt = ''; V.mbig = ''; const mv = mVal(r0); const sg = mSugs(r0, mv)[0]; const base = mv.st === 'ok' ? mv.v : (sg ? sg.v : 0); const stp = r0.u === 'g' ? 10 : 1; mSetV(d.c, Math.max(0, Math.round((base + (mv.st === 'ok' ? (a === 'mup' ? stp : -stp) : 0)) * 10) / 10)); if (!r0.x) V.ec = null; return paint(); }
+      if (a === 'mno') { V.ms = d.c; V.kt = ''; V.mbig = ''; mSetV(d.c, 0); return paint(); }
+      if (a === 'mdel') { ecSet(x => { x.addM = (x.addM || []).filter(z => z !== d.c); if (x.cons) delete x.cons[d.c]; if (x.cexp) { x.cexp = Object.assign({}, x.cexp); delete x.cexp[d.c]; } }); V.ec = null; V.ms = ''; V.kt = ''; return paint(); }
+      if (a === 'madd') { ecSet(x => { x.addM = (x.addM || []).filter(z => z !== d.c).concat(d.c); x.cons[d.c] = 0; }); V.ec = null; V.ms = d.c; V.kt = ''; V.msq = ''; say('＋ 원료를 넣었습니다 — 쓴 양을 숫자판으로 넣어 주세요'); return paint(); }
+      if (a === 'mxdef') { ecSet(x => { x.cexp = Object.assign({}, x.cexp || {}); delete x.cexp[d.c]; }); V.ec = null; return paint(); }
+      if (a === 'mfix') { V.mfix = true; V.ec = null; return paint(); }
+      if (a === 'msave') return matsSave();
+      if (a === 'ford' || a === 'fprint' || a === 'vcall') { goOld('menu', 'home'); setTimeout(() => { const el = document.querySelector(a === 'ford' ? '#fld [data-ford-open]' : a === 'fprint' ? '#fld [data-fp-open]' : '#fld .dbc-ic') || document.querySelector(a === 'vcall' ? '.dbc-ic' : '[data-' + (a === 'ford' ? 'ford' : 'fp') + '-open]'); if (el) el.click(); else say('이전 화면에서 단추를 찾지 못했습니다'); }, 120); return; }
       if (a === 'ovsave') return ovenSave();
       /* 금속 */
       if (a === 'mtc') { metalLoad(d.c, ''); return paint(); }
@@ -895,6 +1105,7 @@
       if (a === 'mtsave') return metalSave();
       /* 생산량 */
       if (a === 'qtc') { if (d.c !== V.code) V.more = false; V.code = d.c; qtyEnter(d.c); return paint(); }
+      if (a === 'qsel' || a === 'qup' || a === 'qdn' || a === 'qv' || a === 'qtc') V.qwarn = '';
       if (a === 'qsel') { FLD.qa = d.c; FLD.qt = FLD.qt || {}; FLD.qt[d.c] = 0; return paint(); }
       if (a === 'qup' || a === 'qdn') { FLD.qx = FLD.qx || {}; const v = Math.max(0, n0(FLD.qx[d.c]) + (a === 'qup' ? 1 : -1)); FLD.qx[d.c] = v ? String(v) : ''; FLD.qa = d.c; FLD.qt = FLD.qt || {}; FLD.qt[d.c] = 0; return paint(); }
       if (a === 'qv') { const c = FLD.qa; if (!c) return; FLD.qx = FLD.qx || {}; FLD.qx[c] = String(d.v); FLD.qt = FLD.qt || {}; FLD.qt[c] = 0; return paint(); }
