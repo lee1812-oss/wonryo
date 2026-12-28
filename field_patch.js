@@ -208,7 +208,7 @@
   fldHomeHtml = function () { const h = _home(); try {
       const s = h.indexOf('<div class="fld-grid g3">'), q = h.indexOf('data-f="qty"', s), e = q < 0 ? -1 : h.indexOf('</button></div>', q); if (s < 0 || e < 0) return h;
       const F = flow(), D = fldD(), P = prodS(), cartN = (P.draft && P.draft.date === D ? P.draft.lines : []).filter(l => Number(l.qty) > 0).length;
-      const sentN = (P.log || []).filter(en => en.date === D && en.status !== 'cancel').length;
+      const sentN = (P.log || []).filter(en => en.date === D && en.status !== 'cancel').length || (window.__fldSharedSentN ? window.__fldSharedSentN(D) : 0);   /* v051: 다른 기기(키오스크)에서 보낸 생산도 「보냄」으로 셈 */
       const use = focus ? [focus] : F.codes;
       const steps = [{ k: 'ws', ico: '▶', nm: '작업 시작', c: '#0B7285', f: 'data-f="ws"', done: F.codes.length > 0, sub: F.codes.length ? '오늘 품목: ' + F.codes.map(c => nameOf(F.by, c)).join(', ') + ' · 눌러서 품목 추가' : '오늘 만들 품목을 고르세요', cls: F.codes.length ? 'ok' : '' }];
       F.types.forEach(t => { const T = FLD_T[t], sx = fldTileStat(t), nx = fldNext(t), rel = use.filter(c => typesOf(c).includes(t)).map(c => nameOf(F.by, c));
@@ -346,7 +346,7 @@
     const us = F ? [[F.B, '박스'], [F.E, '낱개'], [F.N, '비상품']].filter(x => x[0]).map(([u, k]) => ({ u, k })) : [{ u: it, k: it.unit || '수량' }]; return { it, F, us }; };
   const famKey = U => U.us.map(x => x.u.code).join('|');
   const draftQty = c => { const P = prodS(); if (!P.draft || P.draft.date !== fldD()) return ''; const l = P.draft.lines.find(x => x.code === c); return l && Number(l.qty) > 0 ? String(l.qty) : ''; };
-  const sentQty = c => { let s = 0; try { (prodS().log || []).forEach(en => { if (en.date !== fldD() || en.status === 'cancel') return; (en.lines || []).forEach(l => { if (l.code === c) s += Number(l.qty) || 0; }); }); } catch (e) {} return s; };
+  const sentQty = c => { let s = 0; try { (prodS().log || []).forEach(en => { if (en.date !== fldD() || en.status === 'cancel') return; (en.lines || []).forEach(l => { if (l.code === c) s += Number(l.qty) || 0; }); }); } catch (e) {} if (!s) { try { const x = (ccpProdByDate()[fldD()] || {})[c]; if (x && Number(x.ec) > 0) s = Number(x.ec); } catch (e) {} } return s; };   /* v051: 다른 기기에서 보낸 생산도 「오늘 이미 보냄」 */
   const init = U => { const k = famKey(U); if (FLD.qxKey === k) return; FLD.qxKey = k; FLD.qx = {}; U.us.forEach(x => { FLD.qx[x.u.code] = draftQty(x.u.code); }); FLD.qa = U.us.some(x => x.u.code === FLD.code) ? FLD.code : U.us[0].u.code; FLD.qt = {}; };
   const n0 = v => Number(v) || 0, f1 = n => fmt(Math.round(n * 1000) / 1000);
   fldQtyInHtml = function () { const U = units(); init(U); const pk = U.F && U.F.B ? prodPack(U.F.B) : 0;
@@ -2973,7 +2973,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   function metalDone() { try { const ps = fldProds('metal') || []; if (!ps.length || !window.__fm3) return false;
       return ps.every(p => { const x = window.__fm3.rowsFor(p.code); return !!(x.pre && x.pre.time && x.item && x.item.time && x.post && x.post.time); }); } catch (e) { return false; } }
   function qtyDone() { try { const D = fldD(), P = prodS(); const cartN = (P.draft && P.draft.date === D ? P.draft.lines : []).filter(l => Number(l.qty) > 0).length;
-      const sentN = (P.log || []).filter(en => en.date === D && en.status !== 'cancel').length; return sentN > 0 && !cartN; } catch (e) { return true; } }
+      const sentN = (P.log || []).filter(en => en.date === D && en.status !== 'cancel').length || (window.__fldSharedSentN ? window.__fldSharedSentN(D) : 0);   /* v051: 다른 기기(키오스크)에서 보낸 생산도 「보냄」으로 셈 */ return sentN > 0 && !cartN; } catch (e) { return true; } }
   function hl() {
     const root = document.getElementById('fld'); if (!root) return;
     /* 버전은 첫 화면부터 상단에 (v003) */
@@ -4189,3 +4189,34 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
       (j && j.rows || []).forEach(r => { try { const m = r && r.kind === 'plog' && !r.del && /^pvoid~(.+)$/.exec(String(r.code || '')); if (!m) return; let o = {}; try { o = JSON.parse((JSON.parse(r.note || '{}') || {}).n || '{}') || {}; } catch (e) {} apply(m[1], o); } catch (e) {} }); }).catch(() => {}); } catch (e) {} }, 12000);
 })();
 
+/* ══ v051 생산량 화면: 이미 보낸 품목은 다시 「수량 넣기」로 부르지 않음 (2026-12-28 조조, 이혜영 상무님 「앞에서 이미 몽블랑 박스·비상품·낱개를 다 입력했는데 마지막 '오늘 작업 중·담은 품목'에서 B상품 몽블랑 1개짜리 수량을 넣으라고 나와 — 불필요하니 나오지 않게」) ══
+   - 원인: 「오늘 작업 중·담은 품목」 묶음의 카드는 지금 담은 것(on)만 끝난 것으로 보고, 이카운트로 보낸 뒤 비어 있는 담기 목록 때문에 묶음 첫 카드(비상품)에 「👆 수량 넣기」가 붙었음.
+   - 오늘 이미 보낸 품목(이 기기 기록 + 다른 기기 공유 사본 = ccpProdByDate의 ec)과, 같은 묶음(박스·낱개·비상품) 중 하나라도 오늘 보낸 품목은 초록 「✓ 오늘 보냄 n 단위」로 바꾸고 「수량 넣기」 안내를 빼서 아직 안 보낸 다음 품목으로 옮김. 다 보냈으면 안내 없음.
+   - 카드는 그대로 누를 수 있음(더 만든 것만 추가할 때 — 수량 화면에 「오늘 이미 보냄」이 그대로 보임). 담기·이카운트로 보내는 값은 바꾸지 않음(표시·안내만).
+   - 첫 화면 「생산량 입력」 완료 표시도 다른 기기에서 보낸 생산을 셈(__fldSharedSentN). */
+(function () {
+  if (!window.FIELD_APP) return;
+  const st = document.createElement('style');
+  st.textContent = '#fld .ft.fsent{background:linear-gradient(180deg,#F1FBF3,#DDF5E3)!important;border-color:#8CD3A0!important}#fld .ft.fsent small.fsent-t{color:#2B8A3E!important;font-weight:800}';
+  document.head.appendChild(st);
+  const byD = D => { try { return ccpProdByDate()[D] || {}; } catch (e) { return {}; } };
+  const sentQ = (b, c) => { const x = b[c]; return x && Number(x.ec) > 0 ? Number(x.ec) : 0; };
+  const famSent = (b, c) => { if (sentQ(b, c)) return true; try { const F = prodFamily(prodItem(c)); return !!(F && [F.B, F.E, F.N].some(u => u && sentQ(b, u.code))); } catch (e) { return false; } };
+  window.__fldSharedSentN = D => { try { const P = prodS(), ks = new Set(); Object.entries(P.pday || {}).forEach(([k, e]) => { if (e && e.d === D && (e.l || []).some(x => Number(x[1]) > 0)) ks.add(e.cid || k); }); Object.entries(P.slog || {}).forEach(([k, e]) => { if (e && e.d === D && (e.l || []).some(x => Number(x[1]) > 0)) ks.add(e.cid || k); }); return ks.size; } catch (e) { return 0; } };
+  window.__fldSentDone = c => famSent(byD(fldD()), c);
+  const fix = () => { const body = document.querySelector('#fld .fld-body'); if (!body) return; const D = fldD(), b = byD(D); if (!Object.keys(b).some(c => sentQ(b, c))) return;
+    const P = prodS(), dr = P.draft && P.draft.date === D ? (P.draft.lines || []) : []; const inDr = c => dr.some(x => x.code === c && Number(x.qty) > 0);
+    let moved = false;
+    const tg = (() => { const t = body.querySelector('.fld-gh.top'); return t && t.nextElementSibling; })();
+    body.querySelectorAll('[data-f="qtygo"]').forEach(el => { const c = el.dataset.c; if (!c || inDr(c)) return; if (tg && tg.contains(el) ? !famSent(b, c) : !sentQ(b, c)) return;   /* 같은 묶음 표시는 「오늘 작업 중·담은 품목」 안에서만 */
+      el.classList.add('fsent'); el.classList.remove('today'); const it = prodItem(c) || {}, q = sentQ(b, c);
+      const txt = q ? '✓ 오늘 보냄 ' + fmt(Math.round(q * 1000) / 1000) + ' ' + (it.unit || '') : '✓ 묶음으로 함께 보냄';
+      const sm = [...el.querySelectorAll('small')].find(s => /오늘 작업 중/.test(s.textContent));
+      if (sm) { sm.textContent = txt; sm.classList.add('fsent-t'); } else if (!el.querySelector('.fsent-t')) { const nb = el.querySelector('b'); const h = '<small class="fsent-t">' + esc(txt) + '</small>'; if (nb) nb.insertAdjacentHTML('afterend', h); else el.insertAdjacentHTML('beforeend', h); }
+      if (el.classList.contains('fnow')) { el.classList.remove('fnow'); el.querySelectorAll('.fpress').forEach(x => x.remove()); moved = true; } });
+    if (moved && !body.querySelector('[data-f="qtysend"]')) { const top = body.querySelector('.fld-gh.top'), g = top && top.nextElementSibling;
+      const t = g && [...g.querySelectorAll('.ft')].find(x => !x.classList.contains('on') && !x.classList.contains('fsent'));
+      if (t) { t.classList.add('fnow'); (t.querySelector('.t') || t).insertAdjacentHTML('beforeend', '<span class="fpress">👆 수량 넣기</span>'); } } };
+  const _r = fieldRender;
+  fieldRender = function () { const r = _r.apply(this, arguments); try { if (FLD.step === 'qty') fix(); } catch (e) {} return r; };
+})();
