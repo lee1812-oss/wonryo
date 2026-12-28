@@ -567,3 +567,4 @@
 - 기록: 「✓ 보냈음 기록」 때만 S.rbuy.po에 {src:'2w', no 'PO-YYMMDD-nn', lines[{k, raw, buy, name, n, nq, u, g}], fill(다시 인쇄용)} — 원료 발주 장부와 같음(공유·「발주 중」·poRecv 자동 입고 완료). 추가 발주 요청(v287)은 거래처별 추가 줄로 자동으로 들어가고 rqMarkPo.
 - 입고 확인: 모두 → status 'recv', 받은 수량대로 → lines[].got·gotAt, part=1 / 미입고 → miss. 취소 → status 'cancel'.
 - 자동 발송 없음(메일 글 복사까지). 블록 주석 「v305 · 2026-12-29」, 시험 창구 window.__o2w. 블록을 지우면 v304.
+- v306: 화면을 처음 열 때 한 번은 load()로 새 자료를 받음(기기에 남은 v304 시절 자료에는 orderCat이 없어 「품목표 없음」이 뜨던 문제).
