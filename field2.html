@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7A4A23">
+<title>빵을그리다 생산실</title>
+<link rel="manifest" href="field.webmanifest">
+<link rel="apple-touch-icon" href="field_apple.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="생산실">
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F4F1EA;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;color:#3d342a}
+.ld{text-align:center;padding:24px;font-size:19px;line-height:1.7;word-break:keep-all}
+.ld b{display:block;font-size:26px;margin-bottom:6px}
+.ld button{margin-top:16px;min-height:54px;padding:8px 24px;font-size:18px;font-weight:700;border-radius:14px;border:0;background:#7A4A23;color:#fff}
+
+.sl{width:100%;max-width:460px;margin:0 auto;padding:18px 16px 28px;box-sizing:border-box;font-size:18px;line-height:1.55;word-break:keep-all}
+.sl-ver{font-size:14px;font-weight:700;color:#5b4a38;text-align:right;margin-bottom:6px}
+.sl-hd{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.sl-hd img{width:54px;height:54px;border-radius:12px;background:#fff}
+.sl-hd b{display:block;font-size:24px;color:#3d2a17}
+.sl-hd span{display:block;font-size:17px;font-weight:700;color:#7A4A23}
+.sl-card{background:#fff;border:1px solid #e2d8c8;border-radius:16px;padding:16px;margin-bottom:12px}
+.sl-lab{font-size:16px;font-weight:700;color:#4a3b2b;margin:2px 0 8px}
+.sl-id{font-size:20px;font-weight:800;color:#222;background:#f6f2ea;border-radius:10px;padding:10px 12px}
+.sl-names{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.sl-names button{min-height:56px;font-size:18px;font-weight:700;border-radius:12px;border:2px solid #d9cdb9;background:#fff;color:#2b2015;padding:4px}
+.sl-names button.on{border-color:#1F4E9A;background:#FFF2B3}
+.sl-names button i{display:block;font-style:normal;font-size:13px;color:#7a6650;font-weight:600}
+.sl input{width:100%;box-sizing:border-box;min-height:56px;font-size:20px;border:2px solid #cdbfa8;border-radius:12px;padding:8px 12px;margin-bottom:10px;background:#fff;color:#111}
+.sl-go{width:100%;min-height:58px;font-size:20px;font-weight:800;border:0;border-radius:14px;background:#7A4A23;color:#fff}
+.sl-go:disabled{opacity:.6}
+.sl-err{display:none;background:#FDECEC;border:1px solid #E5A3A3;color:#A31515;font-weight:700;border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.sl-msg{background:#EEF4FF;border:1px solid #B9CDF2;color:#1d3f7a;font-weight:600;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:16px}
+.sl-help{font-size:15px;color:#4a3b2b;margin-top:10px}
+.sl-help a{color:#1F4E9A;font-weight:700}
+.sl-adm{display:block;margin:18px auto 0;background:none;border:0;color:#6b5a48;font-size:14px;text-decoration:underline;min-height:40px}
+</style>
+<script src="https://lee1812-oss.github.io/visit-log.js" defer></script>
+</head>
+<body>
+<div class="ld" id="ld"><b>🍞 생산실</b>불러오는 중입니다…</div>
+<script>
+/* 빵을그리다 생산실 앱 (2026-10-22) · v024 2026-12-04 직원 로그인 추가 (아래 start 참고)
+   - 통합 재고관리(index.html)를 그대로 불러와 「생산일지·CCP 현장 입력」 화면만 보이게 한다.
+   - 그래서 자료·로그인·동기화는 통합 재고관리와 같고, PC에서 바로 보고 고치고 승인할 수 있다.
+   - index.html이 바뀌면 이 앱도 자동으로 최신이 된다(따로 고칠 필요 없음). */
+window.FIELD_APP = true;
+(function () {
+
+/* 2026-12-04 v024 생산실 직원 로그인 (이혜영 님: 「CCP QR을 박태일 상무님 폰으로 찍으면 통합 재고관리 로그인이 나오고 등록 코드도 안 된다」)
+   - QR(field.html)로 처음 여는 휴대폰은 통합 재고관리 로그인 대신 HACCP 현장점검과 같은 직원 로그인(drawbread + 내 이름 + 내 비밀번호, 처음 한 번 등록 코드)을 보여 준다.
+   - 같은 서버(HACCP 일지 인쇄 Apps Script)·같은 저장 이름(wonryo_hck_tok)을 써서, 한쪽에서 로그인하면 현장점검 앱도 같이 로그인된다.
+   - 로그인하면 서버가 준 공유 열쇠로 field_staff.json(잠긴 묶음)을 열어 이 기기를 생산실 앱에 「로그인 유지」 상태로 만든다 → 통합 재고관리 비밀번호는 직원에게 알려 주지 않는다.
+   - 이미 생산실 앱에 로그인된 기기(생산실 키오스크·태블릿·사무실 PC)와 예전에 통합 재고관리 아이디로 로그인했던 기기는 예전 그대로 연다.
+   - 관리자가 그 직원을 지우거나 비밀번호를 초기화하면(서버 acChk = gone) 다음에 열 때 이 기기의 생산실 열쇠도 지운다. */
+var FIELD2 = { ver: 'v001', built: '2026-12-28 22:40' };   /* 생산실 앱 새 화면(시험) field2 — 화면만 새로(field2_ui.js), 저장 자료·로그인은 field.html 과 같음 */
+var FIELD_STAFF_VER = 'v052', FIELD_STAFF_BUILT = '2026-12-28 20:10'; /* v052: 이카운트 반영 확인 — ECOUNT 입력이 이카운트에 아직 안 들어간 날을 첫 화면 띠로, 누르면 조조 점검 결과·키오스크 값 그대로·조조가 나눈 값 (field_ec2chk.js) */ /* v051: 생산량 화면 — 오늘 이미 보낸 품목(박스·낱개·비상품 묶음)은 「✓ 오늘 보냄」, 「수량 넣기」 다시 안 부름 */ /* v050: 00 출력(사무실 PC 프린터) */ /* v049: ECOUNT 입력 사무실 출력(00빵) */ /* v048: 로고·제목 누르면 새로고침 */ /* v047: 시험 모드에서 굴뚝빵 배합 수 칸 보이기 */ /* v046: 시험 모드에서 직원 로그인(acLogin)·첫 등록(acReg)이 막혀 「다시 눌러 주세요」만 나오던 문제 수정 */ /* v045: 시험 모드 — 주소 ?test=1(또는 「이 기기를 시험 전용으로 고정」) 이면 화면 위 빨간 띠, 이 기기 저장은 시험 칸(IndexedDB wr_test_mode)에만, 공유 저장소·이카운트·K-HACCP·사무실 PC로 가는 전송은 모두 막고 「막은 전송」 목록에 남김 (field.html testBoot) */ /* v044: ECOUNT 입력 — 굴뚝빵 생지 「묵지 포함·미포함 배합 수」를 넣으면 원료 기준값 자동 + 실제 사용값 대조·직접 수정 표시 (field_patch.js, 지금은 주소 ?sim=1 시뮬레이션에서만 보임 · 정식 적용 깃발 GT_LIVE) */ /* v043: 사무실에서 보낸 생산 기록(잘못·중복 전송)을 원격으로 지우는 기능(field_patch.js 맨 아래) */ /* v042: 마늘배합은 CCP 아님(상무님 결정 P185) — 「CCP 아님 · 해동일지 확인」 표시, 크림배합만 CCP-1B (field_patch.js v042, field_dayend.js v008) */ /* v041: 「오늘 작업 종료」 확인에서 오븐 없는 품목(육쪽마늘빵·마늘바게트)은 「오븐 기록 없음」으로 막지 않음, 크림·마늘 배합 소스 「입수 모름」 막힘 없앰, 크림배합(D2) 빈칸 점검 추가(field_dayend.js v007) */ /* v040: ECOUNT 입력을 저장한 뒤 새로 보낸 생산량(예: 12/17 육쪽마늘빵·마늘소스)이 화면에 자동으로 더해지고 「새 생산 n개 · 다시 저장」 표시(field_patch.js) */ /* v039: 「오늘 작업 종료」를 보내면 그날 생산·CCP 기록이 사무실 포스뱅크 영수증 프린터로 자동 출력(field_dayend.js v006, 사무실 PC 감시 khaccp_watch.ps1) */ /* v038: 원료 넣기에 묵지(낱개·봉) 추가 */ /* v037: 금속검출 작업 전 점검을 저장하면 2~3분 뒤 제품 확인(작업중) 시각이 자동 저장(작업 전 + 2~3분, 품목마다 미리 표시, 작업 후 때 함께 저장하던 + 5분도 2~3분으로) */   /* v036: 미니 몽블랑(DBAS24·DBAS23) 품목제조보고 전 — 몽블랑 9개월 자동 금지·빨간 띠·담기 확인, 데니쉬스틱 분할생지·데니쉬200 몽블랑생지 = 원료 생지(사내 사용기한 직접 입력) */   /* v035: 소비기한을 식품안전나라 기준표 한 곳으로(생산량·ECOUNT·생산작업일보 새 줄 자동 입력 + 「식품안전나라 ○개월 자동」 표시), 직접 고치면 한 번 확인 후 「직접 수정」, 연도 오타·생산일 같은 날 저장 막음, 오늘 빈칸 줄은 「제안대로 저장」, 종료 검사에 「소비기한 기준 확인」 */   /* v034: 「오늘 작업 종료」 빈칸이 있으면 종료 안 됨(「빈칸 있는 채로 보내기」 없앰, 항목마다 「지금 채우기」), 첫 화면 맨 위 「아직 안 쓴 것 N건」 띠, 막히면 상무님 텔레그램 알림(사무실 PC 감시) */   /* v033: 「오늘 작업 종료」 확인 창이 K-HACCP 작성 도구와 같은 기준(생산작업일보 소비기한·수량, 금속 통과 수량 연결)으로 검사, 처리 시각 안내 */   /* v032: 첫 화면 「오늘 작업 종료」 버튼(빈칸 확인 → 조조에게 K-HACCP·이카운트 입력 요청, 진행 상황 표시, field_dayend.js) */   /* v031: 원료 넣기에 데니시트 추가 */   /* v030: CCP 일지 「🧹 품목 정리」(잘못 들어간 품목 빼기·다시 넣기, 사유·기록) */   /* v029: CCP 품목별 흐름(생지 급냉 중에도 오븐 제품 금속검출이 같이 뜸, 급냉은 생지만) */   /* v028: 직원 로그인 기기 = 직원 모드(생산실·CCP 화면만, field_patch.js 맨 아래·index.html 머리 블록) */
+var ACCT_URL = 'https://script.google.com/macros/s/AKfycbxdExI_8G23JNOWDnlENyql_UOpJi21wAJ4yLNFxgkMvHNQS5qM6r4oVEs-80NLgyrKxA/exec';
+var MAIN_LSK = 'wonryo_lock_v1', MAIN_SSK = 'wonryo_sess_v1', MAIN_IDK = 'wonryo_login_id', MAIN_REMID = 'wonryo_login_remid', MAIN_PREF = 'wonryo_login_pref', LOGIN_ID = '빵을그리다';
+var TOKK = 'wonryo_hck_tok', NAMESK = 'wonryo_hck_names', DEVK = 'wr_devid_v278', STAFFK = 'wonryo_field_staff', ADMK = 'wonryo_field_admin';
+var BASE_NAMES = ['김영복', '황정기', '박태일', '이혜영', '서재우', '김기수', '이정현', '김명우', '오승태'];
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+function jget(s) { try { return JSON.parse(s || 'null'); } catch (e) { return null; } }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function tokGet() { var t = jget(lsGet(TOKK)); return t && t.n && t.t && t.sh ? t : null; }
+function devId() { var own = lsGet(DEVK); if (!own) { own = (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? '휴대폰' : 'PC') + '-' + Math.random().toString(36).slice(2, 6); lsSet(DEVK, own); } return own; }
+function devLabel() { var ua = navigator.userAgent; return devId() + ' · ' + (/iPhone/i.test(ua) ? '아이폰' : /iPad|Tablet|SM-T|SM-X/i.test(ua) ? '태블릿' : /Android|Mobi/i.test(ua) ? '휴대폰' : 'PC') + ' · 생산실'; }
+function acCall(payload, ms) {
+  var ac = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, ms || 20000);
+  return fetch(ACCT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ac ? ac.signal : undefined })
+    .then(function (r) { return r.json(); }).then(function (j) { clearTimeout(tm); return j || {}; }, function (e) { clearTimeout(tm); throw e; });
+}
+function b64d(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+/* 공유 열쇠(sh)로 잠긴 묶음을 열어 생산실 앱 「로그인 유지」 값으로 넣는다 */
+function unlockWith(sh) {
+  if (!window.crypto || !crypto.subtle) return Promise.reject(new Error('crypto'));
+  return fetch('field_staff.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('file'); return r.json(); }).then(function (o) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode('drawbread-field-staff-v1|' + sh)).then(function (kb) {
+      return crypto.subtle.importKey('raw', kb, { name: 'AES-GCM' }, false, ['decrypt']);
+    }).then(function (key) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(o.iv) }, key, b64d(o.ct)); });
+  }).then(function (buf) {
+    var txt = new TextDecoder().decode(buf), o = jget(txt); if (!o || !o.k || !o.s) throw new Error('bad');
+    lsSet(MAIN_LSK, txt); lsSet(MAIN_IDK, LOGIN_ID); lsSet(MAIN_REMID, LOGIN_ID); lsSet(MAIN_PREF, JSON.stringify({ noId: false, noPw: false }));
+    var tk = tokGet(); lsSet(STAFFK, JSON.stringify({ n: tk ? tk.n : '', at: new Date().toISOString() }));
+  });
+}
+function staffWipe() { lsDel(MAIN_LSK); lsDel(STAFFK); lsDel(MAIN_IDK); lsDel(MAIN_REMID); lsDel(MAIN_PREF); try { sessionStorage.removeItem(MAIN_SSK); } catch (e) {} }
+/* 직원 로그인으로 열린 기기: 열 때마다 서버에 아직 유효한지 확인 (인터넷이 안 되면 그대로 씀) */
+function staffRecheck() {
+  if (!lsGet(STAFFK)) return;
+  var tk = tokGet();
+  if (!tk) { staffWipe(); location.reload(); return; }   /* 현장점검 앱에서 로그아웃함 */
+  setTimeout(function () {
+    acCall({ action: 'acChk', name: tk.n, tok: tk.t }, 15000).then(function (j) {
+      if (j && j.ok) { if (j.sh && j.sh !== tk.sh) { tk.sh = j.sh; lsSet(TOKK, JSON.stringify(tk)); } return; }
+      if (j && j.gone) { lsDel(TOKK); staffWipe(); alert('이 휴대폰의 직원 로그인이 끝났습니다. 다시 로그인해 주세요.'); location.reload(); }
+    }, function () {});
+  }, 4000);
+}
+var LG = { sel: '', mode: 'pick', reg: jget(lsGet(NAMESK + '_reg')) || {}, msg: '' };
+function nameList() { var c = jget(lsGet(NAMESK)); return c && c.length ? c.slice() : BASE_NAMES.slice(); }
+function showStaffLogin(msg) {
+  if (msg) LG.msg = msg;
+  var ld = document.getElementById('ld'); ld.className = 'sl'; document.body.style.alignItems = 'flex-start';
+  var ns = nameList(), cdm = jget(lsGet(NAMESK + '_cd')) || {}, h = '';
+  h += '<div class="sl-ver">' + (TEST_MODE ? '<span style="background:#C62828;color:#fff;border-radius:6px;padding:2px 8px;margin-right:8px">🧪 시험 모드</span>' : '') + '생산실 앱 ' + FIELD_STAFF_VER + ' · 새 화면(시험) ' + FIELD2.ver + ' · ' + FIELD_STAFF_BUILT.slice(5).replace('-', '/') + ' 업데이트</div>';
+  h += '<div class="sl-hd"><img src="field_apple.png" alt=""><div><b>빵을그리다 생산실</b><span>직원 로그인 · CCP 일지·생산일지</span></div></div>';
+  if (LG.msg) h += '<div class="sl-msg">' + esc(LG.msg) + '</div>';
+  h += '<div class="sl-err" id="sl-err"></div>';
+  h += '<div class="sl-card"><div class="sl-lab">아이디</div><div class="sl-id">drawbread</div></div>';
+  h += '<div class="sl-card"><div class="sl-lab">① 내 이름을 누르세요</div><div class="sl-names">';
+  ns.forEach(function (n) { h += '<button type="button" data-n="' + esc(n) + '"' + (LG.sel === n ? ' class="on"' : '') + '>' + esc(n) + (cdm[n] ? '<i>공용 기기</i>' : LG.reg[n] === false ? '<i>처음 등록</i>' : '') + '</button>'; });
+  h += '</div></div>';
+  if (LG.sel) {
+    if (LG.mode === 'reg') {
+      h += '<div class="sl-card"><div class="sl-lab">② 처음 한 번만 등록합니다 (' + esc(LG.sel) + ')</div>' +
+        '<input class="sl-code" inputmode="numeric" autocomplete="off" placeholder="등록 코드 (상무님께 받기)">' +
+        '<input class="sl-pw" type="password" autocomplete="new-password" placeholder="새 비밀번호 (4자리 이상)">' +
+        '<input class="sl-pw2" type="password" autocomplete="new-password" placeholder="새 비밀번호 한 번 더">' +
+        '<button type="button" class="sl-go" data-do="reg">등록하고 시작</button></div>';
+    } else {
+      h += '<div class="sl-card"><div class="sl-lab">② 내 비밀번호 (' + esc(LG.sel) + ')</div>' +
+        '<input class="sl-pw" type="password" autocomplete="current-password" placeholder="내 비밀번호">' +
+        '<button type="button" class="sl-go" data-do="login">로그인</button></div>';
+    }
+  }
+  h += '<div class="sl-help">※ 처음 한 번 로그인하면 이 휴대폰은 다음부터 바로 열립니다.<br>※ HACCP 현장점검 앱과 같은 비밀번호입니다. 비밀번호를 잊으면 이혜영 상무님께 초기화를 부탁하세요.<br>※ 명단에 이름이 없으면 <a href="haccp/">HACCP 현장점검 앱</a>의 「＋ 이름 추가」로 먼저 추가하세요.</div>';
+  h += '<button type="button" class="sl-adm" id="sl-adm">관리자 로그인 (통합 재고관리 계정)</button>';
+  ld.innerHTML = h;
+  Array.prototype.forEach.call(ld.querySelectorAll('[data-n]'), function (b) { b.onclick = function () { LG.sel = b.getAttribute('data-n'); LG.mode = LG.reg[LG.sel] === false ? 'reg' : 'login'; LG.msg = ''; showStaffLogin(); var f = ld.querySelector('.sl-code') || ld.querySelector('.sl-pw'); if (f) f.focus(); }; });
+  var go = ld.querySelector('.sl-go'); if (go) go.onclick = function () { staffSubmit(go); };
+  Array.prototype.forEach.call(ld.querySelectorAll('input'), function (el) { el.onkeydown = function (e) { if (e.key === 'Enter' && go) { e.preventDefault(); staffSubmit(go); } }; });
+  document.getElementById('sl-adm').onclick = function () { lsSet(ADMK, '1'); lsDel(STAFFK); ld.className = 'ld'; document.body.style.alignItems = ''; ld.innerHTML = '<b>🍞 생산실</b>불러오는 중입니다…'; boot(); };
+}
+function staffSubmit(go) {
+  var ld = document.getElementById('ld'), er = document.getElementById('sl-err');
+  function fail(m, sel) { go.disabled = false; go.textContent = go.getAttribute('data-do') === 'reg' ? '등록하고 시작' : '로그인'; er.textContent = m; er.style.display = 'block'; if (sel) { var f = ld.querySelector(sel); if (f) { f.value = ''; f.focus(); } } }
+  er.style.display = 'none';
+  var isReg = go.getAttribute('data-do') === 'reg', pw = (ld.querySelector('.sl-pw') || {}).value || '', p;
+  if (isReg) {
+    var code = String((ld.querySelector('.sl-code') || {}).value || '').replace(/\s/g, ''), pw2 = (ld.querySelector('.sl-pw2') || {}).value || '';
+    if (!/^\d{4,10}$/.test(code)) { fail('등록 코드(숫자 4~10자리)를 넣어 주세요. 상무님께 받을 수 있습니다.', '.sl-code'); return; }
+    if (pw.length < 4) { fail('새 비밀번호는 4자리 이상으로 정해 주세요.', '.sl-pw'); return; }
+    if (pw !== pw2) { fail('두 번 넣은 비밀번호가 서로 다릅니다. 다시 넣어 주세요.', '.sl-pw2'); return; }
+    p = { action: 'acReg', name: LG.sel, code: code, pw: pw, dev: devLabel() };
+  } else {
+    if (!pw) { fail('비밀번호를 넣어 주세요.', '.sl-pw'); return; }
+    p = { action: 'acLogin', name: LG.sel, pw: pw, dev: devLabel() };
+  }
+  go.disabled = true; go.textContent = isReg ? '등록하는 중…' : '로그인 중…';
+  acCall(p, 25000).then(function (j) {
+    if (j.ok && j.tok && j.sh) {
+      var rec = { n: j.name || LG.sel, t: j.tok, sh: j.sh, adm: !!j.adm, cd: j.cd ? 1 : 0, at: new Date().toISOString() };
+      lsSet(TOKK, JSON.stringify(rec)); LG.reg[rec.n] = true; lsSet(NAMESK + '_reg', JSON.stringify(LG.reg));
+      if (!j.cd) lsSet('wonryo_hck_me', rec.n);
+      go.textContent = '생산실 앱 여는 중…';
+      unlockWith(j.sh).then(function () { lsDel(ADMK); location.reload(); }, function () { fail('로그인은 됐지만 생산실 앱 열쇠를 열지 못했습니다. 이혜영 상무님께 알려 주세요.'); });
+      return;
+    }
+    if (j.noreg) { LG.reg[LG.sel] = false; LG.mode = 'reg'; showStaffLogin(j.error || '처음 한 번 등록이 필요합니다.'); return; }
+    if (j.reg) { LG.reg[LG.sel] = true; LG.mode = 'login'; showStaffLogin(j.error || '이미 등록된 이름입니다. 비밀번호로 로그인해 주세요.'); return; }
+    fail(j.error || '다시 눌러 주세요.', j.field === 'code' ? '.sl-code' : (isReg ? null : '.sl-pw'));
+  }, function () { fail('인터넷 연결을 확인한 뒤 다시 눌러 주세요.'); });
+}
+function loadNames() {
+  acCall({ action: 'acNames' }, 9000).then(function (j) {
+    if (!j.ok || !j.names) return;
+    var ns = [], rg = {}, cm = {}; j.names.forEach(function (x) { ns.push(x.n); rg[x.n] = !!x.reg; if (x.cd) cm[x.n] = 1; });
+    lsSet(NAMESK, JSON.stringify(ns)); lsSet(NAMESK + '_reg', JSON.stringify(rg)); lsSet(NAMESK + '_cd', JSON.stringify(cm)); LG.reg = rg;
+    if (LG.sel && ns.indexOf(LG.sel) < 0) { LG.sel = ''; LG.mode = 'pick'; }
+    if (LG.sel && LG.mode === 'login' && rg[LG.sel] === false) LG.mode = 'reg';
+    var ld = document.getElementById('ld'); if (ld && ld.className === 'sl' && !ld.querySelector('input')) showStaffLogin();
+  }, function () {});
+}
+/* v028 직원 모드: 통합 재고관리 코드보다 먼저 실행 — 주소 뒤 #해시(#wver·#po-alert·#silsa·#mart 등)로 다른 화면이 열리지 않게 해시 감시를 감싼다 */
+var STAFF_HEAD = '<script>window.FIELD_STAFF=1;(function(){function bad(){var h=location.hash||"";return h.length>1&&h!=="#field";}'
+  + 'function cut(){try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}}'
+  + 'var ae=window.addEventListener;window.addEventListener=function(t,f,o){if((t==="hashchange"||t==="popstate")&&typeof f==="function"){var g=f;f=function(){if(bad()){cut();try{window.toast("직원은 생산실 화면만 쓸 수 있습니다.");}catch(x){}return;}return g.apply(this,arguments);};}return ae.call(this,t,f,o);};'
+  + 'if(bad())cut();})();<\/script>';
+/* 2026-12-23 v045 시험 모드 (이혜영 상무님 「시험모드 추가해줘」, 상황실 미결 P271 추천 1번)
+   - 켜는 법: 주소 뒤 ?test=1, 또는 시험 모드 띠의 「이 기기를 시험 전용으로 고정」(시험 키오스크용, localStorage wr_test_pin).
+   - 이 기기 저장: 읽기는 원래 값을 그대로 보되, 쓰기·지우기는 시험 칸(IndexedDB wr_test_mode, 화면을 열기 전에 미리 읽음)에만 → 원래 자료는 바뀌지 않음. 「시험 기록 지우기」 = 시험 칸만 지우고 다시 열기.
+   - 전송: GET(파일·자료 읽기)과 서버 읽기 요청(pull·ping·list 등 TEST_READ)만 보냄. 그 밖의 POST(공유 저장소 기록 = CCP 일지·생산량·오늘 작업 종료·ECOUNT 입력,
+     이카운트 생산입고 전송, 말로 개선 요청, 채팅 등)는 보내지 않고 가짜 성공 응답을 돌려주며 「막은 전송」 목록(wrTEST_log)에 남긴다.
+     → 사무실 PC(K-HACCP 자동 작성·이카운트 전송기·포스뱅크 출력)는 시험 입력을 받지 못한다.
+   - 화면: 맨 위 빨간 띠(62px) + 빨간 테두리. 화면 전체를 덮는 고정 화면(#fld·ECOUNT 입력·창)은 띠 아래로 내림. */
+var TEST_PIN = 'wr_test_pin';
+var TEST_MODE = /[?&]test=1(?:&|#|$)/.test(String(location.search || '')) || lsGet(TEST_PIN) === '1';
+/* 시험 칸 = 브라우저 IndexedDB 'wr_test_mode'(용량이 커서 저장공간 부족 없음). 화면을 쓰기 전에 모두 읽어 window.__wrTestMem 에 둔다 */
+function testLoad() {
+  return new Promise(function (ok) {
+    var mem = {}, done = function () { ok(mem); };
+    try {
+      var rq = indexedDB.open('wr_test_mode', 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore('kv'); };
+      rq.onerror = done;
+      rq.onsuccess = function () {
+        try {
+          var cur = rq.result.transaction('kv', 'readonly').objectStore('kv').openCursor();
+          cur.onsuccess = function () { var c = cur.result; if (c) { mem[c.key] = c.value; c.continue(); } else { rq.result.close(); done(); } };
+          cur.onerror = done;
+        } catch (e) { done(); }
+      };
+    } catch (e) { done(); }
+    setTimeout(done, 8000);
+  });
+}
+function testBoot() {
+  var DEL = '\u0001del', LOGK = '\u0001log', PIN = 'wr_test_pin', H = 62, real, mem = window.__wrTestMem || {}, db = null, dbq = [];
+  try { real = window.localStorage; } catch (e) { return; }
+  window.WR_TEST = true;
+  function dbPut(k, v) {
+    if (db === false) return;
+    if (!db) { dbq.push([k, v]); return; }
+    try { var s = db.transaction('kv', 'readwrite').objectStore('kv'); if (v === undefined) s.delete(k); else s.put(v, k); } catch (e) {}
+  }
+  try {
+    var orq = indexedDB.open('wr_test_mode', 1);
+    orq.onupgradeneeded = function () { orq.result.createObjectStore('kv'); };
+    orq.onsuccess = function () { db = orq.result; var q = dbq; dbq = []; q.forEach(function (x) { dbPut(x[0], x[1]); }); };
+    orq.onerror = function () { db = false; };
+  } catch (e) { db = false; }
+  function rawKeys() { var a = []; for (var i = 0; i < real.length; i++) { var k = real.key(i); if (k) a.push(k); } return a; }
+  function allKeys() {
+    var s = {}, out = [], k;
+    rawKeys().forEach(function (x) { if (mem[x] !== DEL) s[x] = 1; });
+    for (k in mem) if (k !== LOGK && mem[k] !== DEL) s[k] = 1;
+    for (k in s) out.push(k); return out;
+  }
+  function has(k) { return Object.prototype.hasOwnProperty.call(mem, k); }
+  var store = {
+    getItem: function (k) { k = String(k); if (has(k)) return mem[k] === DEL ? null : mem[k]; return real.getItem(k); },
+    setItem: function (k, v) { k = String(k); v = String(v); mem[k] = v; dbPut(k, v); },
+    removeItem: function (k) { k = String(k); mem[k] = DEL; dbPut(k, DEL); },
+    clear: function () { allKeys().forEach(function (k) { store.removeItem(k); }); },
+    key: function (i) { var a = allKeys(); return a[i] == null ? null : a[i]; }
+  };
+  Object.defineProperty(store, 'length', { get: function () { return allKeys().length; } });
+  try { Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return store; } }); } catch (e) {}
+  /* 전송 막기 */
+  var READ = { ping: 1, pull: 1, pulse: 1, list: 1, older: 1, recent: 1, status: 1, getCfg: 1, getCatalog: 1, getNotices: 1, getHolidays: 1, listItemImgs: 1, listOrderForms: 1,
+    orders: 1, backupList: 1, catDriveList: 1, catDriveRead: 1, readOrderImg: 1, readReceipt: 1, getReceiptImg: 1, saleCfgGet: 1, usage: 1, formSnaps: 1, logins: 1, listAcct: 1,
+    acct: 1, aliasAll: 1, img: 1, checkSale: 1, acChk: 1, acNames: 1, acLogin: 1, acReg: 1, print: 1 };  /* v049: 사무실 프린터 출력은 시험 모드에서도 실제로(제목 [시험]) */  /* v046: 직원 로그인·첫 등록은 시험 모드에서도 실제 확인(막으면 로그인 불가) */
+  var NM = { saveProduction: '이카운트 생산입고 전송', savePurchase: '이카운트 구매 전송', saveSale: '이카운트 판매 전송', request_post: '말로 개선 요청', send: '채팅 보내기',
+    read: '채팅 읽음 표시', logLogin: '로그인 기록', orderDone: '주문 처리', poSend: '발주 보내기' };
+  var CK = { ccp: 'CCP 일지', pday: '생산량', plog: '생산 기록', dayend: '오늘 작업 종료', dayendblk: '작업 종료 막힘 알림', ec2req: 'ECOUNT 입력', ec2done: 'ECOUNT 완료', pvoid: '보낸 생산 지우기',
+    pvack: '지우기 확인', flags: '표시', rbuy: '원료 발주', sssv: '실사 확정', ssreq: '재고조정 요청', ssadj: '재고조정', phys: '실사 수량', memo: '메모', khreq: 'K-HACCP 요청' };
+  function rowName(r) {
+    var c = String((r && r.code) || ''), m = /^([a-z0-9]+)~/i.exec(c), k = (r && r.kind) || '';
+    if (k === 'plog' && m) { var m2 = /^(ccp|pday|rbuy|flags)~([a-z0-9]+)/i.exec(c); return CK[m[1]] || (m2 && CK[m2[1]]) || m[1]; }
+    return CK[k] || (m && CK[m[1]]) || k || '기록';
+  }
+  function kindOf(j, url) {
+    if (j && j.rows && !(j.action || j.op)) { var s = {}; j.rows.forEach(function (r) { s[rowName(r)] = 1; }); return '공유 저장소 ' + j.rows.length + '줄 · ' + Object.keys(s).join(', '); }
+    var a = j && (j.action || j.op) || ''; if (a) return NM[a] || ('서버 요청 ' + a);
+    try { return '전송 · ' + new URL(url, location.href).host; } catch (e) { return '알 수 없는 전송'; }
+  }
+  function getLog() { try { return JSON.parse(mem[LOGK] || '[]') || []; } catch (e) { return []; } }
+  var lastNote = 0;
+  function logBlock(what) {
+    var a = getLog(); a.unshift({ t: new Date().toISOString(), w: what }); if (a.length > 300) a.length = 300;
+    mem[LOGK] = JSON.stringify(a); dbPut(LOGK, mem[LOGK]);
+    paint();
+    if (Date.now() - lastNote > 3000) { lastNote = Date.now(); setTimeout(function () { try { window.toast && window.toast('🧪 시험 모드 — 실제로 보내지 않았습니다 (' + what + ')'); } catch (e) {} }, 700); }
+  }
+  /* 같은 주소의 창(육안검사 등 앱 안 iframe)도 같은 방식으로 막는다 */
+  function wrapWin(w) {
+  if (!w || w.__wrWrapped) return; w.__wrWrapped = 1;
+  var rf = w.fetch ? w.fetch.bind(w) : null, Resp = w.Response || Response;
+  if (rf) w.fetch = function (u, o) {
+    var m = String((o && o.method) || (u && typeof u === 'object' && u.method) || 'GET').toUpperCase();
+    if (m === 'GET' || m === 'HEAD') return rf(u, o);
+    var j = null; try { j = JSON.parse(o && typeof o.body === 'string' ? o.body : ''); } catch (e) {}
+    var a = j && (j.action || j.op) || '';
+    if (a && READ[a]) return rf(u, o);
+    logBlock(kindOf(j, u && u.url ? u.url : u));
+    var r = { ok: true, test: true };
+    if (/^save(Production|Purchase|Sale)$/.test(a)) r.slipNos = ['시험(실제 전표 아님)'];
+    if (j && j.rows) { r.n = j.rows.length; r.added = j.rows.length; }
+    return w.Promise.resolve(new Resp(JSON.stringify(r), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+  };
+  try { if (w.navigator.sendBeacon) w.navigator.sendBeacon = function (u) { logBlock(kindOf(null, u)); return true; }; } catch (e) {}
+  try {
+    var XP = w.XMLHttpRequest.prototype, xo = XP.open, xs = XP.send;
+    XP.open = function (m, u) { this.__wrM = String(m || 'GET').toUpperCase(); this.__wrU = u; return xo.apply(this, arguments); };
+    XP.send = function (b) {
+      if (this.__wrM === 'GET' || this.__wrM === 'HEAD') return xs.apply(this, arguments);
+      var j = null; try { j = JSON.parse(typeof b === 'string' ? b : ''); } catch (e) {}
+      if (j && READ[j.action || j.op]) return xs.apply(this, arguments);
+      logBlock(kindOf(j, this.__wrU)); var x = this; setTimeout(function () { try { x.abort(); } catch (e) {} }, 0);
+    };
+  } catch (e) {}
+  }
+  wrapWin(window);
+  function wrapFrames() {
+    var fs = document.getElementsByTagName('iframe');
+    for (var i = 0; i < fs.length; i++) { try { var cw = fs[i].contentWindow; if (cw && cw.location && cw.location.origin === location.origin) wrapWin(cw); } catch (e) {} }
+  }
+  document.addEventListener('load', function (e) { if (e.target && e.target.tagName === 'IFRAME') wrapFrames(); }, true);
+  /* 화면: 빨간 띠 + 테두리 + 막은 전송 목록 */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function paint() {
+    var n = document.getElementById('wrTestN'); if (n) n.textContent = '막은 전송 ' + getLog().length + '건';
+    var pn = document.getElementById('wrTestPanel'); if (pn && pn.style.display === 'flex') panel(true);
+  }
+  function hm(t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2); }
+  function panel(show) {
+    var pn = document.getElementById('wrTestPanel'); if (!pn) return;
+    if (!show) { pn.style.display = 'none'; return; }
+    var a = getLog(), pin = real.getItem(PIN) === '1', h = '<div class="wt-card"><div class="wt-h">🧪 시험 모드 · 막은 전송 ' + a.length + '건</div>';
+    h += '<div class="wt-t">이 기기에서 입력한 값은 이 기기의 <b>시험 칸</b>에만 저장됩니다.<br>공유 저장소·이카운트·K-HACCP·사무실 PC로는 아무것도 보내지 않습니다.</div>';
+    h += '<div class="wt-list">' + (a.length ? a.slice(0, 80).map(function (x) { return '<div><span>' + esc(hm(x.t)) + '</span>' + esc(x.w) + '</div>'; }).join('') : '<div class="wt-none">아직 막은 전송이 없습니다.</div>') + '</div>';
+    h += '<div class="wt-btns"><button type="button" data-wt="clear" class="wt-red">시험 기록 지우기</button>'
+      + '<button type="button" data-wt="pin">' + (pin ? '시험 전용 고정 풀기' : '이 기기를 시험 전용으로 고정') + '</button>'
+      + '<button type="button" data-wt="close" class="wt-dark">닫기</button></div>';
+    h += '<div class="wt-foot">' + (pin ? '이 기기는 시험 전용으로 고정되어 있습니다 (주소에 ?test=1 이 없어도 시험 모드).' : '고정하지 않으면 주소에 ?test=1 이 있을 때만 시험 모드입니다.') + '</div></div>';
+    pn.innerHTML = h; pn.style.display = 'flex';
+  }
+  function act(w) {
+    if (w === 'clear') {
+      if (!confirm('이 기기의 시험 입력과 막은 전송 목록을 모두 지우고 다시 엽니다.\n(실제 생산일지 자료는 그대로입니다)')) return;
+      var go = function () { location.reload(); };
+      try { var crq = indexedDB.open('wr_test_mode', 1); crq.onupgradeneeded = function () { crq.result.createObjectStore('kv'); };
+        crq.onsuccess = function () { try { var tx = crq.result.transaction('kv', 'readwrite'); tx.objectStore('kv').clear(); tx.oncomplete = go; tx.onerror = go; } catch (e) { go(); } }; crq.onerror = go; } catch (e) { go(); }
+      if (db) try { db.close(); } catch (e) {}
+      db = false; setTimeout(go, 4000);
+    } else if (w === 'pin') {
+      if (real.getItem(PIN) === '1') { if (!confirm('시험 전용 고정을 풉니다.\n다음부터 주소에 ?test=1 이 없으면 실제 생산실 앱으로 열립니다.')) return; real.removeItem(PIN); }
+      else { if (!confirm('이 기기를 시험 전용으로 고정합니다.\n고정하면 이 기기에서는 항상 시험 모드로 열리고, 입력이 실제 일지로 가지 않습니다.\n※ 생산실 실제 키오스크에서는 누르지 마세요.')) return; real.setItem(PIN, '1'); }
+      panel(true);
+    } else panel(false);
+  }
+  function mount() {
+    if (!document.body || document.getElementById('wrTestBar')) return;
+    var st = document.createElement('style'); st.id = 'wrTestCss';
+    st.textContent = '#wrTestBar{position:fixed;left:0;right:0;top:0;height:' + H + 'px;z-index:2147483600;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 10px 0 14px;'
+      + 'background:repeating-linear-gradient(135deg,#C62828 0 22px,#B71C1C 22px 44px);color:#fff;font-family:Pretendard,"Malgun Gothic",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);word-break:keep-all}'
+      + '#wrTestBar .wt-b{font-size:23px;font-weight:900;white-space:nowrap;letter-spacing:-.3px}'
+      + '#wrTestBar .wt-s{font-size:17px;font-weight:700;flex:1;min-width:0;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+      + '#wrTestBar button,#wrTestPanel button{height:54px;border:0;border-radius:10px;padding:0 16px;font:800 18px/1 Pretendard,"Malgun Gothic",sans-serif;cursor:pointer;white-space:nowrap}'
+      + '#wrTestBar button{height:48px;background:#fff;color:#B71C1C}'
+      + '#wrTestFrame{position:fixed;inset:0;border:6px solid #C62828;z-index:2147483599;pointer-events:none;box-sizing:border-box}'
+      + '#wrTestPanel{position:fixed;inset:0;z-index:2147483601;background:rgba(20,10,10,.55);display:none;align-items:flex-start;justify-content:center;padding:' + (H + 16) + 'px 14px 14px;box-sizing:border-box}'
+      + '#wrTestPanel .wt-card{background:#fff;color:#1d1a17;border-radius:16px;border:4px solid #C62828;width:100%;max-width:760px;max-height:100%;display:flex;flex-direction:column;padding:18px;box-sizing:border-box;font-family:Pretendard,"Malgun Gothic",sans-serif;word-break:keep-all}'
+      + '#wrTestPanel .wt-h{font-size:24px;font-weight:900;color:#B71C1C;margin-bottom:8px}#wrTestPanel .wt-t{font-size:18px;line-height:1.5;margin-bottom:10px}'
+      + '#wrTestPanel .wt-list{flex:1;overflow:auto;border:1px solid #e3d6d6;border-radius:10px;min-height:120px;font-size:17px}'
+      + '#wrTestPanel .wt-list>div{padding:9px 12px;border-bottom:1px solid #f0e6e6;line-height:1.35}#wrTestPanel .wt-list span{display:inline-block;min-width:120px;font-weight:800;color:#5a4a3c;margin-right:8px;font-variant-numeric:tabular-nums}'
+      + '#wrTestPanel .wt-none{color:#5a4a3c}#wrTestPanel .wt-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}#wrTestPanel .wt-btns button{flex:1;background:#F3E6D6;color:#4A2E16}'
+      + '#wrTestPanel .wt-red{background:#C62828!important;color:#fff!important}#wrTestPanel .wt-dark{background:#32415C!important;color:#fff!important}#wrTestPanel .wt-foot{font-size:16px;color:#5a4a3c;margin-top:10px}'
+      + '@media (max-width:640px){#wrTestBar .wt-s{display:none}#wrTestBar .wt-b{font-size:20px}#wrTestBar button{padding:0 10px;font-size:16px}}';
+    document.head.appendChild(st);
+    var bar = document.createElement('div'); bar.id = 'wrTestBar';
+    bar.innerHTML = '<span class="wt-b">🧪 시험 모드</span><span class="wt-s">입력은 이 기기에만 저장 · 실제 일지·K-HACCP·이카운트로 보내지 않음</span><button type="button" id="wrTestN" data-wt="open">막은 전송 0건</button>';
+    var fr = document.createElement('div'); fr.id = 'wrTestFrame';
+    var pn = document.createElement('div'); pn.id = 'wrTestPanel';
+    document.body.appendChild(fr); document.body.appendChild(bar); document.body.appendChild(pn);
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-wt]') : null;
+      if (b) { e.preventDefault(); e.stopPropagation(); if (b.dataset.wt === 'open') panel(true); else act(b.dataset.wt); return; }
+      if (e.target && e.target.id === 'wrTestPanel') panel(false);
+    }, true);
+    paint();
+  }
+  /* 화면 전체를 덮는 고정 화면은 띠 아래로 */
+  function shift() {
+    mount(); wrapFrames(); if (!document.body) return;
+    var els = document.body.children;
+    for (var i = 0; i < els.length; i++) {
+      var e = els[i]; if (/^wrTest/.test(e.id || '')) continue;
+      var cs = getComputedStyle(e); if (cs.position !== 'fixed' || cs.display === 'none') continue;
+      if (cs.top === '0px' && (parseFloat(cs.height) || 0) > innerHeight * 0.5) {
+        e.style.setProperty('top', H + 'px', 'important');
+        if (e.getBoundingClientRect().bottom > innerHeight + 1) e.style.setProperty('height', 'calc(100vh - ' + H + 'px)', 'important');
+      }
+    }
+  }
+  document.addEventListener('DOMContentLoaded', shift);
+  setInterval(shift, 300);
+  window.__wrTest = { log: getLog, keys: function () { return Object.keys(mem).filter(function (k) { return k !== LOGK; }).map(function (k) { return k + (mem[k] === DEL ? ' (지움)' : ' ' + String(mem[k]).length); }); }, read: READ, panel: panel, shift: shift };
+}
+var TEST_HEAD = TEST_MODE ? '<script>(' + testBoot.toString() + ')();<\/script>' : '';
+/* 어느 화면으로 열지 정하기 */
+function start() {
+  if (lsGet(MAIN_LSK) || ssGet(MAIN_SSK)) { staffRecheck(); boot(); return; }        /* 이미 로그인된 기기 (키오스크·태블릿·PC 그대로) */
+  if (lsGet(ADMK)) { boot(); return; }                                               /* 관리자 로그인을 고른 기기 */
+  if (lsGet(MAIN_IDK) && !lsGet(STAFFK)) { boot(); return; }                         /* 예전에 통합 재고관리 아이디로 로그인했던 기기 */
+  var tk = tokGet();
+  if (tk) { unlockWith(tk.sh).then(boot, function () { showStaffLogin(); loadNames(); }); return; }   /* 현장점검 앱에 이미 로그인된 휴대폰 */
+  showStaffLogin(); loadNames();
+}
+
+  function fail() {
+    document.getElementById('ld').innerHTML = '<b>🍞 생산실</b>인터넷 연결을 확인한 뒤 다시 열어 주세요.<br><button onclick="location.reload()">다시 열기</button>';
+  }
+  function get() {
+    return fetch('index.html', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .catch(function () { return caches.match('./index.html').then(function (r) { if (!r) throw 0; return r.text(); }); });
+  }
+  function boot() {
+    if (TEST_MODE && !window.__wrTestMem) { testLoad().then(function (m) { if (!window.__wrTestMem) { window.__wrTestMem = m; boot(); } }); return; }   /* v045 시험 모드: 시험 칸을 먼저 읽음 */
+  Promise.all([get(), fetch('field_patch.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .catch(function () { return caches.match('./field_patch.js').then(function (r) { if (!r) throw 0; return r.text(); }); }),
+    fetch('field_request.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .catch(function () { return caches.match('./field_request.js').then(function (r) { return r ? r.text() : ''; }); }),
+    /* 2026-11-11 영상통화 v001: 상단 로고 옆 📹 버튼 (call.js, 실패해도 생산실 앱은 그대로 열림) */
+    fetch('call.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .catch(function () { return caches.match('./call.js').then(function (r) { return r ? r.text() : ''; }); }).catch(function () { return ''; }),
+    /* 2026-11-12 일지 출력 v001: 「말로 개선 요청」 왼쪽 🖨 버튼 → 그날 생산품목·CCP 입력값 영수증 출력 (field_print.js, 실패해도 앱은 그대로 열림) */
+    fetch('field_print.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .catch(function () { return caches.match('./field_print.js').then(function (r) { return r ? r.text() : ''; }); }).catch(function () { return ''; }),
+    /* 2026-11-12 수기 일지(B) v001: 생산일지 형식 A(단계 입력) / B(K-HACCP 일지와 같은 양식, 직원이 칸을 눌러 직접 입력) (field_khform.js, 실패해도 A는 그대로 열림) */
+    fetch('field_khform.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .catch(function () { return caches.match('./field_khform.js').then(function (r) { return r ? r.text() : ''; }); }).catch(function () { return ''; }),
+    /* 2026-11-20 생산 주문 현황 v001: 상단 오른쪽 「📋 주문현황」 버튼 + 「주문현황 알려줘」 말로 열기 (field_orders.js, 실패해도 앱은 그대로 열림) */
+    fetch('field_orders.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .catch(function () { return caches.match('./field_orders.js').then(function (r) { return r ? r.text() : ''; }); }).catch(function () { return ''; }),
+    /* 2026-11-30 일반위생관리 및 공정점검표 v001: 첫 화면 큰 버튼 → K-HACCP 일일일지(P0070) 양식, 모두 양호·창고 온도 기록 (field_hygiene.js, 실패해도 앱은 그대로 열림) */
+    fetch('field_hygiene.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .catch(function () { return caches.match('./field_hygiene.js').then(function (r) { return r ? r.text() : ''; }); }).catch(function () { return ''; }),
+    /* 2026-12-14 오늘 작업 종료 v001: 첫 화면 「오늘 작업 종료」 → 빈칸 확인 → 조조(사무실 PC)에게 K-HACCP·이카운트 입력 요청, 진행 상황 표시 (field_dayend.js, 실패해도 앱은 그대로 열림) */
+    fetch('field_dayend.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .catch(function () { return caches.match('./field_dayend.js').then(function (r) { return r ? r.text() : ''; }); }).catch(function () { return ''; }),
+    /* 2026-12-28 이카운트 반영 확인 v001: ECOUNT 입력이 이카운트에 아직 안 들어간 날 → 같은 값으로 확인 (field_ec2chk.js, 실패해도 앱은 그대로 열림) */
+    fetch('field_ec2chk.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .catch(function () { return caches.match('./field_ec2chk.js').then(function (r) { return r ? r.text() : ''; }); }).catch(function () { return ''; }),
+    /* 2026-12-29 새 화면(시험) v001: field2_ui.js — 실패하면 지금 화면 그대로 열림 */
+    fetch('field2_ui.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).catch(function () { return ''; })])
+    .then(function (a) {
+      var t = a[0], patch = a[1] + "\n" + a[2] + "\n" + (a[4] || '') + "\n" + (a[5] || '') + "\n" + (a[6] || '') + "\n" + (a[7] || '') + "\n" + (a[8] || '') + "\n" + (a[9] || '') + "\n" + (a[10] || '');
+      var s = t.indexOf('<script type="text/plain" id="app-code">'); var e = s < 0 ? -1 : t.indexOf('</' + 'script>', s);
+      if (s < 0 || e < 0) throw 0;
+      t = t.slice(0, e) + '\n' + patch + '\n' + t.slice(e);
+      t = t.replace('href="manifest.webmanifest"', 'href="field.webmanifest"')
+           .replace(/<title>[^<]*<\/title>/, '<title>빵을그리다 생산실 (새 화면 시험)</title>')
+           .replace(/(apple-mobile-web-app-title" content=")[^"]*/, '$1생산실')
+           .replace(/<head>/i, '<head>' + TEST_HEAD + '<script>window.FIELD_APP=true;window.FIELD_UI2=' + JSON.stringify(FIELD2) + '<\/script>' + (lsGet(STAFFK) ? STAFF_HEAD : '') + '<link rel="apple-touch-icon" href="field_apple.png">');
+      if (a[3]) { var ci = t.lastIndexOf('</body>'), cs = '<script>' + a[3].replace(/<\/script/gi, '<\\/script') + '<' + '/script>'; t = ci < 0 ? t + cs : t.slice(0, ci) + cs + t.slice(ci); }
+      document.open(); document.write(t); document.close();
+    }).catch(fail);
+  }
+  start();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
