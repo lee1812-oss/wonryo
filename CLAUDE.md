@@ -1,5 +1,11 @@
 # wonryo — 작업 메모
 
+## 실사 차이: 다시 조회한 전산 · 실사 때 전산 (v312, 2026-12-30)
+- 지난 날짜 전산은 기기에 저장된 그날 밤 자료(S.snapshots·data.json 이력)가 낡을 수 있음: 실사 뒤에 그 날짜로 키오스크 소모 미반영분·재고조정을 넣으면 반영 안 됨(12/24 앵커버터 저장 78,780 ↔ 다시 조회 43,000).
+- v312 ecFor(date): corridor/data.json 의 bal(Aside dashboard/corridor_build.js, 이카운트 재고현황 BASE_DATE=그날 다시 조회, 실사 날짜 + 최근 3일, 원료수불부 38품목)이 있으면 그 값을 먼저 씀(표시 「이카운트 재고현황 다시 조회 · 시각」, kind 'requery'). raw.githubusercontent 로 10분마다 다시 읽음.
+- v312 rowsX: 실사 확정값(S.ssSaved) 줄은 같은 날짜 비교 때 전산 = 저장 때 전산 e(재고조정 전) → 진짜 실사 오차. 칩 「실사 때 전산 · 조정 후 n」.
+- 12/24 실사(오승태 종이 실사지) 11품목을 Aside가 S.ssSaved['2026-12-24']·ssAdjReq·ssAdjDone(전표 20261224-2)로 넣음(공유 sssv/ssreq/ssadj). 보류 3품목(식용유·T65·데코젤)은 넣지 않음.
+
 ## 사무실 PC 이카운트 전송기 (ecount_relay_pc.bat)
 - 저장소의 `ecount_relay_pc.bat`이 원본. 사무실 PC에서는 이름을 바꿔 **`C:\ecount_sender\production_sender.bat`** 으로 실행 중 (2026-09-29 설치, curl로 받음).
 - 같은 폴더: `ecount_relay_pc.json`(설정·이카운트 인증키 — 절대 저장소에 올리지 않음), `ecount_relay_pc.done.json`(만든 전표 기록), `ecount_relay_pc.log`.
