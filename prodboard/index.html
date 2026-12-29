@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--APPVER:v054|2026-12-30 03:40-->
+<!--APPVER:v055|2026-12-30 07:14-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -43,7 +43,8 @@ v033(12/16): live v049 연결(빠른 판독은 직전·정식 판독과 0.5℃ �
  v035(12/16): 기록 칸을 카드 높이에 맞춰(.feedcard) 맨 아래 최신 기록이 화면 밖으로 잘리지 않게. 넘치면 오래된 기록부터 위로 가려짐.
  v036(12/16): 넘치는 오래된 기록은 통째로 빼서 기록 칸 위쪽에 반쯤 잘린 줄이 안 보이게. v037(12/17): 작업 시작 기록에 고친 시각(at)이 있으면 그 시각을 시작 시각으로 씀(키오스크에서 늦게 누른 경우). 마늘빵(육쪽마늘빵·마늘바게트 등) 작업 날은 분할·둥글리기 자리를 「크림충진·마늘소스」(빵에 크림충진·마늘소스 찍기) 공정과 그림으로 바꿔 보여 줌. v038(12/17): 그림을 둥근 육쪽마늘빵으로 — 여섯 갈래 칼집에 크림 충진 → 원형 스텐볼 마늘소스에 윗면 찍기 → 랙으로 이동. v039(12/17): 마늘소스는 빵을 뒤집어 윗면을 스텐볼에 찍고 다시 바로 세워 랙으로(뒤집힌 동안은 빵 바닥이 보임). v040(12/17): CCP 크림·마늘 배합을 계량·배합 바로 다음(위 줄 두 번째)으로 옮김 — 배합 완성 후 2시간 이내 소진이 CCP. 원료 보관은 아래 줄 맨 왼쪽에서 위로 계량·배합에 연결. v041(12/17): 크림·마늘 배합 CCP 설비 그림을 테이블 냉장고 위 스텐볼(크림·마늘소스) + 2시간 타이머로. 크림·마늘 제품 작업 날은 기록이 없어도 크게(가동) 표시, 타이머는 소진 안 한 배합 중 가장 먼저 만든 것 기준 남은 시간(20분 이하·초과는 빨강). v042(12/17): 왼쪽 CCP 카드 중 오늘 생산과 관련된 것(금일 공정 없음이 아닌 것)을 노랑 테두리·점선·빛·「오늘 생산」 표로 강조, 크림·마늘 배합 카드에 2시간 타이머 줄. v043(12/17): 오늘 생산 CCP 카드(왼쪽 카드와 공정 흐름 이름 칸)의 배경을 노랑으로, 글자는 진한 색으로. v045(12/17): 새 버전 자동 반영이 실제로 작동하지 않던 문제 수정(버전 값을 못 읽어 계속 옛 화면에 머물렀음, 이제 10분 안에 스스로 새로고침). v046(12/17): 왼쪽 「금일 공정 없음」 카드는 아래로, 오늘 생산 CCP 카드는 위로. 오늘 생산 CCP 카드 둘레에 빨강·분홍 네온이 점점 밝아지는 효과(반복). 배합 타이머는 실제 1분마다 1분씩 줄어듦(기록 없으면 작업 시작 시각부터 120분 → 0분 반복). v044(12/17): 크림·마늘 배합 타이머가 120분 → 0분으로 줄어드는 모습(기록 없으면 1초에 1분씩 줄고 0분 뒤 다시 120분, 배합 기록 있으면 실제 남은 분), 온도계(품온 5~25℃·작업장 24℃ 이하)와 냉기·서리·눈송이 효과.
 v012(12/15): 오늘 품목(작업 시작)이 정해지면 필요 없는 CCP는 좌측 계기판에 「금일 공정 없음」.
-v054(12/30): 상무님 요청 「기존 관제판을 최대한 살리면서 생산에 필요한 데니쉬스틱 200 생지와 어제 기준 몽블랑·빅몽블랑·육쪽마늘빵·굴뚝빵 생지 재고를 직관적으로」(시안 v003 승인) → 오른쪽 열을 「생지·재고 현황」으로(주력 원료 데니쉬200 큰 칸 + 4품목, 먼저 만들 순위·부족 날짜·기준선 막대, 오늘 키오스크 생산량 더함). 자료 = 안전재고 3주 점검(김명우 대리 실물 + 이카운트 3주 주문, No.64 월~금 19:00)을 공유 저장소 열쇠로 잠근 drawbread/board_stock.enc.json. 냉동·냉장 창고 온도는 아래 오른쪽(최근 입력 기록 자리)으로 옮겨 숫자만 2×2, 최근 입력 기록은 마지막 1줄을 품목별 생산 기록 제목줄에. 3D 공정도·CCP 게이지·LED 줄·품목별 생산 기록은 그대로.
+ v055(12/30): 상무님 요청 「생지·재고 현황 실물 날짜를 더 크게, 3주 확정 주문량 표시, 안전재고도 별도로」 → 제목 옆 실물 날짜(요일·시각)를 크게, 칸마다 실물 | 3주 확정 주문 | 안전재고를 세 칸 큰 숫자로 나눔. 막대 눈금 흰색 = 3주 주문, 금색 = 주문+안전재고. 데니쉬200 칸은 몽블랑+빅몽블랑 박스 기준 주문·안전재고(원료 300박스분씩). 계산식은 v054와 같음.
+ v054(12/30): 상무님 요청 「기존 관제판을 최대한 살리면서 생산에 필요한 데니쉬스틱 200 생지와 어제 기준 몽블랑·빅몽블랑·육쪽마늘빵·굴뚝빵 생지 재고를 직관적으로」(시안 v003 승인) → 오른쪽 열을 「생지·재고 현황」으로(주력 원료 데니쉬200 큰 칸 + 4품목, 먼저 만들 순위·부족 날짜·기준선 막대, 오늘 키오스크 생산량 더함). 자료 = 안전재고 3주 점검(김명우 대리 실물 + 이카운트 3주 주문, No.64 월~금 19:00)을 공유 저장소 열쇠로 잠근 drawbread/board_stock.enc.json. 냉동·냉장 창고 온도는 아래 오른쪽(최근 입력 기록 자리)으로 옮겨 숫자만 2×2, 최근 입력 기록은 마지막 1줄을 품목별 생산 기록 제목줄에. 3D 공정도·CCP 게이지·LED 줄·품목별 생산 기록은 그대로.
 v053(12/24): 상무님 요청 「날짜를 바꾸면 반영되는 데 시간이 걸린다, 줄여 달라」 → ① 날짜를 바꿀 때 받아 둔 자료를 버리지 않고 모아 둠(지난 7일치는 처음 열 때 미리 받아 둠) → 전일·다음·오늘이 바로 바뀜 ② 예전에는 자료를 받는 중에 날짜를 바꾸면 그 요청이 버려져 다음 확인(45초)까지 기다렸음 → 받는 중이면 끝나자마자 이어서 받음 ③ 7일보다 앞 날짜만 서버에서 새로 받으며(약 2초) 그동안 「불러오는 중」 표시.
 v052(12/24): 상무님 요청 「조조상황실 현장 컨트롤타워에서 관제판 날짜를 전일·오늘·다음날 클릭해서 바꾸게」 → 주소에 nav=1을 붙이면 TV 화면(tv=1)에서도 날짜 단추(◀ 전일 · 오늘 · 다음 ▶)를 크게 보여 주고 마우스 커서도 살림. 지난 날짜를 보다가 5분 동안 손대지 않으면 오늘로 자동 복귀. 생산실 TV(nav 없음)는 지금처럼 단추 숨김.
 v051(12/22): 상무님 정정 「오븐 후 냉각 다음에 급속냉동은 들어가, CCP 공정이 빠진 것뿐」 → 오븐 제품 흐름 = 오븐 가열 → 냉각 → 급속냉동(일반 공정, CCP 아님) → 내포장·생산량 → 금속검출 → 외포장 → 생산입고·냉동 보관 → 출고. 냉각 관이 급속냉동으로 이어지고, 생산 시작한 날은 냉각·급속냉동·내포장·금속검출·외포장·생산입고·출고 설비를 모두 켜서 움직이게(기록 상태 글자는 사실 그대로). 왼쪽 급속냉동 CCP 카드는 「금일 CCP 해당 없음 · 오븐 제품 급냉은 일반 공정」. 자동 새로고침 표시(APPVER)가 v048에 멈춰 10분마다 계속 새로고침되던 것도 맞춤.
@@ -96,7 +97,7 @@ header{display:flex;align-items:center;gap:.9rem;margin:0 -.5rem;padding:.4rem .
 .cnt span{font-size:.75rem;color:var(--ink2);white-space:nowrap}
 @keyframes bl{50%{opacity:.25}}
 /* 본문 3칸 */
-main{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,3fr) minmax(0,.95fr);gap:.45rem;min-height:0}
+main{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,2.83fr) minmax(0,1.12fr);gap:.45rem;min-height:0}
 .col{display:flex;flex-direction:column;gap:.45rem;min-height:0}
 .card{background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--edge);border-radius:.7rem;position:relative;overflow:hidden;min-height:0}
 .card .ch{display:flex;align-items:center;gap:.4rem;padding:.3rem .6rem;background:linear-gradient(90deg,color-mix(in srgb,var(--c,#2F72D6) 32%,#0B1220),#0B1220);border-bottom:1px solid var(--edge);font-size:.95rem;font-weight:800;white-space:nowrap}
@@ -317,35 +318,41 @@ body.stack .gauge{flex:none}
 /* ---------- v054 생지·재고 현황 + 아래 냉동·냉장 2×2 ---------- */
 .stkp{gap:.3rem}
 .stk-h{display:flex;justify-content:space-between;align-items:center;gap:.4rem;background:linear-gradient(90deg,#16224f,#0d1530);border:1px solid #2c4a8a;border-radius:.6rem;padding:.25rem .6rem;white-space:nowrap}
-.stk-h b{font-size:1.05rem;font-weight:900;color:#fff}.stk-h span{font-size:.68rem;font-weight:800;color:#7fe3ff;overflow:hidden;text-overflow:ellipsis}.stk-h span.old{color:#fcd34d}
-.stk-c{position:relative;flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;background:#0b1430;border:2px solid #22c55e;border-radius:.6rem;padding:.2rem .6rem .25rem .7rem;box-shadow:inset 0 0 .9rem rgba(34,197,94,.08)}
+.stk-h b{font-size:1.02rem;font-weight:900;color:#fff}.stk-h span{font-size:1.18rem;font-weight:900;color:#7fe3ff;letter-spacing:-.01em}.stk-h span.old{color:#fcd34d;font-size:1rem}.stk-h span small{font-size:.78rem;font-weight:800;color:#cfe8ff;margin-right:.3rem}
+.stk-c{position:relative;flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;background:#0b1430;border:2px solid #22c55e;border-radius:.6rem;padding:.1rem .55rem .1rem .6rem;box-shadow:inset 0 0 .9rem rgba(34,197,94,.08)}
 .stk-c.r{border-color:#ef4444;box-shadow:0 0 .7rem rgba(239,68,68,.35),inset 0 0 .9rem rgba(239,68,68,.1)}
 .stk-c.o{border-color:#f59e0b;box-shadow:0 0 .6rem rgba(245,158,11,.25)}
 .stk-c.n{border-color:#475569}
 .stk-top{display:flex;align-items:center;gap:.3rem;white-space:nowrap}
-.stk-rk{width:1.3rem;height:1.3rem;border-radius:.35rem;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:900;background:#ef4444;color:#fff;flex:0 0 auto}
+.stk-rk{width:1.15rem;height:1.15rem;border-radius:.35rem;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:900;background:#ef4444;color:#fff;flex:0 0 auto}
 .stk-rk.o{background:#f59e0b;color:#231200}.stk-rk.g{background:#3b4a7a}
-.stk-nm{font-size:1rem;font-weight:900;color:#fff;overflow:hidden;text-overflow:ellipsis}
+.stk-nm{font-size:1rem;line-height:1.2;font-weight:900;color:#fff;overflow:hidden;text-overflow:ellipsis}
 .stk-bd{margin-left:auto;font-size:.68rem;font-weight:900;border-radius:999px;padding:.1rem .45rem;white-space:nowrap}
 .stk-bd.r{background:#7f1d1d;color:#fecaca}.stk-bd.o{background:#78350f;color:#fde68a}.stk-bd.g{background:#14532d;color:#bbf7d0}.stk-bd.n{background:#334155;color:#cbd5e1}
-.stk-mid{display:flex;align-items:flex-end;justify-content:space-between;gap:.4rem;margin-top:.1rem}
-.stk-num{font-size:1.8rem;line-height:1;color:#7fe3ff;text-shadow:0 0 .5rem rgba(56,189,248,.7);white-space:nowrap}
-.stk-num i{font-family:Pretendard,sans-serif;font-style:normal;font-size:.85rem;font-weight:800;color:#cfe8ff;margin-left:.2rem;text-shadow:none}
-.stk-add{font-size:.68rem;font-weight:800;color:#86efac;display:block;margin-top:.15rem}
-.stk-msg{font-size:.72rem;font-weight:900;text-align:right;line-height:1.25}
+.stk-tri{display:grid;grid-template-columns:1.02fr 1fr 1.04fr;margin-top:.05rem}
+.stk-q{min-width:0;padding-left:.45rem;border-left:1px solid #2c3c6e;white-space:nowrap}.stk-q:first-child{padding-left:0;border-left:0}
+.stk-q u{display:block;text-decoration:none;font-size:.76rem;font-weight:800;line-height:1.25;color:#cfe8ff}.stk-q u.late{color:#fcd34d}
+.stk-q.od u{color:#fff}.stk-q.sf u{color:#f3cf7a}
+.stk-q.od .stk-num{color:#fff;text-shadow:0 0 .45rem rgba(255,255,255,.4)}.stk-q.sf .stk-num{color:#f3cf7a;text-shadow:0 0 .45rem rgba(191,145,60,.7)}
+.stk-num{display:flex;align-items:flex-end}
+.stk-num i small{display:block;font-size:.68rem;line-height:1;color:#a9b6d6}
+.stk-num{font-size:1.5rem;line-height:1;margin-top:.05rem;color:#7fe3ff;text-shadow:0 0 .5rem rgba(56,189,248,.7);white-space:nowrap}
+.stk-num i{font-family:Pretendard,sans-serif;font-style:normal;font-size:.74rem;line-height:1.05;font-weight:800;color:#cfe8ff;margin-left:.2rem;text-shadow:none}
+.stk-add{font-size:.72rem;font-weight:900;color:#86efac}
+.stk-msg{font-weight:900}
 .stk-msg.r{color:#fca5a5}.stk-msg.o{color:#fcd34d}.stk-msg.g{color:#86efac}.stk-msg.n{color:#cbd5e1}
-.stk-bar{display:grid;grid-template-columns:repeat(12,1fr);gap:.15rem;margin-top:.2rem;position:relative}
-.stk-bar s{height:.45rem;border-radius:.1rem;background:#1c2a55;text-decoration:none}
+.stk-bar{display:grid;grid-template-columns:repeat(12,1fr);gap:.15rem;margin-top:.1rem;position:relative}
+.stk-bar s{height:.36rem;border-radius:.1rem;background:#1c2a55;text-decoration:none}
 .stk-bar s.on{background:#22c55e;box-shadow:0 0 .3rem #22c55e}.stk-c.r .stk-bar s.on{background:#ef4444;box-shadow:0 0 .3rem #ef4444}.stk-c.o .stk-bar s.on{background:#f59e0b;box-shadow:0 0 .3rem #f59e0b}
-.stk-bar em{position:absolute;top:-.2rem;bottom:-.2rem;width:.15rem;background:#fcf1d0;border-radius:.1rem}
-.stk-ft{display:flex;justify-content:space-between;gap:.3rem;font-size:.65rem;font-weight:700;color:#a9b6d6;margin-top:.12rem;white-space:nowrap}
-.stk-ft b{color:#e2e8f0;font-weight:900}
-.stk-hero{flex:1.25 1 0;border-color:#bf913c;background:linear-gradient(160deg,#152452,#0b1430);box-shadow:0 0 .8rem rgba(191,145,60,.35)}
-.stk-hero .stk-num{font-size:2.5rem}
+.stk-bar em{position:absolute;top:-.15rem;bottom:-.15rem;width:.17rem;background:#fff;border-radius:.1rem}.stk-bar em.s{background:#f3cf7a}
+.stk-ft{display:flex;justify-content:space-between;gap:.3rem;font-size:.74rem;font-weight:800;color:#cfd8ee;margin-top:.05rem;line-height:1.15;white-space:nowrap}
+.stk-ft b{color:#fff;font-weight:900}
+.stk-hero{flex:.98 1 0;border-color:#bf913c;background:linear-gradient(160deg,#152452,#0b1430);box-shadow:0 0 .8rem rgba(191,145,60,.35)}
 .stk-tag{font-size:.62rem;font-weight:900;background:#bf913c;color:#0d1c42;border-radius:.3rem;padding:.05rem .35rem}
 .stk-cmp{display:flex;flex-direction:column;align-items:flex-end;gap:.15rem;white-space:nowrap}
 .stk-cmp div{font-size:.7rem;font-weight:800;color:#cfd8ee}.stk-cmp div b{font-size:1rem;color:#fcd34d;margin-left:.2rem}
 .stk-warn{font-size:.68rem;font-weight:900;color:#fcd34d;margin-top:.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.stack .stk-c{flex:0 0 auto;min-height:6rem}
 .stk-empty{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;background:#0b1430;border:1px dashed #2c4a8a;border-radius:.6rem;font-size:.85rem;font-weight:800;color:#a9b6d6;padding:.6rem}
 .lastin{flex:1;min-width:0;margin-left:.6rem;font-size:.75rem;font-weight:800;color:#7DE3FF;overflow:hidden;text-overflow:ellipsis}
 .fzcard #fzs.fzgrid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:.35rem;padding:.35rem}
@@ -399,7 +406,7 @@ body.stack .fzcard #fzs.fzgrid{grid-template-columns:1fr}
 <script>
 (function(){
 'use strict';
-var APP_VER='v054',BUILT='2026-12-30 03:40';window.PB_APPVER=APP_VER;/* v045: 자동 갱신 블록이 읽도록 밖으로 내보냄 */
+var APP_VER='v055',BUILT='2026-12-30 07:14';window.PB_APPVER=APP_VER;/* v045: 자동 갱신 블록이 읽도록 밖으로 내보냄 */
 var SHARE_API='https://script.google.com/macros/s/AKfycbxZUQHV9p8f52DPq5NxxA38U0OFCGY1DG9Z3ZE8nq4i45Tw_r1HyKA7kRtpryP0KUzLxA/exec';
 var FZ_API='https://script.google.com/macros/s/AKfycbx1HPzq2ET-snCvGVhN3yU3K-Xi9FEQVUFCe9D9PjVICYGt4n-fh3pGRW1oxlxOalFO/exec';
 /* CCP 한계기준(통합재고관리 CCP_LIM_HIST 2026-12-01판과 같음) */
@@ -1226,7 +1233,9 @@ function stkLoad(force){if(!SK||!(window.crypto&&crypto.subtle)){drawStk(lastFzR
   }).catch(function(){STK_ERR='재고 자료를 받지 못했습니다 · 잠시 뒤 다시';STK_AT=Date.now()-6*60000;drawStk(lastFzR);});}
 function mdS(d){return d&&d!=='지금'?(+d.slice(5,7))+'/'+(+d.slice(8,10)):(d||'')}
 function stkAdd(R,k){if(!R||!R.today||!R.M||!R.M.qty||!STK||!STK.physAt||STK.physAt.slice(0,10)>=ymd())return 0;var s=0;(STK_CODES[k]||[]).forEach(function(c){var q=R.M.qty[c];if(q)s+=num(q.q)||0});return s}
-function stkSeg(cur,mk,mx){var h='',n=mx>0?Math.max(0,Math.min(12,Math.round(cur/mx*12))):0;for(var i=0;i<12;i++)h+='<s class="'+(i<n?'on':'')+'"></s>';return '<div class="stk-bar">'+h+(mx>0&&mk>0?'<em style="left:calc('+Math.min(99,mk/mx*100).toFixed(1)+'% - .07rem)"></em>':'')+'</div>'}
+function stkDay(t){var m=/^(\d\d)\/(\d\d)\s*(.*)$/.exec(t||'');if(!m)return {d:t||'-',w:'',h:''};var y=+String((STK&&STK.built)||ymd()).slice(0,4),bm=+String((STK&&STK.built)||ymd()).slice(5,7);if(+m[1]>bm)y--;return {d:(+m[1])+'/'+(+m[2]),w:'일월화수목금토'.charAt(new Date(Date.UTC(y,m[1]-1,+m[2])).getUTCDay()),h:m[3]}}
+function stkQ(cls,lb,v,u,sub){return '<div class="stk-q '+cls+'">'+lb+'<div class="stk-num seg7">'+v+'<i>'+(sub?'<small>'+sub+'</small>':'')+u+'</i></div></div>'}
+function stkSeg(cur,od,mk,mx){var h='',n=mx>0?Math.max(0,Math.min(12,Math.round(cur/mx*12))):0;for(var i=0;i<12;i++)h+='<s class="'+(i<n?'on':'')+'"></s>';return '<div class="stk-bar">'+h+(mx>0&&od>0?'<em style="left:calc('+Math.min(99,od/mx*100).toFixed(1)+'% - .08rem)"></em>':'')+(mx>0&&mk>od?'<em class="s" style="left:calc('+Math.min(99,mk/mx*100).toFixed(1)+'% - .08rem)"></em>':'')+'</div>'}
 function drawStk(R){var box=$('stk');if(!box)return;
   if(!SK){box.innerHTML='<div class="stk-h"><b>생지·재고 현황</b></div><div class="stk-empty">생산 자료 연결 뒤에 보입니다</div>';return;}
   if(!STK){box.innerHTML='<div class="stk-h"><b>생지·재고 현황</b></div><div class="stk-empty">'+e(STK_ERR||'재고 자료를 받는 중…')+'</div>';return;}
@@ -1235,21 +1244,28 @@ function drawStk(R){var box=$('stk');if(!box)return;
     var after=f.after==null?null:f.after+add,lack=after==null?null:Math.max(0,f.finT-after),need=lack==null?null:(bat?Math.ceil(lack/bat):Math.ceil(lack));
     var cls,bd,msg,pr;
     if(cur==null){cls='n';bd='확인 필요';msg='실물 값 없음';pr=9;}
-    else if(f.outDay&&after<0){cls='r';bd='부족 임박';msg=mdS(f.outDay)+' 출고분<br>부터 부족';pr=1;}
-    else if(need>0){cls='o';bd='기준 미달';msg=(f.belowDay&&f.belowDay>T?mdS(f.belowDay)+'부터<br>기준 미달':'기준까지<br>'+comma(need)+(bat?'배합':f.unit)+' 더');pr=2;}
-    else{cls='g';bd='여유';msg='3주 주문<br>대비 충분';pr=3;}
+    else if(f.outDay&&after<0){cls='r';bd='부족 임박';msg=mdS(f.outDay)+' 출고분부터 부족';pr=1;}
+    else if(need>0){cls='o';bd='안전재고 미달';msg=(f.belowDay&&f.belowDay>T?mdS(f.belowDay)+'부터 안전재고 미달':'3주 뒤 '+comma(Math.round(after*10)/10)+f.unit+' 남음');pr=2;}
+    else{cls='g';bd='여유';msg='3주 주문 대비 충분';pr=3;}
     return {f:f,add:add,cur:cur,cls:cls,bd:bd,msg:msg,pr:pr,need:need,bat:bat,d:f.outDay||f.belowDay||'9999'};});
   its.sort(function(a,b){return a.pr-b.pr||(a.d<b.d?-1:a.d>b.d?1:0)});
   var pA=(STK.items||[]).map(function(f){return f.physAt||''}).sort().pop()||'';
-  var h='<div class="stk-h"><b>생지·재고 현황</b><span class="'+(old?'old':'')+'">'+(old?'자료 '+e(mdS(STK.built.slice(0,10)))+' 기준 · 오래됨':'실물 '+e(pA)+(addAny?' + 오늘 생산':'')+((STK.items||[]).some(function(f){return /확정 전/.test(f.finTsrc||'')})?' · *기준 확정 전':''))+'</span></div>';
+  var pd=stkDay(pA);
+  var h='<div class="stk-h"><b>생지·재고 현황</b>'+(old?'<span class="old">'+e(mdS(STK.built.slice(0,10)))+' 자료 · 오래됨</span>':'<span><small>실물</small>'+e(pd.d+(pd.w?'('+pd.w+')':'')+' '+pd.h)+'</span>')+'</div>';
+  function lbPhys(t){var x=stkDay(t);return '<u class="'+(x.d!==pd.d?'late':'')+'">실물 '+e(x.d+' '+x.h)+'</u>'}
   var dn=STK.denish;if(dn){var df=dn.erp!=null&&dn.phys!=null?Math.round(dn.erp-dn.phys):null,big=df!=null&&Math.abs(df)>Math.max(10,(dn.phys||0)*0.1);var dc=dn.judge==='부족'?'r':(dn.judge==='확인 필요'||big)?'o':'g';
-    h+='<div class="stk-c stk-hero '+dc+'"><div class="stk-top"><span class="stk-tag">주력 원료</span><span class="stk-nm">'+e(dn.nm)+'</span></div><div class="stk-mid"><div class="stk-num seg7">'+(dn.phys==null?'--':e(String(Math.round(dn.phys))))+'<i>'+e(dn.unit)+'</i></div><div class="stk-cmp"><span class="stk-bd '+dc+'">'+e(dn.judge||'')+'</span>'+(dn.erp!=null?'<div>전산<b class="seg7">'+e(String(Math.round(dn.erp)))+'</b></div>':'')+'</div></div>'+
-      (big?'<div class="stk-warn">대장·전산 '+comma(Math.abs(df))+e(dn.unit)+' 차이 → 다시 세기</div>':'')+'<div class="stk-ft"><span>실물 기록 '+e(dn.physAt||'-')+'</span><span>'+e(dn.use||'')+'</span></div></div>';}
+    h+='<div class="stk-c stk-hero '+dc+'"><div class="stk-top"><span class="stk-tag">주력 원료</span><span class="stk-nm">'+e(dn.nm)+'</span><span class="stk-bd '+dc+'">'+e(dn.judge||'')+'</span></div><div class="stk-tri">'+
+      stkQ('',lbPhys(dn.physAt),dn.phys==null?'--':e(String(Math.round(dn.phys))),e(dn.unit))+
+      stkQ('od','<u>3주 확정 주문</u>',dn.ordBox==null?'--':e(String(Math.round(dn.ordBox))),'박스분')+
+      stkQ('sf','<u>안전재고</u>',dn.safeBox==null?'--':e(String(dn.safeBox)),'박스분')+'</div>'+
+      '<div class="stk-ft"><span>'+(big?'<span class="stk-msg o">전산 '+comma(Math.round(dn.erp))+e(dn.unit)+' · 차이 '+comma(Math.abs(df))+' → 다시 세기</span>':(dn.erp!=null?'전산 '+comma(Math.round(dn.erp))+e(dn.unit):''))+'</span><span>몽블랑+빅몽블랑</span></div></div>';}
   its.forEach(function(x,i){var f=x.f,u=f.unit,mx=Math.max(x.cur||0,(f.ord||0)+(f.finT||0))*1.08,rk=x.cls==='r'?'':x.cls==='o'?'o':'g';
-    var tT=x.bat?Math.round(f.finT/x.bat)+'배합':comma(f.finT)+(u==='박스'?'':u),star=/확정 전/.test(f.finTsrc||'')?'*':'';
-    h+='<div class="stk-c '+x.cls+'"><div class="stk-top"><span class="stk-rk '+rk+'">'+(i+1)+'</span><span class="stk-nm">'+e(f.nm)+'</span><span class="stk-bd '+x.cls+'">'+e(x.bd)+'</span></div>'+
-      '<div class="stk-mid"><div><div class="stk-num seg7">'+(x.cur==null?'--':e(String(Math.round(x.cur*10)/10)))+'<i>'+e(u)+(x.bat&&x.cur!=null?' · '+(Math.round(x.cur/x.bat*10)/10)+'배합':'')+'</i></div>'+(x.add?'<span class="stk-add">오늘 키오스크 생산 +'+comma(x.add)+'</span>':'')+'</div><div class="stk-msg '+x.cls+'">'+x.msg+'</div></div>'+
-      stkSeg(x.cur||0,(f.ord||0)+(f.finT||0),mx)+'<div class="stk-ft"><span>3주 주문 <b>'+comma(f.ord||0)+'</b> · 기준 <b>'+e(tT)+star+'</b></span><span>'+(x.need>0?'생산 필요 <b>'+comma(x.need)+(x.bat?'배합':u)+'</b>':'생산 필요 없음')+'</span></div></div>';});
+    var bt=function(v){return x.bat&&v!=null?(Math.round(v/x.bat*10)/10)+'배합':''},tbd=/확정 전/.test(f.finTsrc||'');
+    h+='<div class="stk-c '+x.cls+'"><div class="stk-top"><span class="stk-rk '+rk+'">'+(i+1)+'</span><span class="stk-nm">'+e(f.nm)+'</span>'+(x.add?'<span class="stk-add">오늘 생산 +'+comma(x.add)+'</span>':'')+'<span class="stk-bd '+x.cls+'">'+e(x.bd)+'</span></div><div class="stk-tri">'+
+      stkQ('',lbPhys(f.physAt),x.cur==null?'--':e(String(Math.round(x.cur*10)/10)),e(u),bt(x.cur))+
+      stkQ('od','<u>3주 확정 주문</u>',e(String(Math.round((f.ord||0)*10)/10)),e(u),bt(f.ord||0))+
+      stkQ('sf','<u>안전재고'+(tbd?' (확정 전)':'')+'</u>',e(String(f.finT||0)),e(u),bt(f.finT||0))+'</div>'+
+      stkSeg(x.cur||0,f.ord||0,(f.ord||0)+(f.finT||0),mx)+'<div class="stk-ft"><span class="stk-msg '+x.cls+'">'+x.msg+'</span><span>'+(x.need>0?'생산 필요 <b>'+comma(x.need)+(x.bat?'배합':u)+'</b>':'생산 필요 없음')+'</span></div></div>';});
   box.innerHTML=h;segGhost();}
 function render(){var R=compute();drawLeds(R);drawGauges(R);drawFlow(R);drawFz(R);drawItems(R);drawStk(R);}
 
