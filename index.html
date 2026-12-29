@@ -1451,7 +1451,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
    ═════════════════════════════════════════════════════════════ */
 const APP_NAME = '원료수불부';
 const FILE_NAME = '통합재고관리';   /* v052: 내보내는 파일 이름은 플랫폼 이름으로 */
-const APP_VER = '308'; const APP_BUILT = '2026-12-29 16:04'; /* v308 (2026-12-29): 화면 맨 위 제목을 「빵을그리다 주식회사」→ 웹사이트 이름 「빵을그리다 통합 재고관리」로, 상무님 요청 */ /* v307 (2026-12-29): 🛒 발주관리 발주서 인쇄 — 양식 품목 중 발주량 없는 줄은 발주량 칸에 「-」(빈 줄·추가 신규 장은 손으로 적게 빈칸), 상무님 요청 */ /* v306 (2026-12-29): 🛒 발주관리 처음 열 때 새 자료 받기(옛 자료에 품목표 없던 문제) */ /* v305 (2026-12-29): 🛒 발주관리 — 통합 대시보드 하위 화면, 안전재고 기준 2주 정기 발주 제안 → 거래처 발송용 발주서(v019) 인쇄·메일 글 복사 → 보냈음 기록 → 입고 확인 (자동 발송 없음) */ /* v304 (2026-12-28): 📦 안전재고 점검 — 통합 대시보드 하위 화면, Aside 매일 3주 점검(safety.enc.json) 읽기 전용 */ /* v303 (2026-12-23): 🍞 빵봇 도우미 — 오른쪽 아래 단추, 앱 자료에서 찾아 답하고 근거 화면으로 이동(읽기 전용) */ /* v302 (2026-12-16): 새 회사 로고(빵을그리다) 반영 — 동기화 표시·인쇄 머리 로고 */ /* v301 (2026-12-08): 오븐 한계기준표에 「밀소금빵」 이름 추가 — DB114 DB.구운 밀소금빵 BOX = K-HACCP 「D.구운 냉동 소금빵 BOX」(12/03 확인)인데 이름이 달라 「기준표에 없는 제품」 이탈로 뜨던 문제. 기준값 170±3℃·15±3분·품온 85~99℃는 그대로 */   /* v154: 머리글에 버전·업데이트 시각 표시 — 배포할 때마다 함께 바꿈 */
+const APP_VER = '309'; const APP_BUILT = '2026-12-29 16:20'; /* v309 (2026-12-29, 이혜영 상무님 「작업 영역에 한눈에 들어오도록 · 한눈에 직관적으로」): 안전재고 점검 완제품을 카드 6장 → 한 줄 현황판(급한 순서, 안전재고 막대, 주문 펼치기) */ /* v308 (2026-12-29): 화면 맨 위 제목을 「빵을그리다 주식회사」→ 웹사이트 이름 「빵을그리다 통합 재고관리」로, 상무님 요청 */ /* v307 (2026-12-29): 🛒 발주관리 발주서 인쇄 — 양식 품목 중 발주량 없는 줄은 발주량 칸에 「-」(빈 줄·추가 신규 장은 손으로 적게 빈칸), 상무님 요청 */ /* v306 (2026-12-29): 🛒 발주관리 처음 열 때 새 자료 받기(옛 자료에 품목표 없던 문제) */ /* v305 (2026-12-29): 🛒 발주관리 — 통합 대시보드 하위 화면, 안전재고 기준 2주 정기 발주 제안 → 거래처 발송용 발주서(v019) 인쇄·메일 글 복사 → 보냈음 기록 → 입고 확인 (자동 발송 없음) */ /* v304 (2026-12-28): 📦 안전재고 점검 — 통합 대시보드 하위 화면, Aside 매일 3주 점검(safety.enc.json) 읽기 전용 */ /* v303 (2026-12-23): 🍞 빵봇 도우미 — 오른쪽 아래 단추, 앱 자료에서 찾아 답하고 근거 화면으로 이동(읽기 전용) */ /* v302 (2026-12-16): 새 회사 로고(빵을그리다) 반영 — 동기화 표시·인쇄 머리 로고 */ /* v301 (2026-12-08): 오븐 한계기준표에 「밀소금빵」 이름 추가 — DB114 DB.구운 밀소금빵 BOX = K-HACCP 「D.구운 냉동 소금빵 BOX」(12/03 확인)인데 이름이 달라 「기준표에 없는 제품」 이탈로 뜨던 문제. 기준값 170±3℃·15±3분·품온 85~99℃는 그대로 */   /* v154: 머리글에 버전·업데이트 시각 표시 — 배포할 때마다 함께 바꿈 */
 try { const hv = document.getElementById('hVer'); if (hv) { hv.textContent = `v${APP_VER} · ${APP_BUILT} 업데이트`; hv.title = '현재 열려 있는 통합 재고관리 버전과 마지막 업데이트 시각'; } } catch (e) {}
 const STORE_KEY = 'wonryo_subulbu_v1';
 
@@ -11836,6 +11836,7 @@ body.bb-on #bbC{display:flex}
      열쇠는 공장 현황과 같은 facKey() — 로그인한 기기만 풀 수 있음. 배합 숫자·박스당 원료량은 파일에 없음.
    · 읽기 전용 화면. 이 앱의 재고·설정은 바꾸지 않음.
    ═══════════════════════════════════════════════════════════════ */
+/* v309 · 2026-12-29 완제품 현황판(finBoard·finRow) — 한 제품 한 줄, 주문 부족 → 안전재고 부족 → 충분 순서, 좁은 화면(@container 1110px)은 카드형 */
 try { (function sfSafety() {
   if (window.FIELD_APP || window.SILSA_APP || window.INSP_APP || window.__safLoad) return;
   let SAF = null, SAF_AT = 0, SAF_ERR = '', SAF_BUSY = null;
@@ -11879,9 +11880,9 @@ try { (function sfSafety() {
 .sf-btn{min-height:54px;padding:0 18px;border-radius:10px;border:1px solid var(--line,#d5dbe0);background:var(--paper,#fff);font-size:16px;font-weight:700;cursor:pointer;color:var(--ink,#1d2327)}
 .sf-btn:hover{border-color:var(--brand,#173f4b)}
 .sf-warn{background:#fff4e5;border:1px solid #f0b45a;color:#7a4a00;border-radius:10px;padding:12px 14px;margin:0 0 12px;font-weight:700;line-height:1.5}
-.sf-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
-.sf-k{border:1px solid var(--line,#d5dbe0);border-radius:12px;padding:12px 14px;background:var(--paper,#fff);text-align:left;cursor:pointer;min-height:54px}
-.sf-k .l{font-size:15px;font-weight:700;color:#3d464d}.sf-k .v{font-size:32px;font-weight:800;line-height:1.15}
+.sf-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 6px}
+.sf-k{border:1px solid var(--line,#d5dbe0);border-radius:12px;padding:6px 16px;background:var(--paper,#fff);text-align:left;cursor:pointer;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sf-k .l{font-size:16px;font-weight:800;color:#2b343a}.sf-k .v{font-size:30px;font-weight:800;line-height:1.15;white-space:nowrap}
 .sf-k.red{border-left:6px solid #c62828}.sf-k.red .v{color:#c62828}
 .sf-k.amber{border-left:6px solid #e08600}.sf-k.amber .v{color:#b36200}
 .sf-k.ok{border-left:6px solid #2e7d32}.sf-k.ok .v{color:#2e7d32}
@@ -11916,28 +11917,104 @@ try { (function sfSafety() {
 .sf-pol ol{margin:6px 0;padding-left:22px}.sf-pol li{line-height:1.7}
 .sf-pol .note{font-size:15px;color:#3d464d;line-height:1.6;margin-top:8px}
 .sf-empty{padding:18px;text-align:center;color:#3d464d}
-@media (max-width:760px){.sf-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.sf-fin{grid-template-columns:1fr}.sf-head h2{font-size:20px}}
-@media print{.sf-btn,.sf-seg,.fx-nav{display:none}.sf-c,.sf-t tr{break-inside:avoid}}`;
+/* v309 완제품 현황판: 한 제품 = 한 줄 */
+.sf-bd{border:1px solid var(--line,#d5dbe0);border-radius:12px;background:#fff;overflow:hidden;container-type:inline-size}
+.sf-bh,.sf-r{display:grid;grid-template-columns:minmax(150px,1.3fr) 100px 66px 88px 80px minmax(220px,1.75fr) 100px minmax(140px,1.05fr) 96px;align-items:center;column-gap:8px;padding:0 14px}
+.sf-bh{background:#e8edf3;color:#17324f;font-size:15px;font-weight:800;min-height:42px}
+.sf-bh .n,.sf-r .n{text-align:center}
+.sf-r{min-height:66px;border-top:1px solid #e6eaed;border-left:7px solid #2e7d32;padding-left:9px}
+.sf-r.red{border-left-color:#c62828;background:#fffafa}.sf-r.amber{border-left-color:#e08600}
+.sf-bh{border-left:7px solid transparent;padding-left:9px}
+.sf-r .nm b{font-size:18px;display:block;line-height:1.3;word-break:keep-all}
+.sf-r .nm small{font-size:14px;color:#4a545b;font-weight:600;display:block;line-height:1.35;word-break:keep-all}
+.sf-r .nm small.old{color:#9a5300;font-weight:800}
+.sf-r .sf-tgc{min-width:0}.sf-r .sf-tgc .sf-tag{display:inline-block;background-clip:padding-box}
+.sf-r .big{font-size:24px;font-weight:800;text-align:center;white-space:nowrap;line-height:1.1}
+.sf-r .big.neg{color:#c62828}.sf-r .big.low{color:#b36200}.sf-r .big.dim{color:#4a545b}
+.sf-r .big small{font-size:14px;font-weight:700;color:#4a545b;margin-left:2px}
+.sf-g .gl{display:flex;align-items:center;gap:6px;font-size:14.5px;color:#2b343a;font-weight:700;white-space:nowrap}
+.sf-g .gl .pc{margin-left:auto;font-weight:800}.sf-g .gl .pc.red{color:#c62828}.sf-g .gl .pc.amber{color:#9a5300}.sf-g .gl .pc.ok{color:#1b5e20}
+.sf-g .gb{height:10px;border-radius:99px;background:#e6eaed;margin:4px 0 2px;overflow:hidden;position:relative}
+.sf-g .gb i{display:block;height:100%;border-radius:99px;background:#2e7d32}.sf-g .gb i.amber{background:#e08600}.sf-g .gb i.red{background:#c62828}
+.sf-g .gb.neg{background:repeating-linear-gradient(135deg,#fde8e8 0 6px,#f6c9c9 6px 12px)}
+.sf-g .gs{font-size:13.5px;color:#4a545b;font-weight:600;white-space:nowrap}
+.sf-g.none .gl{color:#4a545b;font-weight:700}
+.sf-g .sf-tag{font-size:12.5px;padding:1px 7px}
+.sf-r .need{font-size:19px;font-weight:800;white-space:nowrap}.sf-r .need.none{font-size:16px;color:#4a545b;font-weight:700}
+.sf-r .out{font-size:16px;font-weight:800;color:#b71c1c;line-height:1.35;word-break:keep-all}.sf-r .out.none{color:#2e6b31;font-weight:700}
+.sf-r .ob{min-height:44px;border-radius:9px;border:1px solid var(--line,#d5dbe0);background:#fff;font-size:15px;font-weight:800;color:#173f4b;cursor:pointer;padding:0 8px;white-space:nowrap}
+.sf-r .ob.on{background:#173f4b;color:#fff;border-color:#173f4b}.sf-r .ob:disabled{color:#6b747a;cursor:default;background:#f5f7f8}
+.sf-od{border-top:1px dashed #d5dbe0;background:#f7f9fb;padding:10px 16px 12px 30px}
+.sf-od table{border-collapse:collapse;min-width:min(420px,100%)}.sf-od td{padding:5px 14px 5px 0;font-size:16px;border-top:1px solid #e6eaed}.sf-od td:last-child{text-align:right;font-weight:800;white-space:nowrap}
+.sf-od .ex{font-size:14.5px;color:#3d464d;margin-bottom:4px}
+.sf-mh{display:none}
+@container (max-width:1110px){
+ .sf-bh{display:none}
+ .sf-od{padding:10px 12px}.sf-od td{font-size:15px;padding-right:8px}
+ .sf-r{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"nm nm tag" "ph od af" "g g g" "nd out ob";row-gap:8px;padding:12px 14px 12px 12px}
+ .sf-r .nm{grid-area:nm}.sf-r .sf-tgc{grid-area:tag;justify-self:end}.sf-r .c-ph{grid-area:ph}.sf-r .c-od{grid-area:od}.sf-r .c-af{grid-area:af}
+ .sf-r .c-g{grid-area:g}.sf-r .c-nd{grid-area:nd}.sf-r .c-out{grid-area:out}.sf-r .c-ob{grid-area:ob;justify-self:end}
+ .sf-mh{display:block;font-size:13.5px;color:#4a545b;font-weight:700;text-align:center}
+}
+@media (max-width:760px){.sf-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.sf-fin{grid-template-columns:1fr}.sf-head h2{font-size:20px}.sf-r .big{font-size:22px}}
+@media print{.sf-btn,.sf-seg,.fx-nav,.sf-r .ob{display:none}.sf-c,.sf-r,.sf-t tr{break-inside:avoid}}`;
     document.head.appendChild(st);
   }
 
-  function finCard(f) {
-    const lv = finLv(f.judge);
-    const ords = (f.orders || []).map(o => `<tr><td class="sf-nw">${md(o.d)}</td><td>${esc(o.c || '')}</td><td>${nf(o.q)} ${esc(f.unit)}</td></tr>`).join('');
-    const tgt = f.finT ? `${nf(f.finT)} ${esc(f.unit)}${f.key === 'gul' && f.finT ? ' (10배합)' : ''}` : '두지 않음 (원부재료로 보유)';
-    const src = f.finTsrc && /확정 전/.test(f.finTsrc) ? ' <span class="sf-tag amber">확정 전 · 앱 값</span>' : '';
-    let need = '';
-    if (f.prodNeed > 0) need = `<div class="sf-line big">생산 필요: <span class="sf-nw">${nf(f.prodNeed)} ${esc(f.prodUnit || f.unit)}</span></div>`;
-    const out = f.outDay ? `<div class="sf-line red">${md(f.outDay)} 출고분부터 모자람</div>` : '';
-    return `<div class="sf-c ${lv}">
-  <div class="sf-ct"><b>${esc(f.nm)}</b><span class="sf-tag ${lv}">${esc(f.judge)}</span></div>
-  <div class="sf-eq"><div><div class="l">실물</div><div class="v">${nf(f.phys)}</div></div><div><div class="l">3주 주문</div><div class="v">− ${nf(f.ord)}</div></div><div><div class="l">3주 뒤</div><div class="v${f.after < 0 ? ' neg' : ''}">${nf(f.after)}</div></div></div>
-  <div class="sf-line">단위: ${esc(f.unit)} · 실물 기준 <span class="sf-nw">${esc(f.physAt || '')}</span></div>
-  <div class="sf-line">완제품 안전재고: <span class="sf-nw">${tgt}</span>${src}</div>
-  <div class="sf-line">원부재료 안전재고: <span class="sf-nw">${nf(f.rawT)} ${f.key === 'gul' ? '배합분' : '박스분'}</span></div>
-  ${need}${out}
-  ${ords ? `<details><summary>3주 주문 ${f.orders.length}건 보기</summary><table class="sf-ord">${ords}</table></details>` : '<div class="sf-line" style="color:#4a545b">3주 안 주문 없음</div>'}
-</div>`;
+  /* v309 완제품 현황판 — 한 제품 = 한 줄, 급한 순서(주문 부족 → 안전재고 부족 → 충분) */
+  const sfOpen = new Set();
+  const LVORD = { red: 0, amber: 1, ok: 2 };
+  function finSort(fin) {
+    return fin.map((f, i) => ({ f, i })).sort((a, b) => {
+      const la = LVORD[finLv(a.f.judge)], lb = LVORD[finLv(b.f.judge)]; if (la !== lb) return la - lb;
+      const da = a.f.outDay || '9999', db = b.f.outDay || '9999'; if (da !== db) return da < db ? -1 : 1;
+      return a.i - b.i;
+    }).map(x => x.f);
+  }
+  function finRow(f, L) {
+    const lv = finLv(f.judge), u = esc(f.unit || ''), ords = f.orders || [];
+    const rawU = f.key === 'gul' ? '배합분' : '박스분';
+    const src = f.finTsrc && /확정 전/.test(f.finTsrc) ? '<span class="sf-tag amber">확정 전</span>' : '';
+    const mdOf = s => { const t = String(s || ''); let m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return [+m[2], +m[3]]; m = t.match(/(\d{1,2})\/(\d{1,2})/); return m ? [+m[1], +m[2]] : null; };
+    const pM = mdOf(f.physAt), lM = mdOf(L.physAt) || mdOf(L.today);
+    let ago = 0; if (pM && lM) { const y = new Date().getFullYear(), a = new Date(y, pM[0] - 1, pM[1]), b = new Date(y, lM[0] - 1, lM[1]); if (a > b) a.setFullYear(y - 1); ago = Math.round((b - a) / 864e5); }
+    const old = ago >= 3;
+    const pAt = String(f.physAt || '').replace(/^\d{4}-(\d{2})-(\d{2})/, (m, a, b) => (+a) + '/' + (+b));
+    const pAtS = old ? String(pAt).split(' ')[0] + ' (' + ago + '일 전)' : pAt;
+    const tgt = Number(f.finT) || 0, after = Number(f.after) || 0;
+    let g;
+    if (tgt) {
+      const pct = Math.max(0, Math.min(1, after / tgt)), gl = after < 0 ? 'red' : after < tgt ? 'amber' : 'ok';
+      const pc = after < 0 ? '모자람' : after >= tgt ? '충분' : '기준의 ' + Math.round(pct * 100) + '%';
+      g = '<div class="sf-g"><div class="gl"><span>안전재고 <b>' + nf(tgt) + '</b>' + (f.key === 'gul' ? '(10배합)' : '') + '</span>' + src + '<span class="pc ' + gl + '">' + pc + '</span></div>'
+        + '<div class="gb' + (after < 0 ? ' neg' : '') + '"><i class="' + gl + '" style="width:' + (pct * 100).toFixed(1) + '%"></i></div>'
+        + '<div class="gs">원부재료 ' + nf(f.rawT) + ' ' + rawU + ' 별도</div></div>';
+    } else {
+      g = '<div class="sf-g none"><div class="gl"><span>완제품은 두지 않음</span></div><div class="gs">원부재료 ' + nf(f.rawT) + ' ' + rawU + '로 보유</div></div>';
+    }
+    const nd = f.prodNeed > 0 ? '<span class="need">' + nf(f.prodNeed) + ' <small style="font-size:15px">' + esc(f.prodUnit || f.unit || '') + '</small></span>' : '<span class="need none">없음</span>';
+    const out = f.outDay ? '<span class="out">' + md(f.outDay) + '<br>출고분부터 모자람</span>' : '<span class="out none">' + (lv === 'ok' ? '3주 문제없음' : '주문은 채움') + '</span>';
+    const on = sfOpen.has(f.key || f.nm);
+    const ob = ords.length ? '<button class="ob' + (on ? ' on' : '') + '" data-sfo="' + esc(f.key || f.nm) + '">주문 ' + ords.length + '건 ' + (on ? '▴' : '▾') + '</button>' : '<button class="ob" disabled>주문 없음</button>';
+    const afCls = after < 0 ? ' neg' : (tgt && after < tgt) ? ' low' : '';
+    let h = '<div class="sf-r ' + lv + '">'
+      + '<div class="nm"><b>' + esc(f.nm) + '</b><small class="' + (old ? 'old' : '') + '">' + (old ? '⚠ ' : '') + u + ' · 실물 ' + esc(pAtS) + '</small></div>'
+      + '<div class="sf-tgc"><span class="sf-tag ' + lv + '">' + esc(f.judge) + '</span></div>'
+      + '<div class="c-ph"><div class="sf-mh">실물</div><div class="big">' + nf(f.phys) + '</div></div>'
+      + '<div class="c-od"><div class="sf-mh">3주 주문</div><div class="big dim">− ' + nf(f.ord) + '</div></div>'
+      + '<div class="c-af"><div class="sf-mh">3주 뒤</div><div class="big' + afCls + '">' + nf(f.after) + '</div></div>'
+      + '<div class="c-g">' + g + '</div>'
+      + '<div class="c-nd"><div class="sf-mh" style="text-align:left">생산 필요</div>' + nd + '</div>'
+      + '<div class="c-out">' + out + '</div>'
+      + '<div class="c-ob">' + ob + '</div></div>';
+    if (on && ords.length) h += '<div class="sf-od"><div class="ex">' + esc(f.nm) + ' · 3주 안 출고 주문 (' + u + ')</div><table>'
+      + ords.map(o => '<tr><td class="sf-nw">' + md(o.d) + '</td><td>' + esc(o.c || '') + '</td><td>' + nf(o.q) + ' ' + u + '</td></tr>').join('') + '</table></div>';
+    return h;
+  }
+  function finBoard(fin, L) {
+    if (!fin.length) return '<div class="sf-bd"><div class="sf-empty">완제품 점검 자료가 없습니다</div></div>';
+    return '<div class="sf-bd"><div class="sf-bh"><div>제품</div><div>판정</div><div class="n">실물</div><div class="n">3주 주문</div><div class="n">3주 뒤</div><div>3주 뒤 ÷ 완제품 안전재고</div><div>생산 필요</div><div>언제 모자라나</div><div class="n">주문 목록</div></div>'
+      + finSort(fin).map(f => finRow(f, L)).join('') + '</div>';
   }
 
   function rawRows(list) {
@@ -11984,7 +12061,7 @@ ${!stale && physDay && physDay !== L.today ? `<div class="sf-warn">⚠ 오늘 �
  <button class="sf-k ok" data-sfgo="all"><div class="l">원부재료 충분</div><div class="v">${rO.length}</div></button>
 </div>
 <h3 id="sfFin">1. 완제품 <small>실물 − 3주 주문 = 3주 뒤 · 안전재고에 못 미치면 생산 필요</small></h3>
-<div class="sf-fin">${fin.map(finCard).join('')}</div>
+${finBoard(fin, L)}
 <h3 id="sfRaw">2. 원부재료 <small>3주 생산 필요분 + 원부재료 안전재고만큼 만들 수 있는지 · 더 필요는 발주 단위</small></h3>
 <div class="sf-seg">
  <button data-sfr="short" class="${flt === 'short' ? 'on' : ''}">부족 ${rS.length}</button>
@@ -12004,6 +12081,7 @@ ${(L.notes || []).length ? `<h3>3. 특이사항</h3><div class="sf-pol"><ol>${L.
     fxBindNav();
     const re = $('#sfRe'); if (re) re.onclick = () => { re.textContent = '받는 중…'; safLoad(true).then(() => render()); };
     $$('#homeBox [data-sfr]').forEach(b => b.onclick = () => { S.ui.sfRaw = b.dataset.sfr; save(); render(); });
+    $$('#homeBox [data-sfo]').forEach(b => b.onclick = () => { const k = b.dataset.sfo; if (sfOpen.has(k)) sfOpen.delete(k); else sfOpen.add(k); const y = window.scrollY; render(); window.scrollTo(0, y); });
     $$('#homeBox [data-sfgo]').forEach(b => b.onclick = () => {
       const g = b.dataset.sfgo; if (g === 'fin') { const t = $('#sfFin'); if (t) t.scrollIntoView({ behavior: 'smooth' }); return; }
       S.ui.sfRaw = g; save(); render(); const t = $('#sfRaw'); if (t) t.scrollIntoView({ behavior: 'smooth' });
