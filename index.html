@@ -1451,7 +1451,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
    ═════════════════════════════════════════════════════════════ */
 const APP_NAME = '원료수불부';
 const FILE_NAME = '통합재고관리';   /* v052: 내보내는 파일 이름은 플랫폼 이름으로 */
-const APP_VER = '310'; const APP_BUILT = '2026-12-29 21:21'; /* v309 (2026-12-29, 이혜영 상무님 「작업 영역에 한눈에 들어오도록 · 한눈에 직관적으로」): 안전재고 점검 완제품을 카드 6장 → 한 줄 현황판(급한 순서, 안전재고 막대, 주문 펼치기) */ /* v308 (2026-12-29): 화면 맨 위 제목을 「빵을그리다 주식회사」→ 웹사이트 이름 「빵을그리다 통합 재고관리」로, 상무님 요청 */ /* v307 (2026-12-29): 🛒 발주관리 발주서 인쇄 — 양식 품목 중 발주량 없는 줄은 발주량 칸에 「-」(빈 줄·추가 신규 장은 손으로 적게 빈칸), 상무님 요청 */ /* v306 (2026-12-29): 🛒 발주관리 처음 열 때 새 자료 받기(옛 자료에 품목표 없던 문제) */ /* v305 (2026-12-29): 🛒 발주관리 — 통합 대시보드 하위 화면, 안전재고 기준 2주 정기 발주 제안 → 거래처 발송용 발주서(v019) 인쇄·메일 글 복사 → 보냈음 기록 → 입고 확인 (자동 발송 없음) */ /* v304 (2026-12-28): 📦 안전재고 점검 — 통합 대시보드 하위 화면, Aside 매일 3주 점검(safety.enc.json) 읽기 전용 */ /* v303 (2026-12-23): 🍞 빵봇 도우미 — 오른쪽 아래 단추, 앱 자료에서 찾아 답하고 근거 화면으로 이동(읽기 전용) */ /* v302 (2026-12-16): 새 회사 로고(빵을그리다) 반영 — 동기화 표시·인쇄 머리 로고 */ /* v301 (2026-12-08): 오븐 한계기준표에 「밀소금빵」 이름 추가 — DB114 DB.구운 밀소금빵 BOX = K-HACCP 「D.구운 냉동 소금빵 BOX」(12/03 확인)인데 이름이 달라 「기준표에 없는 제품」 이탈로 뜨던 문제. 기준값 170±3℃·15±3분·품온 85~99℃는 그대로 */   /* v154: 머리글에 버전·업데이트 시각 표시 — 배포할 때마다 함께 바꿈 */
+const APP_VER = '311'; const APP_BUILT = '2026-12-30 03:10'; /* v311 (2026-12-30, 이혜영 상무님 결정): 완제품·생지 › 200입출고대장 이카운트 자동 채움 — 12/18부터 이카운트 입고·판매·생산을 확인할 줄로, 확인·제외·SD_ 포함/제외·실사 입력(차이는 재고조정 한 줄) */ /* v309 (2026-12-29, 이혜영 상무님 「작업 영역에 한눈에 들어오도록 · 한눈에 직관적으로」): 안전재고 점검 완제품을 카드 6장 → 한 줄 현황판(급한 순서, 안전재고 막대, 주문 펼치기) */ /* v308 (2026-12-29): 화면 맨 위 제목을 「빵을그리다 주식회사」→ 웹사이트 이름 「빵을그리다 통합 재고관리」로, 상무님 요청 */ /* v307 (2026-12-29): 🛒 발주관리 발주서 인쇄 — 양식 품목 중 발주량 없는 줄은 발주량 칸에 「-」(빈 줄·추가 신규 장은 손으로 적게 빈칸), 상무님 요청 */ /* v306 (2026-12-29): 🛒 발주관리 처음 열 때 새 자료 받기(옛 자료에 품목표 없던 문제) */ /* v305 (2026-12-29): 🛒 발주관리 — 통합 대시보드 하위 화면, 안전재고 기준 2주 정기 발주 제안 → 거래처 발송용 발주서(v019) 인쇄·메일 글 복사 → 보냈음 기록 → 입고 확인 (자동 발송 없음) */ /* v304 (2026-12-28): 📦 안전재고 점검 — 통합 대시보드 하위 화면, Aside 매일 3주 점검(safety.enc.json) 읽기 전용 */ /* v303 (2026-12-23): 🍞 빵봇 도우미 — 오른쪽 아래 단추, 앱 자료에서 찾아 답하고 근거 화면으로 이동(읽기 전용) */ /* v302 (2026-12-16): 새 회사 로고(빵을그리다) 반영 — 동기화 표시·인쇄 머리 로고 */ /* v301 (2026-12-08): 오븐 한계기준표에 「밀소금빵」 이름 추가 — DB114 DB.구운 밀소금빵 BOX = K-HACCP 「D.구운 냉동 소금빵 BOX」(12/03 확인)인데 이름이 달라 「기준표에 없는 제품」 이탈로 뜨던 문제. 기준값 170±3℃·15±3분·품온 85~99℃는 그대로 */   /* v154: 머리글에 버전·업데이트 시각 표시 — 배포할 때마다 함께 바꿈 */
 try { const hv = document.getElementById('hVer'); if (hv) { hv.textContent = `v${APP_VER} · ${APP_BUILT} 업데이트`; hv.title = '현재 열려 있는 통합 재고관리 버전과 마지막 업데이트 시각'; } } catch (e) {}
 const STORE_KEY = 'wonryo_subulbu_v1';
 
@@ -11836,6 +11836,35 @@ body.bb-on #bbC{display:flex}
      열쇠는 공장 현황과 같은 facKey() — 로그인한 기기만 풀 수 있음. 배합 숫자·박스당 원료량은 파일에 없음.
    · 읽기 전용 화면. 이 앱의 재고·설정은 바꾸지 않음.
    ═══════════════════════════════════════════════════════════════ */
+/* v311 · 2026-12-30 200입출고대장 이카운트 자동 채움 — 완제품·생지 프레임(finished.html)이 「fin-need-l200」을 보내면 lee1812-oss.github.io/drawbread/l200.enc.json(공장 자료와 같은 facKey 열쇠, Aside aside_tools\ledger200\l200_feed.js 가 매일 올림)을 풀어 'wonryo-l200'으로 넘겨줌. 읽기 전용. 블록을 지우면 v310과 같음 */
+try { (function l200Relay() {
+  if (window.FIELD_APP || window.SILSA_APP || window.INSP_APP || window.__l200Load) return;
+  let D = null, AT = 0, BUSY = null;
+  function load(force) {
+    if (BUSY) return BUSY;
+    if (!force && D && Date.now() - AT < 5 * 60e3) return Promise.resolve({ d: D });
+    BUSY = (async () => {
+      try {
+        const k = await facKey(); if (!k) throw new Error('로그인(재고 비밀번호) 뒤에 볼 수 있어요');
+        const r = await fetch('https://lee1812-oss.github.io/drawbread/l200.enc.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) throw new Error(r.status === 404 ? '아직 이카운트 자동 채움 자료가 올라오지 않았어요 (매일 아침 이카운트 점검 뒤 올라와요)' : '이카운트 자동 채움 자료를 받지 못했어요 (' + r.status + ')');
+        const e = await r.json(); const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+        const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(k), 'PBKDF2', false, ['deriveKey']);
+        const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b(e.salt), iterations: 100000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        D = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b(e.iv) }, key, b(e.ct)))); AT = Date.now();
+        return { d: D };
+      } catch (err) { return { d: D, err: err && err.name === 'OperationError' ? '자료 열쇠가 맞지 않아요 — 조조(Aside)에게 알려 주세요' : String((err && err.message) || err) }; }
+      finally { BUSY = null; }
+    })();
+    return BUSY;
+  }
+  window.addEventListener('message', e => {
+    const f = document.getElementById('finFrame'); if (!f || !f.contentWindow || e.source !== f.contentWindow) return;
+    const m = e.data; if (!m || typeof m !== 'object' || m.type !== 'fin-need-l200') return;
+    load(!!m.force).then(x => { try { f.contentWindow.postMessage({ type: 'wonryo-l200', data: x.d || null, err: x.err || '' }, finTargetOrigin()); } catch (er) { } });
+  });
+  window.__l200Load = load;
+})(); } catch (e) { console.error('v311 l200Relay', e); }
 /* v309 · 2026-12-29 완제품 현황판(finBoard·finRow) — 한 제품 한 줄, 주문 부족 → 안전재고 부족 → 충분 순서, 좁은 화면(@container 1110px)은 카드형 */
 try { (function sfSafety() {
   if (window.FIELD_APP || window.SILSA_APP || window.INSP_APP || window.__safLoad) return;

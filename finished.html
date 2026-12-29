@@ -1723,6 +1723,148 @@ setInterval(()=>{if(!document.hidden&&syOn()){const sy=syLoad();if(sy.pendingRen
 (function syRepair(){let fixed=0;S.snapshots.slice().forEach(sn=>{if(!/^\d{4}-\d{2}-\d{2}T/.test(sn.date))return;const d=syFixDate(sn.date);const t=snap(d);if(t&&t!==sn){Object.keys(sn.stock||{}).forEach(id=>{if(!t.stock[id]||syEmptyStock(t.stock[id]))t.stock[id]=sn.stock[id];});S.snapshots.splice(S.snapshots.indexOf(sn),1);}else sn.date=d;fixed++;});if(fixed){S.snapshots.sort((a,b)=>a.date<b.date?-1:1);if(!snap(S.cur)||!snapOk(S.cur))S.cur=latest().date;try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}render();}})();
 setTimeout(()=>{if(syOn()){syStatus();syPostLog();syPull(false,true).then(()=>{syDiff();syPush();});}},2000);
 
+/* ── v311 · 2026-12-30 (Aside, 이혜영 상무님 결정 「추천안」): 200입출고대장 이카운트 자동 채움 ──
+   자료: 부모(통합재고관리 v311)가 lee1812-oss.github.io/drawbread/l200.enc.json(공장 자료 열쇠)을 풀어 'wonryo-l200'으로 넘겨줌.
+   Aside 매일 이카운트 점검(06:32) 뒤 aside_tools\ledger200\l200_feed.js 가 만듦. 대장 마지막 손입력(12/17) 다음 날부터.
+   확인 → 대장 줄(uid = 'ec'+전표키 해시, 두 번 안 들어감, 기존 공유 동기화로 다른 기기에도) / 제외 → S.meta.l200[전표키] = {s:'x'}.
+   SD_ 거래처·서로도우(곤지암) 판매 = 「포함(공장 출고)」/「제외(공장 출고 아님)」 줄마다 고름(기본 미결정). 롤몽블랑(혜경궁·마장호수) = 판매 + 표시.
+   실사 입력 = 차이는 「실사 차이 재고조정」 한 줄 + 확인(set) 줄. 확인 대기 줄이 그 날짜까지 남아 있으면 잠금.
+   기존 손입력 줄은 건드리지 않음. 블록을 지우면 v310과 같음. 시험 창구 window.__l200 */
+(function l200Auto(){
+  const LSK='fin_l200_v1';let FD=null,FD_AT=0,FD_ERR='',reqT=0;
+  try{const c=JSON.parse(localStorage.getItem(LSK)||'null');if(c&&c.d){FD=c.d;FD_AT=c.at||0;}}catch(e){}
+  const DT={},QT={};let ssOpen=false,doneOpen=false;
+  const is200=L=>!!L&&(L.itemId==='i018'||/200/.test(L.name||''));
+  const uidOf=k=>'ec'+syHash(String(k));
+  const D=()=>{S.meta.l200=S.meta.l200||{};return S.meta.l200;};
+  const dd=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
+  const md=d=>d?(+d.slice(5,7))+'/'+(+d.slice(8,10))+'('+dow(d)+')':'';
+  const q1=n=>(Math.round(n*10)/10).toLocaleString('ko-KR');
+  const isSD=f=>f.tags.includes('SD_')||f.tags.includes('서로도우');
+  const sgn=f=>f.cat==='입고'?1:-1;
+  function need(force){if(!EMBED)return;const t=Date.now();if(!force&&t-reqT<20000)return;reqT=t;try{parent.postMessage({type:'fin-need-l200',force:!!force},parentOrigin());}catch(e){}}
+  window.addEventListener('message',e=>{if(e.source!==window.parent)return;const m=e.data;if(!m||typeof m!=='object'||m.type!=='wonryo-l200')return;
+    if(m.data&&Array.isArray(m.data.rows)){FD=m.data;FD_AT=Date.now();FD_ERR='';try{localStorage.setItem(LSK,JSON.stringify({at:FD_AT,d:FD}));}catch(x){}}else FD_ERR=String(m.err||'이카운트 자료를 받지 못했어요');
+    if(TAB==='ledger'&&!syTyping())paint();});
+  function st(L){const rows=(FD&&FD.rows)||[];const U=new Map();L.rows.forEach(r=>{if(r.uid&&/^ec/.test(r.uid))U.set(r.uid,r);});const Dm=D();const td=today();
+    const pend=[],done=[],excl=[];
+    const same=[];const lo=FD?dateAdd(FD.from,-4):'';const pool=L.rows.filter(r=>!(r.uid&&/^(ec|ss)/.test(r.uid))&&r.date>=lo&&r.cat!=='확인');const usedH=new Set();
+    rows.forEach(f=>{const lr=U.get(uidOf(f.key));if(lr){const lq=f.cat==='입고'?nz(lr.in):nz(lr.out);done.push({f,lr,chg:Math.abs(lq-f.qty)>0.001?lq:null});return;}if(Dm[f.key]&&Dm[f.key].s==='x'){excl.push({f,d:Dm[f.key]});return;}
+      if(!(Dm[f.key]&&Dm[f.key].s==='p')){const h=pool.find(r=>!usedH.has(r)&&r.cat===f.cat&&r.date<=f.ecDate&&r.date>=dateAdd(f.ecDate,-3)&&Math.abs((f.cat==='입고'?nz(r.in):nz(r.out))-f.qty)<0.001&&(f.cat!=='판매'||nameSim(r.memo,f.memo)));if(h){usedH.add(h);same.push({f,lr:h});return;}}
+      pend.push(f);});
+    const keys=new Set(rows.map(f=>f.key));
+    const gone=FD?Object.keys(Dm).filter(k=>Dm[k]&&Dm[k].s==='in'&&!keys.has(k)&&Dm[k].e>=FD.from&&Dm[k].e<=FD.until&&U.has(uidOf(k))).map(k=>({k,v:Dm[k],lr:U.get(uidOf(k))})):[];
+    pend.forEach(f=>{f._age=dd(f.ecDate,td);f._lv=f._age>3?'red':'org';});
+    return{pend,done,excl,gone,same,urgent:pend.filter(f=>f._lv==='red').length,chg:done.filter(x=>x.chg!=null).length+gone.length};}
+  function nameSim(a,b){const n=s=>String(s||'').replace(/^SD_/,'').replace(/[^0-9A-Za-z가-힣]/g,'');const x=n(a),y=n(b);if(!x||!y)return false;if(y.includes(x)||x.includes(y))return true;const bg=[];for(let i=0;i<x.length-1;i++)bg.push(x.slice(i,i+2));return bg.length>0&&bg.filter(g=>y.includes(g)).length/bg.length>=0.6;}
+  function lastSilsa(L){let d='';L.rows.forEach(r=>{if(r.uid&&/^ss/.test(r.uid)&&r.date>d)d=r.date;});return d;}
+  function ensureBox(){let b=$('#l2Auto');if(b)return b;b=document.createElement('div');b.id='l2Auto';b.className='noprint';const tb=$('#v-ledger > .toolbar');if(tb)tb.after(b);else $('#v-ledger').prepend(b);
+    b.addEventListener('click',onClick);b.addEventListener('input',onInput);b.addEventListener('change',onInput);return b;}
+  function tagH(f){return f.tags.map(t=>t==='SD_'?'<span class="l2-tag sd">SD_ 서로도우 거래처</span>':t==='서로도우'?'<span class="l2-tag sd">서로도우 본사 출고</span>':t==='롤몽블랑'?'<span class="l2-tag roll">롤몽블랑</span>':'<span class="l2-tag">'+esc(t)+'</span>').join('');}
+  function qChk(s,allowZero){const v=String(s==null?'':s).trim().replace(/,/g,'');if(/^-/.test(v))return{err:'음수는 넣을 수 없어요'};if(!/^\d+(\.\d+)?$/.test(v))return{err:'숫자만 넣어 주세요'};const n=+v;if(!allowZero&&n<=0)return{err:'0보다 커야 해요'};if(n>1000)return{err:'1,000봉을 넘을 수 없어요'};return{n};}
+  function dChk(d){if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return '날짜를 넣어 주세요';if(d>today())return '아직 오지 않은 날짜예요 — 실제로 나간(들어온) 날로 바꿔 주세요';return '';}
+  function rowH(f){const sd=isSD(f);const dv=DT[f.key]||f.ecDate;const qv=QT[f.key]!=null?QT[f.key]:String(f.qty);const qc=qChk(qv);const de=dChk(dv);
+    return `<div class="l2-row ${f._lv}" data-k="${esc(f.key)}">
+      <div class="l2-c1"><div class="l2-l1"><span class="l2-lv ${f._lv}">${f._lv==='red'?'급함':'확인 필요'}</span>${catPill(f.cat)}<b class="l2-memo">${esc(f.memo)}</b></div><div class="l2-l2">전산 ${md(f.ecDate)}${f.ecDate>today()?' · <b>배송 예정</b>':f._age>0?' · '+f._age+'일 지남':''} ${tagH(f)}</div>${sd?'<div class="l2-sdq">공장 냉동고에서 실제로 나간 것만 포함해 주세요</div>':''}<div class="l2-item">${esc(f.item||'')}</div></div>
+      <div class="l2-q"><label>수량</label><div class="l2-qi"><input class="l2-in${qc.err?' bad':''}" inputmode="decimal" data-l2q="1" value="${esc(qv)}"><span>봉</span></div>${qc.err?`<div class="l2-err">${qc.err}</div>`:+qv!==f.qty?`<div class="l2-note">전산 ${q1(f.qty)}봉</div>`:''}</div>
+      <div class="l2-d"><label>대장 날짜</label><input class="l2-in${de?' bad':''}" type="date" data-l2d="1" value="${esc(dv)}"><div class="l2-db"><button class="l2-b sm" data-l2sh="-1">−1일</button><button class="l2-b sm" data-l2sh="-2">−2일</button>${dv!==f.ecDate?'<button class="l2-b sm" data-l2sh="0">전산 날짜로</button>':''}</div>${de?`<div class="l2-err">${de}</div>`:''}</div>
+      <div class="l2-act">${sd?`<button class="l2-b ok" data-l2ok="1">포함<small>(공장 출고)</small></button><button class="l2-b x" data-l2x="1">제외<small>(공장 출고 아님)</small></button>`:`<button class="l2-b ok" data-l2ok="1">확인</button><button class="l2-b x" data-l2x="1">제외</button>`}</div></div>`;}
+  function paint(){const box=ensureBox();const L=ledger();if(!is200(L)){box.innerHTML='';box.style.display='none';return;}box.style.display='';need(false);
+    if(!FD){box.innerHTML=`<div class="l2-card"><div class="l2-top"><div class="l2-ttl">이카운트 자동 채움</div></div><div class="l2-msg">${FD_ERR?esc(FD_ERR):EMBED?'이카운트 자료를 받는 중이에요…':'통합 재고관리 안에서 열어야 이카운트 자료를 받을 수 있어요'}</div></div>`;return;}
+    const s=st(L);const td=today();const conf=balAsOf(L,td);
+    const pSum=s.pend.reduce((a,f)=>a+sgn(f)*f.qty,0);const sdP=s.pend.filter(isSD);const sdSum=sdP.reduce((a,f)=>a+sgn(f)*f.qty,0);
+    const days={};s.pend.forEach(f=>{(days[f.ecDate]=days[f.ecDate]||[]).push(f);});
+    const ls=lastSilsa(L);const ssD=($('#l2ssD')&&$('#l2ssD').value)||td;const lockN=s.pend.filter(f=>f.ecDate<=ssD).length;
+    const ec=FD.ecStock;const warn=(FD.warn||[]);
+    let h=`<div class="l2-card"><div class="l2-top"><div class="l2-ttl">이카운트 자동 채움 <small>전산 자료 ${esc((FD.built||'').slice(5).replace('-','/'))} · ${md(FD.from)}부터</small></div>
+      <div class="l2-cnt">확인할 줄 <b>${s.pend.length}</b>건 ${s.urgent?`<span class="l2-lv red">급함 ${s.urgent}</span>`:''}${s.pend.length-s.urgent?`<span class="l2-lv org">확인 필요 ${s.pend.length-s.urgent}</span>`:''}${s.chg?`<span class="l2-lv org">전산 변경됨 ${s.chg}</span>`:''}${!s.pend.length?'<span class="l2-lv ok">모두 처리함</span>':''}</div>
+      <div class="l2-tb"><button class="l2-b" data-l2ss="1">실사 입력</button><button class="l2-b" data-l2re="1">다시 받기</button></div></div>
+      <div class="l2-bal"><div><div class="l">확인된 잔고 <small>대장 · 오늘</small></div><div class="v">${q1(conf)}<small>봉</small></div></div>
+      <div class="amb"><div class="l">확인 대기 포함 예상 잔고</div><div class="v">${q1(conf+pSum)}<small>봉</small></div>${sdP.length?`<div class="s">SD_·서로도우 ${sdP.length}건(${q1(-sdSum)}봉)을 모두 제외하면 ${q1(conf+pSum-sdSum)}봉</div>`:''}</div>
+      <div class="ref"><div class="l">전산 재고 <small>참고</small></div><div class="v">${ec?q1(ec.qty):'-'}<small>봉</small></div><div class="s">${ec?'이카운트 '+md(ec.at)+' 아침':''}</div></div></div>`;
+    if(warn.length)h+=`<div class="l2-warn"><b>⚠ 확인 필요</b> 전산 자료 빈틈 ${warn.map(w=>'<div>· '+esc(w)+'</div>').join('')}</div>`;
+    if(ssOpen){const dis=lockN>0;h+=`<div class="l2-ss"><div class="l2-sst">실사 입력 <small>센 수량으로 잔고를 맞춥니다 · 차이는 재고조정 한 줄로 남아요${ls?' · 마지막 실사 '+md(ls):''}</small></div>
+      <div class="l2-ssr"><div><label>실사 날짜</label><input class="l2-in" type="date" id="l2ssD" value="${esc(ssD)}" max="${td}"></div><div><label>센 수량</label><div class="l2-qi"><input class="l2-in" id="l2ssQ" inputmode="decimal" value="${esc(QT.__ss||'')}"><span>봉</span></div></div>
+      <div class="l2-ssb"><button class="l2-b ok" data-l2ssok="1"${dis?' disabled':''}>실사 확정</button><button class="l2-b" data-l2ss="0">닫기</button></div></div>
+      ${dis?`<div class="l2-err">🔒 ${md(ssD)}까지 확인 대기 줄 ${lockN}건이 남아 있어 확정할 수 없어요 — 아래에서 먼저 확인·제외해 주세요</div>`:`<div class="l2-note">지금 대장 잔고(${md(ssD)}) ${q1(balAsOf(L,ssD))}봉</div>`}</div>`;}
+    const dk=Object.keys(days).sort();
+    if(dk.length)h+=dk.map(d=>{const fs=days[d];const lv=fs.some(f=>f._lv==='red')?'red':'org';const nSD=fs.filter(isSD).length;
+      return `<div class="l2-day"><div class="l2-dh"><div><b>${md(d)}</b> 전산 날짜 · ${fs.length}건 <span class="l2-lv ${lv}">${lv==='red'?'급함':'확인 필요'}</span></div><button class="l2-b" data-l2day="${d}">이 날 모두 확인${nSD?`<small>(SD_·서로도우 ${nSD}건 빼고)</small>`:''}</button></div>${fs.map(rowH).join('')}</div>`;}).join('');
+    else h+=`<div class="l2-msg ok">✓ 확인할 줄이 없어요 · 이카운트 자료는 매일 아침 06:32 점검 뒤 들어와요</div>`;
+    const nD=s.done.length+s.excl.length+s.same.length;
+    if(nD||s.gone.length){h+=`<div class="l2-done"><button class="l2-b sm" data-l2dn="1">${doneOpen?'▾':'▸'} 처리한 줄 · 확인 ${s.done.length} · 제외 ${s.excl.length}${s.same.length?' · 손입력과 같음 '+s.same.length:''}${s.chg?` · <b class="l2-o">전산 변경됨 ${s.chg}</b>`:''}</button>`;
+      if(doneOpen){h+=`<table class="l2-t"><thead><tr><th>상태</th><th>전산 날짜</th><th>대장 날짜</th><th>분류</th><th>거래처·내용</th><th class="r">수량</th><th></th></tr></thead><tbody>`+
+        s.gone.map(g=>`<tr><td><span class="l2-lv org">전산에서 없어짐</span></td><td>${md(g.v.e)}</td><td>${md(g.lr.date)}</td><td>${catPill(g.lr.cat)}</td><td>${esc(g.lr.memo)}</td><td class="r">${q1(nz(g.lr.in)||nz(g.lr.out))}</td><td class="mut">이카운트 전표가 지워졌어요 · 대장 줄 확인</td></tr>`).join('')+
+        s.done.map(x=>`<tr><td>${x.chg!=null?'<span class="l2-lv org">전산 변경됨</span>':'<span class="l2-lv ok">확인</span>'}</td><td>${md(x.f.ecDate)}</td><td>${md(x.lr.date)}</td><td>${catPill(x.f.cat)}</td><td>${esc(x.f.memo)} ${tagH(x.f)}</td><td class="r">${q1(x.chg!=null?x.chg:x.f.qty)}봉</td><td class="mut">${x.chg!=null?'전산 '+q1(x.f.qty)+'봉 · 대장 '+q1(x.chg)+'봉':''}</td></tr>`).join('')+
+        s.same.map(x=>`<tr><td><span class="l2-lv gray">손입력과 같음</span></td><td>${md(x.f.ecDate)}</td><td>${md(x.lr.date)}</td><td>${catPill(x.f.cat)}</td><td>${esc(x.f.memo)} ${tagH(x.f)}<div class="mut">대장: ${esc(x.lr.memo)} ${q1(nz(x.lr.out)||nz(x.lr.in))}봉</div></td><td class="r">${q1(x.f.qty)}봉</td><td><button class="l2-b sm" data-l2pp="${esc(x.f.key)}">다른 거래면 확인할 줄로</button></td></tr>`).join('')+
+        s.excl.map(x=>`<tr><td><span class="l2-lv gray">제외</span></td><td>${md(x.f.ecDate)}</td><td>-</td><td>${catPill(x.f.cat)}</td><td>${esc(x.f.memo)} ${tagH(x.f)}</td><td class="r">${q1(x.f.qty)}봉</td><td><button class="l2-b sm" data-l2un="${esc(x.f.key)}">되돌리기</button></td></tr>`).join('')+`</tbody></table>`;}
+      h+='</div>';}
+    if((FD.notes||[]).length)h+=`<div class="l2-notes">${FD.notes.map(n=>'· '+esc(n)).join('<br>')}</div>`;
+    box.innerHTML=h+'</div>';}
+  function feed(k){return ((FD&&FD.rows)||[]).find(f=>f.key===k);}
+  function addRow(L,f,date,q){const uid=uidOf(f.key);if(L.rows.some(r=>r.uid===uid))return false;
+    const note='이카운트 '+f.ecDate.slice(5).replace('-','/')+(isSD(f)?' · 공장 출고 포함':'')+(f.tags.includes('롤몽블랑')?' · 롤몽블랑':'')+(f.tags.includes('반품')?' · 반품':'');
+    L.rows.push({date,memo:f.memo,cat:f.cat,in:f.cat==='입고'?q:null,out:f.cat==='입고'?null:q,exp:'',note,uid,seq:9999});
+    D()[f.key]={s:'in',e:f.ecDate,q,d:date,by:syUser()||'',ts:new Date().toISOString()};delete DT[f.key];delete QT[f.key];return true;}
+  function check(f){const L=ledger();const d=DT[f.key]||f.ecDate;const de=dChk(d);if(de){toast(de);return null;}const qc=qChk(QT[f.key]!=null?QT[f.key]:String(f.qty));if(qc.err){toast('수량: '+qc.err);return null;}
+    const ls=lastSilsa(L);if(ls&&d<=ls&&!confirm(`${md(d)}은 마지막 실사(${md(ls)}) 이전 날짜예요. 실사 뒤 잔고가 달라집니다. 그래도 넣을까요?`))return null;
+    return{d,q:qc.n};}
+  function onClick(e){const b=e.target.closest('button');if(!b)return;const L=ledger();const row=b.closest('.l2-row');const f=row?feed(row.dataset.k):null;
+    if(b.dataset.l2re){need(true);toast('이카운트 자료를 다시 받는 중…');return;}
+    if(b.dataset.l2ss!=null){ssOpen=b.dataset.l2ss==='1';paint();if(ssOpen)setTimeout(()=>{const q=$('#l2ssQ');if(q)q.focus();},50);return;}
+    if(b.dataset.l2dn){doneOpen=!doneOpen;paint();return;}
+    if(b.dataset.l2pp){D()[b.dataset.l2pp]={s:'p',by:syUser()||'',ts:new Date().toISOString()};commit();paint();toast('확인할 줄로 돌렸어요');return;}
+    if(b.dataset.l2un){delete D()[b.dataset.l2un];commit();paint();toast('제외를 되돌렸어요');return;}
+    if(b.dataset.l2sh!=null&&f){const n=+b.dataset.l2sh;DT[f.key]=n?dateAdd(f.ecDate,n):f.ecDate;paint();return;}
+    if(b.dataset.l2ok&&f){const c=check(f);if(!c)return;if(addRow(L,f,c.d,c.q)){commit();render();toast(`${md(c.d)} ${f.memo} ${q1(c.q)}봉 대장에 넣었어요`);}return;}
+    if(b.dataset.l2x&&f){D()[f.key]={s:'x',e:f.ecDate,q:f.qty,by:syUser()||'',ts:new Date().toISOString()};commit();paint();toast(isSD(f)?'제외(공장 출고 아님)로 표시했어요':'제외했어요');return;}
+    if(b.dataset.l2day){const d=b.dataset.l2day;const s=st(L);const fs=s.pend.filter(x=>x.ecDate===d&&!isSD(x));if(!fs.length){toast('SD_·서로도우 줄은 줄마다 포함/제외를 골라 주세요');return;}
+      const moved=fs.some(x=>DT[x.key]&&DT[x.key]!==x.ecDate);if(!moved&&!confirm(`${md(d)} ${fs.length}건을 날짜를 바꾸지 않고 전산 날짜(${md(d)}) 그대로 확인할까요?\n(대장 날짜는 보통 배송일보다 0~3일 빨라요)`))return;
+      const ok=[];for(const x of fs){const c=check(x);if(!c){paint();return;}ok.push([x,c]);}let n=0;ok.forEach(([x,c])=>{if(addRow(L,x,c.d,c.q))n++;});if(n){commit();render();toast(`${n}건 대장에 넣었어요`);}return;}
+    if(b.dataset.l2ssok){const d=$('#l2ssD').value;const de=dChk(d);if(de){toast(de);return;}const s=st(L);const lockN=s.pend.filter(x=>x.ecDate<=d).length;if(lockN){toast(`확인 대기 ${lockN}건을 먼저 처리해 주세요`);paint();return;}
+      const qc=qChk($('#l2ssQ').value,true);if(qc.err){toast('센 수량: '+qc.err);return;}const bal=balAsOf(L,d);const diff=Math.round((qc.n-bal)*100)/100;
+      if(!confirm(`${md(d)} 실사 ${q1(qc.n)}봉으로 확정할까요?\n대장 잔고 ${q1(bal)}봉 → 차이 ${diff>0?'+':''}${q1(diff)}봉${diff?'은 「실사 차이 재고조정」 한 줄로 남아요':' (차이 없음)'}`))return;
+      const t=Date.now().toString(36);if(diff)L.rows.push({date:d,memo:'실사 차이 재고조정',cat:'조정',in:diff>0?diff:null,out:diff<0?-diff:null,exp:'',note:`실사 ${q1(qc.n)}봉 · 대장 ${q1(bal)}봉`,uid:'ssa'+d+'-'+t,seq:99998});
+      L.rows.push({date:d,memo:'실사(재고 확인)',cat:'확인',in:null,out:null,set:qc.n,exp:'',note:'실사 입력'+(syUser()?' · '+syUser():''),uid:'ss'+d+'-'+t,seq:99999});
+      delete QT.__ss;ssOpen=false;commit();render();toast(`${md(d)} 실사 ${q1(qc.n)}봉 확정`);return;}}
+  function onInput(e){const t=e.target;const row=t.closest('.l2-row');
+    if(t.id==='l2ssQ'){QT.__ss=t.value;return;}if(t.id==='l2ssD'&&e.type==='change'){paint();return;}
+    if(!row)return;const k=row.dataset.k;
+    if(t.dataset.l2q){QT[k]=t.value;const qc=qChk(t.value);t.classList.toggle('bad',!!qc.err);const er=row.querySelector('.l2-q .l2-err');if(qc.err){if(er)er.textContent=qc.err;else t.closest('.l2-q').insertAdjacentHTML('beforeend',`<div class="l2-err">${qc.err}</div>`);}else if(er)er.remove();
+      const okb=row.querySelector('[data-l2ok]');if(okb)okb.disabled=!!qc.err;}
+    if(t.dataset.l2d&&e.type==='change'){DT[k]=t.value;paint();}}
+  const css=document.createElement('style');css.id='l2Css';css.textContent=`
+#l2Auto{margin:0 0 14px}.l2-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;font-size:17px;color:#1C2320;word-break:keep-all}
+.l2-top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}.l2-ttl{font-size:20px;font-weight:800}.l2-ttl small{display:block;font-size:15px;color:#4A544E;font-weight:600}
+.l2-cnt{font-size:17px;font-weight:700;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.l2-cnt b{font-size:25px}.l2-tb{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.l2-b{min-height:54px;padding:0 18px;border-radius:10px;border:1.5px solid #B9C0BB;background:#fff;color:#1C2320;font-size:17px;font-weight:700;cursor:pointer;line-height:1.15;white-space:nowrap}.l2-b small{display:block;font-size:15px;font-weight:600}
+.l2-b:hover{background:#F3F5F2}.l2-b:disabled{opacity:.45;cursor:not-allowed}.l2-b.ok{background:#1D6B4C;border-color:#1D6B4C;color:#fff}.l2-b.x{color:#8A2A1E;border-color:#D9A79F}.l2-b.sm{min-height:44px;padding:0 12px;font-size:16px}
+.l2-lv{display:inline-block;padding:2px 9px;border-radius:6px;font-size:15px;font-weight:800;white-space:nowrap}.l2-lv.red{background:#C62828;color:#fff}.l2-lv.org{background:#B45309;color:#fff}.l2-lv.ok{background:#1D6B4C;color:#fff}.l2-lv.gray{background:#E6E8E5;color:#333}
+.l2-bal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.l2-bal>div{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#F7F8F5}.l2-bal>div.amb{background:#FBF1DF;border-color:#E8C98F}.l2-bal>div.ref{background:#fff}
+.l2-bal .l{font-size:16px;font-weight:700;color:#38423C}.l2-bal .l small{font-size:15px;color:#56605A;font-weight:600}.l2-bal .v{font-size:25px;font-weight:800;white-space:nowrap}.l2-bal .v small{font-size:16px;margin-left:3px}.l2-bal .s{font-size:15px;color:#4A544E}
+.l2-warn{background:#FBF1DF;border:1px solid #E8C98F;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:16px}.l2-warn b{color:#8A4B00}
+.l2-msg{padding:14px;font-size:17px;color:#38423C}.l2-msg.ok{color:#1D6B4C;font-weight:700}
+.l2-day{border-top:2px solid var(--line);padding-top:10px;margin-top:6px}.l2-dh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;font-size:17px}.l2-dh b{font-size:20px}
+.l2-row{display:grid;grid-template-columns:minmax(0,1fr) 150px 210px 250px;gap:12px;align-items:start;padding:12px 10px 12px 14px;border:1px solid var(--line);border-left:6px solid #B45309;border-radius:10px;margin-bottom:8px;background:#fff}.l2-row.red{border-left-color:#C62828}
+.l2-l1{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.l2-memo{font-size:18px}.l2-l2{font-size:16px;color:#38423C;margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.l2-item{font-size:15px;color:#56605A;margin-top:3px;overflow-wrap:anywhere}.l2-sdq{font-size:16px;color:#8A4B00;font-weight:700;margin-top:4px}
+.l2-tag{display:inline-block;padding:1px 8px;border-radius:6px;font-size:15px;font-weight:700;border:1px solid #B9C0BB;background:#F3F5F2;white-space:nowrap}.l2-tag.sd{background:#FFF4E0;border-color:#E2B66B;color:#7A4300}.l2-tag.roll{background:#ECE8F6;border-color:#B8ADDA;color:#4B3E85}
+.l2-q label,.l2-d label,.l2-ssr label{display:block;font-size:15px;color:#4A544E;font-weight:700;margin-bottom:3px}.l2-qi{display:flex;align-items:center;gap:6px;font-size:17px}
+.l2-in{height:54px;border:1.5px solid #B9C0BB;border-radius:9px;padding:0 10px;font-size:18px;font-weight:700;width:100%;background:#fff;color:#1C2320;font-family:inherit}.l2-qi .l2-in{width:100px;text-align:right}.l2-in.bad{border-color:#C62828;background:#FBE9E6}
+.l2-db{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.l2-err{color:#C62828;font-size:15px;font-weight:700;margin-top:4px}.l2-note{color:#4A544E;font-size:15px;margin-top:4px}
+.l2-act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.l2-act .l2-b{flex:1;min-width:110px}
+.l2-ss{border:2px solid #2F63A8;background:#F3F7FC;border-radius:10px;padding:12px 14px;margin-bottom:12px}.l2-sst{font-size:19px;font-weight:800;margin-bottom:8px}.l2-sst small{display:block;font-size:15px;font-weight:600;color:#38423C}
+.l2-ssr{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}.l2-ssr>div:first-child .l2-in{width:190px}.l2-ssb{display:flex;gap:8px}
+.l2-done{margin-top:10px}.l2-o{color:#B45309}.l2-t{width:100%;border-collapse:collapse;margin-top:8px;font-size:16px}.l2-t th,.l2-t td{border-bottom:1px solid var(--line2);padding:7px 8px;text-align:left;vertical-align:middle}.l2-t th{background:#F1F2EE;font-size:15px}.l2-t .r{text-align:right;white-space:nowrap}.l2-t .mut{color:#4A544E;font-size:15px}
+.l2-notes{margin-top:10px;font-size:15px;color:#4A544E;line-height:1.6}
+@media (max-width:1180px){.l2-row{grid-template-columns:minmax(0,1fr) 150px 210px}.l2-act{grid-column:1/-1}}
+@media (max-width:760px){.l2-bal{grid-template-columns:1fr}.l2-row{grid-template-columns:1fr 1fr;padding:10px}.l2-c1{grid-column:1/-1}.l2-q,.l2-d{min-width:0}.l2-act{grid-column:1/-1}.l2-tb{margin-left:0;width:100%}.l2-tb .l2-b{flex:1}.l2-dh .l2-b{width:100%}.l2-t{font-size:15px}.l2-t th:nth-child(3),.l2-t td:nth-child(3){display:none}}
+@media (max-width:430px){.l2-row{grid-template-columns:1fr}.l2-card{padding:12px}.l2-qi .l2-in{width:120px}}
+@media print{#l2Auto{display:none}}`;document.head.appendChild(css);
+  const _rl0=renderLedger;renderLedger=function(){_rl0.apply(this,arguments);try{paint();}catch(e){console.error('l200',e);}};
+  window.__l200={paint,set:d=>{FD=d;FD_AT=Date.now();FD_ERR='';if(TAB==='ledger')paint();},get:()=>FD,state:()=>st(ledger()),uidOf};
+  if(TAB==='ledger')paint();
+})();
+
 window.WJSG={get S(){return S;},ecFetch,ecApply,item,go,commit,render,renderStock,setStockState:v=>{stockState=v;},getMapDraft:()=>mapDraft,version:vstr,bfToCanvas,
   /* v080: 바깥(부모 화면·점검용)에서 상태를 볼 수 있게 */
   lockOn:()=>FINLOCK.isOn(), shareKeyLen:()=>SY_KEYVAL.length, shareKeyIs:v=>SY_KEYVAL===v};
