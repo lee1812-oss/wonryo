@@ -1,9 +1,9 @@
 {
- "updatedAt": "2026-12-29T09:55:14+09:00",
+ "updatedAt": "2026-12-29T10:55:20+09:00",
  "baseDate": "2026-12-29",
  "company": "빵을그리다(주)",
  "source": "ecount-oapi",
- "count": 878,
+ "count": 879,
  "items": [
   {
    "code": "00001",
@@ -3416,6 +3416,10 @@
   {
    "code": "WF333",
    "qty": 36.0
+  },
+  {
+   "code": "WHA00035",
+   "qty": 0.0
   },
   {
    "code": "WHA00039",
