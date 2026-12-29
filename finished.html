@@ -788,7 +788,7 @@ function go(v){TAB=v;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dat
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v);});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;if(b.dataset.filter){stockState=b.dataset.filter;stockKind='all';}go(b.dataset.go);});
 $('#snapSel').addEventListener('change',e=>{S.cur=e.target.value;commit();render();});
-function renderSnapSel(){$('#snapSel').innerHTML=S.snapshots.map(s=>`<option value="${s.date}"${s.date===S.cur?' selected':''}>${kdate(s.date)}</option>`).join('');}
+function renderSnapSel(){$('#snapSel').innerHTML=S.snapshots.filter(s=>snapOk(s.date)||s.date===S.cur).map(s=>`<option value="${s.date}"${s.date===S.cur?' selected':''}>${kdate(s.date)}</option>`).join('');}
 $('#btnNewSnap').onclick=()=>{
   const d=prompt('새 확인일 (YYYY-MM-DD)\n현재 확인일의 재고·소비기한 내용을 복사합니다.',today());if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d))return;
   if(snap(d)){toast('이미 있는 확인일입니다');S.cur=d;render();return;}
@@ -808,7 +808,11 @@ function render(){
 }
 
 /* ---------- ledger helpers ---------- */
-const latest=()=>S.snapshots[S.snapshots.length-1];
+/* v310 (2026-12-29 이혜영 상무님 「고쳐」): 날짜가 비어 있는 확인일(「undefined」)이 목록 맨 끝에 있으면 200생지 대장 잔고가 그 칸으로 들어가 재고표에 안 보이던 문제 — 날짜가 바른 확인일만 「최근 확인일」로 씀 */
+const snapOk=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||''));
+const latest=()=>{const v=S.snapshots.filter(s=>snapOk(s.date));return v.length?v[v.length-1]:S.snapshots[S.snapshots.length-1];};
+/* v310: 앱을 열면 가장 최근 확인일을 자동으로 고름(옛 확인일에 계속 입력되던 문제) */
+function finPickLatest(){try{const L=latest();if(L&&snapOk(L.date)&&S.cur!==L.date)S.cur=L.date;}catch(e){}}
 const isBox=it=>!/^봉$/.test(it.unit||'');
 const uKey=it=>isBox(it)?'box':'bag';
 function linkLedgers(){S.ledgers.forEach(l=>{if(l.itemId&&item(l.itemId))return;const key=l.name.replace(/\s|생지/g,'');if(!key)return;const c=S.items.find(i=>i.name.replace(/\s/g,'').includes(key));if(c)l.itemId=c.id;});}
@@ -1218,7 +1222,7 @@ $('#btnJsonOut').onclick=saveJson;
 $('#btnSaveJson').onclick=saveJson;
 $('#btnJsonIn').onclick=()=>$('#jsonIn').click();
 $('#jsonIn').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d.items||!d.snapshots)throw 0;if(!confirm('현재 데이터를 불러온 JSON으로 바꿀까요?'))return;S=d;load2();commit();render();toast('불러옴');}).catch(()=>toast('JSON 형식이 아닙니다'));e.target.value='';};
-function load2(){S.meta=S.meta||{};S.meta.company=S.meta.company||'빵을그리다';S.meta.nearDays=S.meta.nearDays||30;S.snapshots.sort((a,b)=>a.date<b.date?-1:1);if(!snap(S.cur))S.cur=S.snapshots[S.snapshots.length-1].date;ledgerId=S.ledgers[0]&&S.ledgers[0].id;S.field=S.field||[];linkLedgers();S.ledgers.forEach(ledgerTouch);}
+function load2(){S.meta=S.meta||{};S.meta.company=S.meta.company||'빵을그리다';S.meta.nearDays=S.meta.nearDays||30;S.snapshots.sort((a,b)=>a.date<b.date?-1:1);if(!snap(S.cur)||!snapOk(S.cur))S.cur=latest().date;ledgerId=S.ledgers[0]&&S.ledgers[0].id;S.field=S.field||[];linkLedgers();S.ledgers.forEach(ledgerTouch);}
 
 /* ---------- 일일 보고 (상무 보고 화면) ---------- */
 /* 일일 보고 정렬: 빅몽블랑 → 몽블랑을 맨 위에 붙여서 표시, 나머지는 기존 순서 */
@@ -1610,7 +1614,7 @@ $('#btnPrint').onclick=()=>{let st=$('#pagestyle');if(!st){st=document.createEle
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();$('#btnSaveHtml').click();}});
 
-load();render();setStatus($('#saveStatus').textContent||('HTML 파일 데이터 · '+vstr));
+load();finPickLatest();render();setStatus($('#saveStatus').textContent||('HTML 파일 데이터 · '+vstr));
 
 /* ── v069: 공유 저장소(구글 시트 Apps Script, 탭 「완제품」) 동기화 — 재고·소비기한·200생지 대장·품목·설정 ── */
 const SY_KEY='wjsg_sync_v1';
@@ -1696,7 +1700,7 @@ async function syPull(full,quiet){if(!syOn()||syBusy)return;const sy=syLoad();sy
     syApplying=true;const rows=(j.rows||[]).sort((a,b)=>a.ts<b.ts?-1:a.ts>b.ts?1:0);
     const got=[];rows.forEach(row=>{if(!row.ts||!row.kind)return;if(row.kind==='snap'||row.kind==='expiry')row.key=syFixDate(row.key);else if(row.kind==='stock'){const pp=String(row.key).split('|');pp[0]=syFixDate(pp[0]);row.key=pp.join('|');}if(row.ts>(sy.since||''))sy.since=row.ts;if(row.device&&row.device===sy.device){const k=row.kind+'|'+row.key;if(!row.del)sy.sent[k]=row.json;return;}if(syApplyRow(row)){changed++;got.push(row);}});
     if(got.length>60)syLog({ts:got[got.length-1].ts,user:'(여러 명)',device:'공유 저장소',text:`공유 자료 ${got.length}건 받음`});else got.forEach(row=>{let v=null;try{v=row.json?JSON.parse(row.json):null;}catch(e){}syLog({ts:row.ts,user:row.user||'',device:row.device||'',kind:row.kind,key:row.key,text:syText(row.kind,row.key,v,row.del)});});
-    if(changed){S.ledgers.forEach(L=>{if(L._touch){delete L._touch;ledgerTouch(L);}});if(!snap(S.cur))S.cur=S.snapshots[S.snapshots.length-1].date;S.meta.savedAt=new Date().toISOString();try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}}
+    if(changed){S.ledgers.forEach(L=>{if(L._touch){delete L._touch;ledgerTouch(L);}});if(!snap(S.cur)||!snapOk(S.cur)||(got.some(r=>r.kind==='snap'&&snapOk(r.key))&&S.cur<latest().date))S.cur=latest().date;S.meta.savedAt=new Date().toISOString();try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}}
     syApplying=false;sy.lastPull=new Date().toISOString();sy.err='';sySave();if(got.length)syPostLog();
     if(changed){toast(`공유 저장소에서 ${changed}건 반영`);if(syTyping())sy.pendingRender=true;else render();}}
   catch(e){syApplying=false;sy.err='받기 실패: '+(e.message||e);sySave();}
@@ -1716,7 +1720,7 @@ window.addEventListener('online',()=>{if(syOn()){syPush();syPull(false,true);}})
 document.addEventListener('focusout',()=>{setTimeout(()=>{const sy=syLoad();if(sy.pendingRender&&!syTyping()){sy.pendingRender=false;render();}},300);});
 setInterval(()=>{if(!document.hidden&&syOn()){const sy=syLoad();if(sy.pendingRender&&!syTyping()){sy.pendingRender=false;render();}syPull(false,true);}},60000);
 /* 이전 오류로 생긴 잘못된 확인일(ISO 시각 형태) 정리: 날짜로 바꿔 기존 확인일에 합침 */
-(function syRepair(){let fixed=0;S.snapshots.slice().forEach(sn=>{if(!/^\d{4}-\d{2}-\d{2}T/.test(sn.date))return;const d=syFixDate(sn.date);const t=snap(d);if(t&&t!==sn){Object.keys(sn.stock||{}).forEach(id=>{if(!t.stock[id]||syEmptyStock(t.stock[id]))t.stock[id]=sn.stock[id];});S.snapshots.splice(S.snapshots.indexOf(sn),1);}else sn.date=d;fixed++;});if(fixed){S.snapshots.sort((a,b)=>a.date<b.date?-1:1);if(!snap(S.cur))S.cur=S.snapshots[S.snapshots.length-1].date;try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}render();}})();
+(function syRepair(){let fixed=0;S.snapshots.slice().forEach(sn=>{if(!/^\d{4}-\d{2}-\d{2}T/.test(sn.date))return;const d=syFixDate(sn.date);const t=snap(d);if(t&&t!==sn){Object.keys(sn.stock||{}).forEach(id=>{if(!t.stock[id]||syEmptyStock(t.stock[id]))t.stock[id]=sn.stock[id];});S.snapshots.splice(S.snapshots.indexOf(sn),1);}else sn.date=d;fixed++;});if(fixed){S.snapshots.sort((a,b)=>a.date<b.date?-1:1);if(!snap(S.cur)||!snapOk(S.cur))S.cur=latest().date;try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}render();}})();
 setTimeout(()=>{if(syOn()){syStatus();syPostLog();syPull(false,true).then(()=>{syDiff();syPush();});}},2000);
 
 window.WJSG={get S(){return S;},ecFetch,ecApply,item,go,commit,render,renderStock,setStockState:v=>{stockState=v;},getMapDraft:()=>mapDraft,version:vstr,bfToCanvas,
