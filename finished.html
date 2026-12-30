@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="ko"><head>
 <meta charset="utf-8">
+<script>/* v315(2026-12-30 조조): 브라우저 저장칸(5MB)이 차면 재고·입력 저장이 조용히 실패하던 것 방지. 서버에서 다시 받을 수 있는 대시보드·재고판 임시 사본만 비우고 다시 저장. 이 앱의 자료는 지우지 않음 */
+(function(){try{var P=Storage.prototype,o=P.setItem;if(P.__jjq)return;P.__jjq=1;var C=['stock4_img','stock4_cache','dash_cache_v1_f','dash_cache_v1'];P.setItem=function(k,v){try{return o.call(this,k,v);}catch(e){if(this!==window.localStorage||C.indexOf(k)>=0)throw e;for(var i=0;i<C.length;i++){if(this.getItem(C[i])==null)continue;this.removeItem(C[i]);try{return o.call(this,k,v);}catch(_){}}throw e;}};}catch(e){}})();</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>완제품·생지 재고관리 — 빵을그리다</title>
 <style>
@@ -1550,7 +1553,8 @@ function importWb(wb,fname){
   const s1=wb.Sheets[wb.SheetNames.find(n=>/재고 현황/.test(n)&&!/200|임박/.test(n))||wb.SheetNames[0]];if(!s1)throw new Error('재고 현황 시트를 찾지 못했습니다');
   const A=XLSX.utils.sheet_to_json(s1,{header:1,raw:true,defval:null});
   let date=null;for(const row of A.slice(0,4))for(const c of row){const m=String(c||'').match(/(\d{4})년\s*(\d{2})월\s*(\d{2})일/);if(m)date=m[1]+'-'+m[2]+'-'+m[3];}
-  if(!date){const m=fname.match(/(\d{2})(\d{2})(\d{2})\.xlsx$/);if(m)date='20'+m[1]+'-'+m[2]+'-'+m[3];}
+  /* v315(2026-12-30 조조): 표 제목의 확인일을 안 고치고 올리는 일(12/30 파일이 「12월 01일」) → 파일 이름 날짜가 더 늦으면 그 날짜로. 12/01 재고를 덮지 않게 */
+  const warns=[];{const m=String(fname||'').match(/(\d{2})(\d{2})(\d{2})(?:\D[^.]*)?\.xlsx$/i);const fd=m&&+m[2]>=1&&+m[2]<=12&&+m[3]>=1&&+m[3]<=31?'20'+m[1]+'-'+m[2]+'-'+m[3]:null;if(fd&&fd<=today()&&(!date||fd>date)){if(date)warns.push('표 제목 확인일('+date.slice(5).replace('-','/')+')이 옛 날짜라 파일 이름 날짜로 넣음');date=fd;}}
   if(!date)date=today();
   let hdr=A.findIndex(r=>String(r[1]||'').includes('품목별'));if(hdr<0)hdr=1;
   const sn=snap(date)||{date,stock:{},expiry:{near:[],expired:[],defect:[]}};if(!snap(date))S.snapshots.push(sn);
@@ -1558,7 +1562,7 @@ function importWb(wb,fname){
   for(const r of A.slice(hdr+2)){if(r[1]==null||cl(r[1])==='')continue;if(r[0]!=null&&cl(r[0]))vendor=cl(r[0]);const name=cl(r[1]);
     let it=S.items.find(i=>i.name===name);
     if(!it){it={id:'i'+Date.now()+'_'+n,name,vendor,kind:/생지|시트|반죽/.test(name)?'생지':'완제품',unit:cl(r[2])||'Box',unitQty:num(r[3]),safety:0,pBox:null,pBag:null,pEach:null,note:''};const last=S.items.map((x,i)=>x.vendor===vendor?i:-1).filter(i=>i>=0).pop();if(last!=null)S.items.splice(last+1,0,it);else S.items.push(it);added++;}
-    it.vendor=vendor;if(cl(r[2]))it.unit=cl(r[2]);if(num(r[3])!=null)it.unitQty=num(r[3]);if(num(r[9])!=null)it.safety=num(r[9]);
+    it.vendor=vendor;if(cl(r[2]))it.unit=cl(r[2]);if(num(r[3])!=null)it.unitQty=num(r[3]);if(num(r[9])!=null&&!(num(r[9])===0&&nz(it.safety)>0))it.safety=num(r[9]);/* v315: 엑셀 0이 앱에서 정한 안전재고를 지우지 않게 */if(cl(r[2])==='봉'&&num(r[4])&&num(r[5])==null)warns.push(name+' 「박스」 칸 '+num(r[4])+' — 단위가 봉이라 확인 필요');
     if(num(r[11])!=null)it.pBox=num(r[11]);if(num(r[12])!=null)it.pBag=num(r[12]);if(num(r[13])!=null)it.pEach=num(r[13]);if(cl(r[14]))it.note=cl(r[14]);
     sn.stock[it.id]={box:num(r[4]),bag:num(r[5]),each:num(r[6])};n++;}
   const s3=wb.Sheets[wb.SheetNames.find(x=>/임박/.test(x))];
@@ -1571,15 +1575,15 @@ function importWb(wb,fname){
   if(s2){const C=XLSX.utils.sheet_to_json(s2,{header:1,raw:true,defval:null});const name=cl(C[1]&&C[1][2])||'데니쉬200 생지';let L=S.ledgers.find(l=>l.name===name);if(!L){L={id:'L'+Date.now(),name,spec:cl(C[2]&&C[2][2]),rows:[]};S.ledgers.push(L);}
     // v074: 엑셀 대장 = 원본. 누적 병합(추가만)하면 엑셀에서 고친 행이 중복으로 남아 잔량이 틀어짐 → 엑셀 기준으로 대장 재구성
     const NR=[];let xb=null;
-    for(const r of C.slice(5)){let d=r[1];if(d instanceof Date)d=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');else if(typeof d==='number'){const dd=XLSX.SSF.parse_date_code(d);d=dd.y+'-'+String(dd.m).padStart(2,'0')+'-'+String(dd.d).padStart(2,'0');}else continue;
+    for(const r of C.slice(5)){let d=r[1];if(d instanceof Date)d=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');else if(typeof d==='number'){const dd=XLSX.SSF.parse_date_code(d);d=dd.y+'-'+String(dd.m).padStart(2,'0')+'-'+String(dd.d).padStart(2,'0');}else{/* v315: 「12월22일」처럼 글자로 적은 날짜도 읽음(앞줄 연도 기준). 못 읽으면 빠뜨리지 않고 알림 */const ds=cl(d);const m4=ds.match(/^(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/);const m2=!m4&&ds.match(/^(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*일?$/);const pv=NR.length?NR[NR.length-1].date:date;if(m4)d=m4[1]+'-'+m4[2].padStart(2,'0')+'-'+m4[3].padStart(2,'0');else if(m2){let y=+pv.slice(0,4);if(+m2[1]<=2&&+pv.slice(5,7)>=11)y++;d=y+'-'+m2[1].padStart(2,'0')+'-'+m2[2].padStart(2,'0');}else{if(num(r[3])!=null||num(r[4])!=null)warns.push('대장 날짜를 못 읽은 줄: '+ds+' '+cl(r[2]));continue;}}
       const nf=CATS.includes(cl(r[3]));const row=nf?{date:d,memo:cl(r[2]),cat:cl(r[3]),in:num(r[4]),out:num(r[5]),exp:cl(r[7]),note:cl(r[8])}:{date:d,memo:cl(r[2]),in:num(r[3]),out:num(r[4]),note:cl(r[6])};const bi=nf?6:5;const eb=num(r[bi]);
       if(row.in==null&&row.out==null&&eb!=null){row.set=eb;NR.push(row);xb=eb;continue;}
       NR.push(row);if(xb==null)xb=0;xb=xb+nz(row.in)-nz(row.out);
       if(eb!=null&&Math.abs(eb-xb)>1e-9){NR.push({date:d,memo:'재고 확인(엑셀 재고 칸 기준)',in:null,out:null,set:eb,note:'엑셀 재고 '+fmtq(eb)+' / 입출고 계산 '+fmtq(xb)});xb=eb;}}
     const lr=ledgerReplace(L,NR);const ad=lr.add;
     ledgerTouch(L);
-    S.snapshots.sort((a,b)=>a.date<b.date?-1:1);S.cur=date;return `${kdate(date)} 재고 ${n}품목 (신규 ${added}) · 소비기한 ${s3?'갱신':'없음'} · 대장 엑셀 기준 ${L.rows.length}건 (추가 ${lr.add} · 삭제 ${lr.del}${lr.keep?' · 엑셀 이후 입력 '+lr.keep+'건 유지':''})`;}
-  S.snapshots.sort((a,b)=>a.date<b.date?-1:1);S.cur=date;return `${kdate(date)} 재고 ${n}품목 (신규 ${added})`;
+    S.snapshots.sort((a,b)=>a.date<b.date?-1:1);S.cur=date;return `${kdate(date)} 재고 ${n}품목 (신규 ${added}) · 소비기한 ${s3?'갱신':'없음'} · 대장 엑셀 기준 ${L.rows.length}건 (추가 ${lr.add} · 삭제 ${lr.del}${lr.keep?' · 엑셀 이후 입력 '+lr.keep+'건 유지':''})${warns.length?' · ⚠ '+warns.join(' · '):''}`;}
+  S.snapshots.sort((a,b)=>a.date<b.date?-1:1);S.cur=date;return `${kdate(date)} 재고 ${n}품목 (신규 ${added})${warns.length?' · ⚠ '+warns.join(' · '):''}`;
 }
 
 /* ---------- excel export ---------- */
@@ -1700,7 +1704,7 @@ async function syPull(full,quiet){if(!syOn()||syBusy)return;const sy=syLoad();sy
     syApplying=true;const rows=(j.rows||[]).sort((a,b)=>a.ts<b.ts?-1:a.ts>b.ts?1:0);
     const got=[];rows.forEach(row=>{if(!row.ts||!row.kind)return;if(row.kind==='snap'||row.kind==='expiry')row.key=syFixDate(row.key);else if(row.kind==='stock'){const pp=String(row.key).split('|');pp[0]=syFixDate(pp[0]);row.key=pp.join('|');}if(row.ts>(sy.since||''))sy.since=row.ts;if(row.device&&row.device===sy.device){const k=row.kind+'|'+row.key;if(!row.del)sy.sent[k]=row.json;return;}if(syApplyRow(row)){changed++;got.push(row);}});
     if(got.length>60)syLog({ts:got[got.length-1].ts,user:'(여러 명)',device:'공유 저장소',text:`공유 자료 ${got.length}건 받음`});else got.forEach(row=>{let v=null;try{v=row.json?JSON.parse(row.json):null;}catch(e){}syLog({ts:row.ts,user:row.user||'',device:row.device||'',kind:row.kind,key:row.key,text:syText(row.kind,row.key,v,row.del)});});
-    if(changed){S.ledgers.forEach(L=>{if(L._touch){delete L._touch;ledgerTouch(L);}});if(!snap(S.cur)||!snapOk(S.cur)||(got.some(r=>r.kind==='snap'&&snapOk(r.key))&&S.cur<latest().date))S.cur=latest().date;S.meta.savedAt=new Date().toISOString();try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}}
+    if(changed){S.ledgers.forEach(L=>{if(L._touch){delete L._touch;ledgerTouch(L);}});if(!snap(S.cur)||!snapOk(S.cur)||(got.some(r=>r.kind==='snap'&&snapOk(r.key))&&S.cur<latest().date))S.cur=latest().date;S.meta.savedAt=new Date().toISOString();try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){sy.since='';/* v315: 저장이 안 됐으면 다음에 처음부터 다시 받음(옛 자료로 멈추지 않게) */}}
     syApplying=false;sy.lastPull=new Date().toISOString();sy.err='';sySave();if(got.length)syPostLog();
     if(changed){toast(`공유 저장소에서 ${changed}건 반영`);if(syTyping())sy.pendingRender=true;else render();}}
   catch(e){syApplying=false;sy.err='받기 실패: '+(e.message||e);sySave();}
