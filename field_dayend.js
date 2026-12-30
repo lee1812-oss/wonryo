@@ -23,7 +23,7 @@
      종료 신호를 보낼 때 그날 생산·CCP 기록(No.46 출력과 같은 양식 글, @표기)을 만들어 종료 줄 안(pm)에 같이 담음 →
      사무실 PC 감시(khaccp_watch.ps1)가 받으면 print\outbox\posbank 에 넣고, 출력 대기 폴더가 사무실 포스뱅크(COM-LEE 00 포스뱅크)로 1장 출력.
      값은 키오스크 입력값 그대로(바꾸지 않음), 판정은 앱 한계기준 검사(ccpRowState) 그대로. 글 만들기가 실패해도 종료 신호는 그대로 보냄. */
-  const VER = 'v008', BUILT = '2026-12-18 03:20'; /* v008: 마늘배합 CCP 아님(P185) — D2 빈칸 점검은 크림만, 마늘은 배합량만 확인 */ /* v007: 오븐 없는 품목(육쪽마늘빵·마늘바게트) 「오븐 기록 없음」 제외 · 배합 소스 입수 막힘 제외 · 크림배합(D2) 빈칸 점검 추가 */   /* v006: 종료 때 생산·CCP 기록을 같이 보내 사무실 포스뱅크로 출력 · v005 (생산실 앱 v036): 품목제조보고 전 제품·원료 생지 문구 */
+  const VER = 'v009', BUILT = '2026-12-30 18:10'; /* v009: 「품목 빼기」로 뺀 품목은 오븐·금속 종료 검사에서 제외(살아 있는 줄이 없을 때만) */ /* v008: 마늘배합 CCP 아님(P185) — D2 빈칸 점검은 크림만, 마늘은 배합량만 확인 */ /* v007: 오븐 없는 품목(육쪽마늘빵·마늘바게트) 「오븐 기록 없음」 제외 · 배합 소스 입수 막힘 제외 · 크림배합(D2) 빈칸 점검 추가 */   /* v006: 종료 때 생산·CCP 기록을 같이 보내 사무실 포스뱅크로 출력 · v005 (생산실 앱 v036): 품목제조보고 전 제품·원료 생지 문구 */
   const SV = {
     ok: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2E7D32"/><path d="M6.5 12.5l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     warn: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.2L23 21.5H1z" fill="#E65100"/><path d="M12 9v6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.5" fill="#fff"/></svg>',
@@ -155,11 +155,13 @@
     const oi = logOf(rows, D, 'oven'), mi = logOf(rows, D, 'metal'), fi = logOf(rows, D, 'freeze');
     const cfg = cfgOf(rows), P = prodCheck(rows, D, cfg);
     const nmOf = {}; (P.all || []).forEach(r => { if (r.key) nmOf[r.key] = r.name; }); const nm = c => short(nmOf[c] || c);
+    /* v009 (2026-12-30): 「품목 빼기」로 뺀 품목(pmX off)이 items에 남아 계속 「입력 필요」로 막던 오류 — 살아 있는 줄이 하나도 없는 뺀 품목만 검사에서 제외(줄이 남아 있으면 그대로 검사) */
+    const offItem = (g, c, live) => { const x = g && g.pmX && g.pmX[c]; return !!(x && x.off) && !live.some(r => r.code === c); };
     /* 오븐 (D1): 품목마다 시작·종료 줄, 모든 칸(시각·온도·시간·중심온도), 시작~종료 사이 2시간마다 측정 줄 */
     const ovItems = [], ovMiss = [];
     if (oi && !oi.skip) { const del = new Set(oi.del || []); const by = {};
       (oi.rows || []).forEach(r => { if (del.has(r.id) || !r.code) return; if (!(r.time || r.temp || r.min || r.core)) return; (by[r.code] = by[r.code] || []).push(r); });
-      [...new Set([...(oi.items || []), ...Object.keys(by)])].forEach(c => { const rs = by[c] || []; if (rs[0] && rs[0].name) nmOf[c] = nmOf[c] || rs[0].name; ovItems.push(c); const w = [];
+      [...new Set([...(oi.items || []).filter(c => !offItem(oi, c, (oi.rows || []).filter(r => !del.has(r.id)))), ...Object.keys(by)])].forEach(c => { const rs = by[c] || []; if (rs[0] && rs[0].name) nmOf[c] = nmOf[c] || rs[0].name; ovItems.push(c); const w = [];
         if (!rs.some(r => r.tag === '시작')) w.push('시작 줄 없음'); if (!rs.some(r => r.tag === '종료')) w.push('종료 줄 없음');
         if (rs.some(r => !r.time || !r.temp || !r.min || !r.core)) w.push('빈칸 있음');
         const s0 = rs.find(r => r.tag === '시작'), e0 = rs.find(r => r.tag === '종료'), S1 = s0 && tmin(s0.time), E1 = e0 && tmin(e0.time);
@@ -171,7 +173,7 @@
     const mtItems = [], mtMiss = [];
     if (mi && !mi.skip) { const del = new Set(mi.del || []); const rs = (mi.rows || []).filter(r => !del.has(r.id));
       const noc = k => rs.find(r => r.kind === k && !r.code && r.time) || rs.find(r => r.kind === k && !r.code);
-      [...new Set([...(mi.items || []), ...rs.filter(r => r.kind === 'item' && r.code).map(r => r.code)])].filter(c => !/^mix:/.test(c)).forEach((c, ix) => { mtItems.push(c);
+      [...new Set([...(mi.items || []).filter(c => !offItem(mi, c, rs)), ...rs.filter(r => r.kind === 'item' && r.code).map(r => r.code)])].filter(c => !/^mix:/.test(c)).forEach((c, ix) => { mtItems.push(c);
         const it = rs.find(r => r.kind === 'item' && r.code === c && r.time) || rs.find(r => r.kind === 'item' && r.code === c); if (it && it.name) nmOf[c] = nmOf[c] || it.name;
         const pre = rs.find(r => r.kind === 'pre' && r.code === c) || (ix === 0 ? noc('pre') : rs.find(r => r.kind === 'pre' && !r.code && r.time));
         const post = rs.find(r => r.kind === 'post' && r.code === c) || (ix === 0 ? noc('post') : rs.find(r => r.kind === 'post' && !r.code && r.time)); const w = [];
