@@ -1454,7 +1454,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
    ═════════════════════════════════════════════════════════════ */
 const APP_NAME = '원료수불부';
 const FILE_NAME = '통합재고관리';   /* v052: 내보내는 파일 이름은 플랫폼 이름으로 */
-const APP_VER = '315'; const APP_BUILT = '2026-12-30'; /* v315 (2026-12-30, 이혜영 상무님 「김기수 차장 재고 현황 12/30 반영」): 완제품·생지 엑셀 올리기 보완(파일 이름 날짜 우선, 글자 날짜 줄도 읽기, 안전재고 0으로 지우지 않기, 봉 품목 박스값 알림), 브라우저 저장칸이 차도 저장 실패하지 않게 */ /* v314 (2026-12-30 08:53, 이혜영 상무님 「김명우 과장 최종 육안검사일지 반영해서 통합재고관리 최종본」): 육안검사 v106 — 자료를 과장님 12/29 최종 일지로 통일, 12/29까지 자동 줄 안 만듦, 새 입고는 과장님 품목 이름으로 */ /* v313 (2026-12-30, 이혜영 상무님 「원료별 원장 원료 배치가 자주 사용하는 순서대로」): 원료수불부 › 수불대장 › 원료별 원장 — 왼쪽 원료 목록을 가나다순 대신 최근 90일 사용한 날이 많은 순(같으면 사용 건수 → 사용량)으로, 안 쓴 원료는 맨 아래 묶음(가나다순). 월간 집계·일자별·인쇄 순서는 그대로 */ /* v312 (2026-12-30, 이혜영 상무님 「마지막 자료로 반영해줘」): 원료수불부 › 실사 차이 — ① 지난 날짜 전산은 Aside가 이카운트 재고현황을 다시 조회한 값(corridor/data.json bal, 늦게 넣은 전표·재고조정 포함)을 먼저 씀(기기에 저장된 그날 밤 자료는 낡을 수 있음: 12/24 앵커버터 78,780 ↔ 다시 조회 43,000) ② 실사 확정값 줄은 「실사 때 전산(조정 전)」과 비교해 진짜 실사 오차를 보여 줌 */ /* v311 (2026-12-30, 이혜영 상무님 결정): 완제품·생지 › 200입출고대장 이카운트 자동 채움 — 12/18부터 이카운트 입고·판매·생산을 확인할 줄로, 확인·제외·SD_ 포함/제외·실사 입력(차이는 재고조정 한 줄) */ /* v309 (2026-12-29, 이혜영 상무님 「작업 영역에 한눈에 들어오도록 · 한눈에 직관적으로」): 안전재고 점검 완제품을 카드 6장 → 한 줄 현황판(급한 순서, 안전재고 막대, 주문 펼치기) */ /* v308 (2026-12-29): 화면 맨 위 제목을 「빵을그리다 주식회사」→ 웹사이트 이름 「빵을그리다 통합 재고관리」로, 상무님 요청 */ /* v307 (2026-12-29): 🛒 발주관리 발주서 인쇄 — 양식 품목 중 발주량 없는 줄은 발주량 칸에 「-」(빈 줄·추가 신규 장은 손으로 적게 빈칸), 상무님 요청 */ /* v306 (2026-12-29): 🛒 발주관리 처음 열 때 새 자료 받기(옛 자료에 품목표 없던 문제) */ /* v305 (2026-12-29): 🛒 발주관리 — 통합 대시보드 하위 화면, 안전재고 기준 2주 정기 발주 제안 → 거래처 발송용 발주서(v019) 인쇄·메일 글 복사 → 보냈음 기록 → 입고 확인 (자동 발송 없음) */ /* v304 (2026-12-28): 📦 안전재고 점검 — 통합 대시보드 하위 화면, Aside 매일 3주 점검(safety.enc.json) 읽기 전용 */ /* v303 (2026-12-23): 🍞 빵봇 도우미 — 오른쪽 아래 단추, 앱 자료에서 찾아 답하고 근거 화면으로 이동(읽기 전용) */ /* v302 (2026-12-16): 새 회사 로고(빵을그리다) 반영 — 동기화 표시·인쇄 머리 로고 */ /* v301 (2026-12-08): 오븐 한계기준표에 「밀소금빵」 이름 추가 — DB114 DB.구운 밀소금빵 BOX = K-HACCP 「D.구운 냉동 소금빵 BOX」(12/03 확인)인데 이름이 달라 「기준표에 없는 제품」 이탈로 뜨던 문제. 기준값 170±3℃·15±3분·품온 85~99℃는 그대로 */   /* v154: 머리글에 버전·업데이트 시각 표시 — 배포할 때마다 함께 바꿈 */
+const APP_VER = '316'; const APP_BUILT = '2026-12-30 22:13'; /* v316 (2026-12-30 22:13, 이혜영 상무님 「통합재고관리에서 지금 이 발주집계표가 나오도록」「조금씩 발주할 수는 없으니 언제 발주할지 2026년 발주 패턴 기준으로」): 통합 대시보드 › 🧾 발주집계표 새 화면(관리자 연결 기기 전용, 읽기 전용) — 거래처별 집계표 + 언제 발주할까. 버전 옆에 시각 다시 표시(P372) */ /* v315 (2026-12-30, 이혜영 상무님 「김기수 차장 재고 현황 12/30 반영」): 완제품·생지 엑셀 올리기 보완(파일 이름 날짜 우선, 글자 날짜 줄도 읽기, 안전재고 0으로 지우지 않기, 봉 품목 박스값 알림), 브라우저 저장칸이 차도 저장 실패하지 않게 */ /* v314 (2026-12-30 08:53, 이혜영 상무님 「김명우 과장 최종 육안검사일지 반영해서 통합재고관리 최종본」): 육안검사 v106 — 자료를 과장님 12/29 최종 일지로 통일, 12/29까지 자동 줄 안 만듦, 새 입고는 과장님 품목 이름으로 */ /* v313 (2026-12-30, 이혜영 상무님 「원료별 원장 원료 배치가 자주 사용하는 순서대로」): 원료수불부 › 수불대장 › 원료별 원장 — 왼쪽 원료 목록을 가나다순 대신 최근 90일 사용한 날이 많은 순(같으면 사용 건수 → 사용량)으로, 안 쓴 원료는 맨 아래 묶음(가나다순). 월간 집계·일자별·인쇄 순서는 그대로 */ /* v312 (2026-12-30, 이혜영 상무님 「마지막 자료로 반영해줘」): 원료수불부 › 실사 차이 — ① 지난 날짜 전산은 Aside가 이카운트 재고현황을 다시 조회한 값(corridor/data.json bal, 늦게 넣은 전표·재고조정 포함)을 먼저 씀(기기에 저장된 그날 밤 자료는 낡을 수 있음: 12/24 앵커버터 78,780 ↔ 다시 조회 43,000) ② 실사 확정값 줄은 「실사 때 전산(조정 전)」과 비교해 진짜 실사 오차를 보여 줌 */ /* v311 (2026-12-30, 이혜영 상무님 결정): 완제품·생지 › 200입출고대장 이카운트 자동 채움 — 12/18부터 이카운트 입고·판매·생산을 확인할 줄로, 확인·제외·SD_ 포함/제외·실사 입력(차이는 재고조정 한 줄) */ /* v309 (2026-12-29, 이혜영 상무님 「작업 영역에 한눈에 들어오도록 · 한눈에 직관적으로」): 안전재고 점검 완제품을 카드 6장 → 한 줄 현황판(급한 순서, 안전재고 막대, 주문 펼치기) */ /* v308 (2026-12-29): 화면 맨 위 제목을 「빵을그리다 주식회사」→ 웹사이트 이름 「빵을그리다 통합 재고관리」로, 상무님 요청 */ /* v307 (2026-12-29): 🛒 발주관리 발주서 인쇄 — 양식 품목 중 발주량 없는 줄은 발주량 칸에 「-」(빈 줄·추가 신규 장은 손으로 적게 빈칸), 상무님 요청 */ /* v306 (2026-12-29): 🛒 발주관리 처음 열 때 새 자료 받기(옛 자료에 품목표 없던 문제) */ /* v305 (2026-12-29): 🛒 발주관리 — 통합 대시보드 하위 화면, 안전재고 기준 2주 정기 발주 제안 → 거래처 발송용 발주서(v019) 인쇄·메일 글 복사 → 보냈음 기록 → 입고 확인 (자동 발송 없음) */ /* v304 (2026-12-28): 📦 안전재고 점검 — 통합 대시보드 하위 화면, Aside 매일 3주 점검(safety.enc.json) 읽기 전용 */ /* v303 (2026-12-23): 🍞 빵봇 도우미 — 오른쪽 아래 단추, 앱 자료에서 찾아 답하고 근거 화면으로 이동(읽기 전용) */ /* v302 (2026-12-16): 새 회사 로고(빵을그리다) 반영 — 동기화 표시·인쇄 머리 로고 */ /* v301 (2026-12-08): 오븐 한계기준표에 「밀소금빵」 이름 추가 — DB114 DB.구운 밀소금빵 BOX = K-HACCP 「D.구운 냉동 소금빵 BOX」(12/03 확인)인데 이름이 달라 「기준표에 없는 제품」 이탈로 뜨던 문제. 기준값 170±3℃·15±3분·품온 85~99℃는 그대로 */   /* v154: 머리글에 버전·업데이트 시각 표시 — 배포할 때마다 함께 바꿈 */
 try { const hv = document.getElementById('hVer'); if (hv) { hv.textContent = `v${APP_VER} · ${APP_BUILT} 업데이트`; hv.title = '현재 열려 있는 통합 재고관리 버전과 마지막 업데이트 시각'; } } catch (e) {}
 const STORE_KEY = 'wonryo_subulbu_v1';
 
@@ -12496,6 +12496,104 @@ ${ed ? `<div class="ln" style="color:#174ea6;font-weight:700">✎ 고친 값 ${e
   try { const hb = document.getElementById('homeBox'); if (hb && window.MutationObserver) new MutationObserver(() => { const h = hb.querySelector('.sf-head'); if (h && !h.querySelector('.ow-go')) h.insertAdjacentHTML('beforeend', '<button class="sf-btn ow-go" onclick="__o2wGo()">🛒 이 부족분으로 발주하기</button>'); }).observe(hb, { childList: true }); } catch (e) { }
   try { const _rr2 = renderRbuy; renderRbuy = function () { const x = _rr2.apply(this, arguments); try { const sec = document.querySelector('section.view[data-view="rbuy"]'); if (sec && !sec.querySelector('.ow-go2')) sec.insertAdjacentHTML('afterbegin', '<div class="ow-go2" style="margin:0 0 10px"><button class="btn primary" style="min-height:54px;font-size:16px" onclick="__o2wGo()">🛒 2주 정기 발주 (안전재고 기준 · 거래처 발주서 출력)</button></div>'); } catch (e) { } return x; }; } catch (e) { }
 })(); } catch (e) { console.warn('v305 발주관리', e); }
+/* ═══════════════════════════════════════════════════════════════
+   v316 · 2026-12-30 이혜영 상무님 요청 「통합재고관리에서 지금 이 발주집계표가 나오도록 만들어줘」 + 「안전재고 발주를 조금씩 할 수는 없으니 언제 발주하면 좋을지 2026년 발주 패턴 기준으로」
+   통합 대시보드 › 🧾 발주집계표 (🛒 발주관리 다음)
+   · 자료: lee1812-oss.github.io/drawbread/order_table.enc.json (Aside 루틴 No.71 매일 06:30, 아침 인쇄본과 같은 표). 매입 단가·금액이 있어
+     직원 공용 열쇠(facKey)가 아니라 업무 대시보드 관리자 열쇠(prodcap_key_v1)로만 열림. 푼 자료는 기기에 저장하지 않음(메모리만).
+   · 화면 두 개: 거래처별 집계표(PC = 인쇄본 그대로, 휴대폰 = 카드) / 언제 발주할까(매입처별 정기 발주일·기준 금액). 읽기 전용, 발주·기록은 하지 않음.
+   · 블록을 지우면 v315 그대로.
+   ═══════════════════════════════════════════════════════════════ */
+try { (function ordTable() {
+  if (window.FIELD_APP || window.SILSA_APP || window.INSP_APP || window.__ordT) return;
+  const LK = 'prodcap_key_v1', URL0 = 'https://lee1812-oss.github.io/drawbread/order_table.enc.json';
+  let D = null, AT = 0, ERR = '', BUSY = null, NEEDKEY = false, FULL = false;
+  const won = n => n == null ? '확인 필요' : Math.round(n).toLocaleString('ko-KR') + '원', nf = n => Number(n).toLocaleString('ko-KR', { maximumFractionDigits: 1 });
+  const man = n => (Math.round(n / 1000) / 10).toLocaleString('ko-KR', { maximumFractionDigits: n >= 1e6 ? 0 : 1 }) + '만 원';
+  const keys = () => { try { return [...new Set([LK, 'dash_key_v1', 'dash_key_bak'].map(k => localStorage.getItem(k) || '').filter(Boolean))]; } catch (e) { return []; } }, key = () => keys()[0] || ''; /* 대시보드 관리자 연결이 된 기기는 따로 입력하지 않음 */
+  const pick = s => { s = String(s || '').trim(); const m = s.match(/[?#&]k=([^&#\s]+)/); if (m) return decodeURIComponent(m[1]); return /^\S{20,}$/.test(s) && !/^https?:/.test(s) ? s : ''; };
+  const on = () => S.ui.menu === 'home' && S.ui.homeTab === 'ordtable';
+  function load(force) {
+    if (BUSY) return BUSY; if (!force && D && Date.now() - AT < 5 * 60e3) return Promise.resolve(D);
+    BUSY = (async () => {
+      try {
+        const ks = keys(); if (!ks.length) { NEEDKEY = true; return null; }
+        const r = await fetch(URL0 + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('집계표 자료를 받지 못했어요 (' + r.status + ')');
+        const e = await r.json(), b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)); let txt = null, bad = null;
+        for (const k of ks) { try { const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(k), 'PBKDF2', false, ['deriveKey']), ky = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b(e.salt), iterations: 100000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); txt = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b(e.iv) }, ky, b(e.ct))); break; } catch (x) { bad = x; } }
+        if (txt == null) throw bad; D = JSON.parse(txt); AT = Date.now(); ERR = ''; NEEDKEY = false;
+      } catch (err) { if (err && err.name === 'OperationError') { NEEDKEY = true; ERR = '연결 열쇠가 맞지 않아요. 관리자용 링크 전체를 다시 붙여 넣어 주세요'; D = null; } else ERR = String((err && err.message) || err); }
+      finally { BUSY = null; } return D;
+    })(); return BUSY.then(x => { if (on()) render(); return x; });
+  }
+  function css() {
+    if (document.getElementById('otCss')) return; const st = document.createElement('style'); st.id = 'otCss'; st.textContent = `
+.ot{font-size:17px;color:var(--ink,#1d2327);word-break:keep-all;overflow-wrap:break-word}.ot .nw{white-space:nowrap}
+.ot-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 10px}.ot-head h2{font-size:22px;font-weight:800;margin:0}.ot-head .meta{flex:1;min-width:220px;font-size:15px;color:#3d464d;line-height:1.5}
+.ot-btn{min-height:54px;padding:0 18px;border-radius:10px;border:1px solid var(--line,#d5dbe0);background:#fff;font-size:16px;font-weight:700;cursor:pointer;color:#1d2327}.ot-btn:hover{border-color:#173f4b}.ot-btn.on,.ot-btn.main{background:#173f4b;color:#fff;border-color:#173f4b}
+.ot-bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.ot-now{border:1px solid #d5dbe0;border-left:6px solid #173f4b;background:#fff;border-radius:12px;padding:12px 16px;margin:0 0 12px;display:flex;gap:8px 28px;flex-wrap:wrap;align-items:baseline}.ot-now .l{font-size:15px;font-weight:700;color:#3d464d;margin-right:8px}.ot-now .v{font-size:21px;font-weight:800}.ot-now .red{color:#c62828}
+.ot-warn{background:#fff4e5;border:1px solid #f0b45a;color:#7a4a00;border-radius:10px;padding:10px 14px;margin:0 0 12px;font-weight:700;line-height:1.5}
+.ot-sheet{border:1px solid #d5dbe0;border-radius:12px;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch}.ot-sheet iframe{display:block;border:0;width:100%}
+.ot h3{font-size:19px;font-weight:800;margin:20px 0 8px;color:#1d2327;text-transform:none}.ot h3 small{font-size:15px;font-weight:600;color:#3d464d;margin-left:6px}
+.ot-t{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d5dbe0}.ot-t th{background:#173f4b;color:#fff;font-size:15px;font-weight:700;padding:9px 10px;text-align:left;white-space:nowrap}.ot-t td{border-top:1px solid #d5dbe0;padding:10px;vertical-align:middle;line-height:1.45}.ot-t .nm{font-size:18px;font-weight:800;white-space:nowrap}.ot-t .s{font-size:15px;color:#3d464d}.ot-t .d{font-size:20px;font-weight:800;color:#173f4b;white-space:nowrap}.ot-t .d.red{color:#c62828}
+.ot-g{height:12px;border-radius:99px;background:#e5e9ec;overflow:hidden;margin:4px 0;min-width:120px}.ot-g i{display:block;height:100%;background:#173f4b}.ot-g.full i{background:#2e7d32}
+.ot-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}.ot-day{border:1px solid #d5dbe0;border-radius:12px;background:#fff;padding:12px 16px}.ot-day b{display:block;font-size:21px;margin-bottom:4px}
+.ot-rule{background:#f3f7f8;border:1px solid #d5e1e4;border-radius:10px;padding:10px 14px 10px 34px;margin:0 0 4px;line-height:1.65}
+.ot-c{border:1px solid #d5dbe0;border-radius:12px;background:#fff;padding:12px 14px;margin:0 0 12px}.ot-c .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.ot-c .h b{font-size:20px}.ot-c .w{font-weight:700;margin:4px 0 6px}.ot-c .r{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #e5e9ec;padding:8px 0;align-items:center}.ot-c .r .q{font-size:20px;font-weight:800;white-space:nowrap}.ot-tag{display:inline-block;background:#b45309;color:#fff;border-radius:4px;font-size:13px;font-weight:700;padding:1px 6px;white-space:nowrap}
+.ot-lock{border:1px solid #d5dbe0;border-radius:12px;background:#fff;padding:20px;max-width:640px;line-height:1.6}.ot-lock input{width:100%;min-height:54px;font-size:17px;padding:0 12px;border:1px solid #9aa6ad;border-radius:10px;margin:10px 0}
+@media (max-width:820px){.fx-nav{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}#otPr{display:none}.ot-t thead{display:none}.ot-t,.ot-t tbody,.ot-t tr,.ot-t td{display:block;width:100%}.ot-t{border:0;background:none}.ot-t tr{border:1px solid #d5dbe0;border-radius:12px;background:#fff;margin:0 0 10px;padding:8px 14px}.ot-t td{border:0;padding:4px 0}.ot-t td[data-l]:before{content:attr(data-l);display:block;font-size:14px;font-weight:700;color:#3d464d}.ot-head .ot-btn{flex:1}.ot-bar .ot-btn{flex:1}}
+`; document.head.appendChild(st);
+  }
+  function lock() {
+    return '<div class="ot"><div class="ot-lock"><h2 style="margin:0 0 6px;font-size:22px">🔒 관리자 연결이 필요해요</h2><p style="margin:0">매입 단가가 들어 있어 관리자 연결이 된 기기에서만 열립니다. 업무 대시보드 관리자용 링크(카카오톡 「나와의 채팅」에 보관)를 한 번만 붙여 넣어 주세요. 다음부터는 바로 열립니다.</p>' + (ERR ? '<div class="ot-warn" style="margin-top:10px">' + esc(ERR) + '</div>' : '') + '<input id="otKey" type="password" autocomplete="off" placeholder="관리자용 링크 전체 붙여넣기"><button class="ot-btn main" id="otKeyGo">연결하기</button></div></div>';
+  }
+  const narrow = () => window.innerWidth <= 820;
+  function cards() {
+    return D.sups.map(o => { const r = D.timing.rows.find(x => x.key === o.sup); return '<div class="ot-c"><div class="h"><b>' + esc(o.sup) + '</b><span class="nw">' + won(o.amt) + '</span></div><div class="w">' + (r ? (r.d === D.today ? '오늘' : esc(r.dTxt)) + ' 발주 · ' + esc(r.st) : '') + '</div>' + o.items.map(i => '<div class="r"><div><b>' + esc(i.nm) + '</b>' + (i.chk ? ' <span class="ot-tag">실물 확인</span>' : '') + '<div style="font-size:15px;color:#3d464d">재고 ' + nf(i.inv) + esc(i.u) + ' · 모자람 ' + nf(i.k) + esc(i.u) + '</div></div><div class="q">' + nf(i.ord) + esc(i.u) + '</div></div>').join('') + '</div>'; }).join('') || '<div class="ot-c">모자라는 품목이 없습니다</div>';
+  }
+  function sheet() {
+    if (narrow() && !FULL) return '<div class="ot-c"><div class="h"><b>제품 재고</b></div>' + D.fin.map(f => '<div class="r"><div><b>' + esc(f.nm) + '</b><div style="font-size:15px;color:#3d464d">확정 출고 ' + esc(f.ord) + ' · 남는 양 ' + esc(f.after) + '</div></div><div class="q">' + esc(f.have) + '</div></div>').join('') + '</div>' + cards();
+    return '<div class="ot-sheet" id="otSheet"><iframe id="otFr" title="거래처별 발주 집계표" sandbox="allow-same-origin allow-modals"></iframe></div>';
+  }
+  function timing() {
+    const T = D.timing, core = T.rows.filter(r => r.kind === 'raw' || r.kind === 'truck'), goods = T.rows.filter(r => r.kind === 'goods' || r.kind === 'pack'), keep = T.rows.filter(r => r.kind === 'keep');
+    const pat = r => '<b class="nw">' + r.p26.n + '번</b> · 보통 ' + r.p26.gap + '일마다<div class="s">한 번에 ' + man(r.p26.amt) + (r.p26.near ? ' · 7일 안에 다시 받은 것 ' + r.p26.near + '번' : '') + '</div>';
+    return '<ol class="ot-rule"><li><b>생산에 쓸 양이 모자라면</b> 그날 바로 발주하고, 그 매입처의 부족분을 한꺼번에 넣습니다.</li><li><b>안전재고만 모자라면</b> 정기 발주일까지 모읍니다.</li><li><b>정기 발주일에 기준 금액이 안 되면</b> 다음 정기 발주일로 넘깁니다. 바게트번은 한 차(80박스)씩만 받습니다.</li></ol>'
+      + '<h3>원·부재료</h3><table class="ot-t"><thead><tr><th>매입처</th><th>2026년 실제</th><th>이렇게 발주</th><th>지금 모인 양</th><th>다음 발주일</th></tr></thead><tbody>' + core.map(r => '<tr><td><span class="nm">' + esc(r.key) + '</span></td><td data-l="2026년 실제">' + pat(r) + '</td><td data-l="이렇게 발주"><b>' + esc(r.rule) + '</b><div>' + esc(r.lot) + '</div><div class="s">' + esc(r.how) + '</div></td><td data-l="지금 모인 양"><div class="ot-g' + (r.pct >= 100 ? ' full' : '') + '"><i style="width:' + Math.min(100, r.pct || 0) + '%"></i></div><div class="s">' + esc(r.st) + '</div></td><td data-l="다음 발주일"><span class="d' + (r.d === D.today ? ' red' : '') + '">' + (r.d === D.today ? '오늘 ' : '') + esc(r.dTxt) + '</span>' + (r.alt && r.items ? '<div class="s">기준이 안 되면 ' + esc(r.altTxt) + '</div>' : '') + '</td></tr>').join('') + '</tbody></table>'
+      + '<h3>발주 달력</h3><div class="ot-days">' + T.days.slice(0, 6).map(x => '<div class="ot-day"><b>' + esc(x.t) + '</b>' + x.sups.map(esc).join('<br>') + '</div>').join('') + '</div>'
+      + '<h3>상품·생지·포장재 <small>안전재고 기준이 없어 2026년 입고 간격과 금액으로 잡은 추천</small></h3><table class="ot-t"><thead><tr><th>매입처</th><th>2026년 실제</th><th>이렇게 발주</th><th>다음 발주일</th></tr></thead><tbody>' + [...goods, ...keep].map(r => '<tr><td><span class="nm">' + esc(r.key) + '</span></td><td data-l="2026년 실제">' + pat(r) + '</td><td data-l="이렇게 발주"><b>' + esc(r.rule) + '</b> · ' + esc(r.lot) + (r.how ? '<div class="s">' + esc(r.how) + '</div>' : '') + '</td><td data-l="다음 발주일">' + (r.kind === 'keep' ? '<b class="nw">지금처럼</b>' : '<span class="d">' + esc(r.dTxt) + '</span>') + '</td></tr>').join('') + '</tbody></table>'
+      + '<h3>필요할 때만 발주 <small>한 해 1~7번 거래한 ' + T.spot.length + '곳</small></h3><div class="ot-c" style="line-height:1.7">' + T.spot.map(x => '<span class="nw">' + esc(x.nm) + ' ' + x.n + '번</span>').join(', ') + '</div>';
+  }
+  function render() {
+    css(); const box = $('#homeBox'); if (!box) return;
+    if (NEEDKEY || !key()) { box.innerHTML = fxNav('ordtable') + lock(); wire(); return; }
+    if (!D) { box.innerHTML = fxNav('ordtable') + '<div class="ot"><div class="ot-head"><h2>🧾 발주집계표</h2></div>' + (ERR ? '<div class="ot-warn">' + esc(ERR) + '</div><button class="ot-btn" id="otRe">↻ 다시 받기</button>' : '<p>자료를 받는 중입니다</p>') + '</div>'; wire(); return; }
+    const v = S.ui.otView === 'when' ? 'when' : 'sheet', h = D.timing.head, old = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) > D.today;
+    box.innerHTML = fxNav('ordtable') + '<div class="ot"><div class="ot-head"><h2>🧾 발주집계표</h2><div class="meta">' + esc(D.ver) + ' · ' + esc(D.built) + ' 계산 · ' + esc(D.baseDay) + ' 마감 재고 기준<br>매일 아침 06:30에 새로 계산합니다</div><button class="ot-btn" id="otRe">↻ 다시 받기</button><button class="ot-btn" id="otPr">🖨 인쇄</button></div>'
+      + (old ? '<div class="ot-warn">오늘 자료가 아직 올라오지 않았습니다. ' + esc(D.today) + ' 자료입니다.</div>' : '') + (ERR ? '<div class="ot-warn">' + esc(ERR) + '</div>' : '')
+      + '<div class="ot-now"><div><span class="l">오늘 발주</span><span class="v' + (h.now.length ? ' red' : '') + '">' + (h.now.length ? h.now.map(esc).join(', ') : '없음') + '</span></div>' + h.next.map(x => '<div><span class="l">' + esc(x.t) + '</span><span class="v">' + x.sups.map(esc).join(', ') + '</span></div>').join('') + '</div>'
+      + '<div class="ot-bar"><button class="ot-btn' + (v === 'sheet' ? ' on' : '') + '" data-otv="sheet">거래처별 집계표</button><button class="ot-btn' + (v === 'when' ? ' on' : '') + '" data-otv="when">언제 발주할까</button>' + (narrow() && v === 'sheet' ? '<button class="ot-btn" id="otFull">' + (FULL ? '카드로 보기' : '표 전체 보기') + '</button>' : '') + '</div>' + (v === 'when' ? timing() : sheet()) + '</div>';
+    wire();
+  }
+  function fit() { const f = document.getElementById('otFr'), w = document.getElementById('otSheet'); if (!f || !w || !f.contentDocument || !f.contentDocument.getElementById('pg')) return; const p = f.contentDocument.getElementById('pg'), base = 198 / 25.4 * 96; let z = Math.min(1.75, (w.clientWidth - 2) / base); if (narrow()) z = Math.max(z, 0.9); p.style.zoom = z; p.style.margin = '3mm'; f.style.width = narrow() ? Math.ceil(base * z) + 'px' : '100%'; f.contentDocument.body.style.cssText = 'display:flex;justify-content:center'; f.style.height = Math.ceil(p.getBoundingClientRect().height + 24 * z) + 'px'; }
+  function frame(f) { const d = f.contentDocument; d.open(); d.write(D.html.replace('</style>', '@media print{body{display:block!important}#pg{zoom:1!important;margin:9mm!important}}</style>')); d.close(); const p = d.getElementById('pg'); if (p && D.fit) { p.style.setProperty('--s', D.fit.s); p.style.setProperty('--p', D.fit.p + 'px'); } }
+  function wire() {
+    const g = $('#otKeyGo'); if (g) g.onclick = () => { const k = pick($('#otKey').value); if (!k) return toast('링크에서 연결 열쇠를 찾지 못했어요. 링크 전체를 붙여 넣어 주세요'); try { localStorage.setItem(LK, k); } catch (e) { } NEEDKEY = false; ERR = ''; render(); load(true); };
+    const re = $('#otRe'); if (re) re.onclick = () => { toast('새 자료를 받는 중입니다'); load(true).then(d => { if (d && !ERR) toast('새 자료를 받았어요 (' + D.built + ' 계산)'); }); };
+    const pr = $('#otPr'); if (pr) pr.onclick = () => { let f = document.getElementById('otFr'); if (!f) { f = document.createElement('iframe'); f.id = 'otFrP'; f.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;height:1123px;border:0'; const o = document.getElementById('otFrP'); if (o) o.remove(); document.body.appendChild(f); frame(f); } setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); }, 300); };
+    const fu = $('#otFull'); if (fu) fu.onclick = () => { FULL = !FULL; render(); };
+    $$('#homeBox [data-otv]').forEach(b => b.onclick = () => { S.ui.otView = b.dataset.otv; save(); render(); });
+    const nb = document.querySelector('#homeBox .fx-nav button.on'); if (nb && narrow()) nb.parentElement.scrollLeft = Math.max(0, nb.offsetLeft - 60);
+    const f = $('#otFr'); if (f) { frame(f); fit(); setTimeout(fit, 400); }
+  }
+  let rz = 0; window.addEventListener('resize', () => { if (on() && D) { clearTimeout(rz); rz = setTimeout(fit, 200); } });
+  const ICO = '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>';
+  const _hi = homeItems; homeItems = function () { const it = _hi.apply(this, arguments), at = it.findIndex(x => x[0] === 'order2w'); it.splice(at < 0 ? it.length : at + 1, 0, ['ordtable', '발주집계표', ICO]); return it; };
+  const _nav = fxNav; fxNav = function (cur) { const h = _nav.call(this, cur), btn = '<button data-fxgo="ordtable" class="' + (cur === 'ordtable' ? 'on' : '') + '">🧾 발주집계표</button>', i = h.indexOf('<button data-fxgo="night"'); return i < 0 ? h.replace(/<\/div>$/, btn + '</div>') : h.slice(0, i) + btn + h.slice(i); };
+  const _rh = renderHome; renderHome = function () { if ((S.ui.homeTab || 'home') === 'ordtable') { if (!D || Date.now() - AT > 5 * 60e3) load(); render(); return; } return _rh.apply(this, arguments); };
+  css(); window.__ordT = { load, render };
+})(); } catch (e) { console.warn('v316 발주집계표', e); }
 </script>
 <script>
 /* ═══════════════════════════════════════════════════════════════════════
