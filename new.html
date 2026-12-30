@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FAF6F0">
+<title>빵을그리다 통합 재고관리</title>
+<link rel="apple-touch-icon" href="admin_192.png">
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#FAF6F0;font-family:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;color:#2B1D14}
+.ld{text-align:center;padding:24px;font-size:17px;line-height:1.7;word-break:keep-all}
+.ld img{width:64px;height:64px;border-radius:14px;display:block;margin:0 auto 14px}
+.ld b{display:block;font-size:25px;margin-bottom:4px}
+.ld button{margin-top:16px;min-height:54px;padding:8px 24px;font-size:17px;font-weight:700;border-radius:8px;border:0;background:#8B5A35;color:#fff}
+</style>
+</head>
+<body>
+<div class="ld" id="ld"><img src="brand_logo.png" alt=""><b>빵을그리다 통합 재고관리</b>불러오는 중입니다.</div>
+<script>
+/* 빵을그리다 통합 재고관리 새 화면 (new.html, 2026-12-31 v401 조조)
+   - index.html(기능·자료·로그인)을 그대로 불러오고 nx_shell.js / nx_shell.css(메뉴·머리글·모아 보는 화면)를 붙인다.
+   - index.html이 바뀌면 이 화면도 자동으로 최신이 된다. index.html은 이 파일 때문에 바뀌지 않는다. */
+window.WR_NEW = true;
+(function () {
+  function fail() { document.getElementById('ld').innerHTML = '<b>빵을그리다 통합 재고관리</b>인터넷 연결을 확인한 뒤 다시 열어 주세요.<br><button onclick="location.reload()">다시 열기</button>'; }
+  function get(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).catch(function () { return caches.match('./' + u).then(function (r) { if (!r) throw 0; return r.text(); }); }); }
+  Promise.all([get('index.html'), get('nx_shell.js'), get('nx_shell.css')]).then(function (a) {
+    var t = a[0], s = t.indexOf('<script type="text/plain" id="app-code">'), e = s < 0 ? -1 : t.indexOf('</' + 'script>', s);
+    if (s < 0 || e < 0) throw 0;
+    t = t.slice(0, e) + '\n' + a[1] + '\n' + t.slice(e);
+    t = t.replace(/<head>/i, function () { return '<head><script>window.WR_NEW=true<\/script>'; }).replace(/<\/head>/i, function () { return '<style id="nxCss">' + a[2] + '</style></head>'; });
+    document.open(); document.write(t); document.close();
+  }).catch(fail);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
