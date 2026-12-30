@@ -7,7 +7,7 @@
    ══════════════════════════════════════════════════════════════════════════ */
 (function () {
   if (!window.WR_NEW || window.__nx) return;
-  const NX_VER = '402', NX_BUILT = '2026-12-31 08:29';
+  const NX_VER = '403', NX_BUILT = '2026-12-31 08:38';
   const NX = window.__nx = { ver: NX_VER, r: 'today', own: true, base: '', d: null, f: {}, busy: false };
   const $q = (s, r) => (r || document).querySelector(s), $a = (s, r) => [...(r || document).querySelectorAll(s)];
   const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -633,4 +633,6 @@ ${x.exs ? `<div class="nx-sec"><h3>소비기한</h3><table class="nx-t"><tbody>$
   try { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css'; document.head.appendChild(l); } catch (e) {}
   secs(); document.documentElement.classList.add('nx'); const k0 = location.hash.replace('#/', '');
   NX.r = RT[k0] ? k0 : 'today'; nav(NX.r, { back: 1 }); try { history.replaceState({ nx: NX.r }, '', '#/' + NX.r); } catch (e) {}
+  /* 새 화면이 그려진 뒤에 「불러오는 중」 덮개를 걷는다 (new.html v403) */
+  requestAnimationFrame(() => requestAnimationFrame(() => { const h = document.getElementById('nxHold'); if (h) h.remove(); })); setTimeout(() => { const h = document.getElementById('nxHold'); if (h) h.remove(); }, 1500);
 })();

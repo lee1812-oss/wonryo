@@ -17,7 +17,7 @@ body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:c
 <body>
 <div class="ld" id="ld"><img src="brand_logo.png" alt=""><b>빵을그리다 통합 재고관리</b>불러오는 중입니다.</div>
 <script>
-/* 빵을그리다 통합 재고관리 새 화면 (new.html, 2026-12-31 v402 조조)
+/* 빵을그리다 통합 재고관리 새 화면 (new.html, 2026-12-31 v403 조조)
    - index.html(기능·자료·로그인)을 그대로 불러오고 nx_shell.js / nx_shell.css(메뉴·머리글·모아 보는 화면)를 붙인다.
    - index.html이 바뀌면 이 화면도 자동으로 최신이 된다. index.html은 이 파일 때문에 바뀌지 않는다. */
 window.WR_NEW = true;
@@ -28,7 +28,12 @@ window.WR_NEW = true;
     var t = a[0], s = t.indexOf('<script type="text/plain" id="app-code">'), e = s < 0 ? -1 : t.indexOf('</' + 'script>', s);
     if (s < 0 || e < 0) throw 0;
     t = t.slice(0, e) + '\n' + a[1] + '\n' + t.slice(e);
-    t = t.replace(/<head>/i, function () { return '<head><script>window.WR_NEW=true<\/script>'; }).replace(/<\/head>/i, function () { return '<style id="nxCss">' + a[2] + '</style></head>'; });
+    t = t.replace(/<head>/i, function () { return '<head><style>html{background:#F5F5F4}</style><script>window.WR_NEW=true<\/script>'; }).replace(/<\/head>/i, function () { return '<style id="nxCss">' + a[2] + '</style></head>'; });
+    /* v403: 새 화면이 다 그려질 때까지 같은 「불러오는 중」 화면으로 덮는다. 로그인 창(.wlock-ov)은 그 위에 보인다. 걷는 곳은 nx_shell.js 맨 끝.
+       새 화면이 어떤 까닭으로 안 떠도 갇히지 않게, 로그인 창 없이 15초가 지나면 스스로 걷는다. */
+    var hs = '<style id="nxHoldCss">#nxHold{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:#F5F5F4;font-family:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;color:#2B1D14}#nxHold .ld{text-align:center;padding:24px;font-size:17px;line-height:1.7;word-break:keep-all}#nxHold img{width:64px;height:64px;border-radius:14px;display:block;margin:0 auto 14px}#nxHold b{display:block;font-size:25px;margin-bottom:4px}.wlock-ov{z-index:2147483001!important}body:has(>.wlock-ov) #nxHold .ld{visibility:hidden}</style>';
+    var hb = '<div id="nxHold"><div class="ld"><img src="brand_logo.png" alt=""><b>빵을그리다 통합 재고관리</b>불러오는 중입니다.</div></div><script>(function(){var n=0,t=setInterval(function(){var h=document.getElementById("nxHold");if(!h){clearInterval(t);return}n=document.querySelector(".wlock-ov")?0:n+1;if(n>30){h.remove();clearInterval(t)}},500)})()<\/script>';
+    t = t.replace(/<\/head>/i, function () { return hs + '</head>'; }).replace(/<body[^>]*>/i, function (m) { return m + hb; });
     document.open(); document.write(t); document.close();
   }).catch(fail);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
