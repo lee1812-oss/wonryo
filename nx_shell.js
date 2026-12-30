@@ -7,7 +7,7 @@
    ══════════════════════════════════════════════════════════════════════════ */
 (function () {
   if (!window.WR_NEW || window.__nx) return;
-  const NX_VER = '401', NX_BUILT = '2026-12-31 06:10';
+  const NX_VER = '402', NX_BUILT = '2026-12-31 08:27';
   const NX = window.__nx = { ver: NX_VER, r: 'today', own: true, base: '', d: null, f: {}, busy: false };
   const $q = (s, r) => (r || document).querySelector(s), $a = (s, r) => [...(r || document).querySelectorAll(s)];
   const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -147,7 +147,7 @@
   }
   function after() {
     const r = RT[NX.r]; if (!r) return;
-    if (r.own) view(r.k); tidy();
+    if (r.own) view(r.k); tidy(); extra();
     if (!NX.d || Date.now() - NX.at > 5 * 60e3) load();
     const h = $q('#nxHead'); if (h) document.documentElement.style.setProperty('--nx-ph', h.offsetHeight + 'px');
   }
@@ -170,14 +170,13 @@
     const nb = parseInt(($q('#nbCnt') || {}).textContent) || 0, tc = parseInt(($q('#tcCnt') || {}).textContent) || 0;
     const key = [s.lv, s.t, sh, nb, tc].join('|'); if (el.dataset.k === key) return; el.dataset.k = key;
     const logo = ($q('#brandLogo') || {}).src || 'brand_logo.png';
-    el.innerHTML = `<button class="nx-brand" data-x="home" title="새로 받아 첫 화면으로"><img alt="" src="${E(logo)}"><span><b>빵을그리다 통합 재고관리</b><small>v${NX_VER} · ${NX_BUILT} 업데이트</small></span></button>
-<button class="nx-find" data-x="find" title="찾기 (단축키 /)">${I.find}<span>품목, 거래처, 화면 이름으로 찾기</span><kbd>/</kbd></button>
-<div class="nx-tools"><button class="nx-tool" data-x="sync" title="이카운트 재고를 마지막으로 확인한 때 · 누르면 자세히"><i class="nx-dot ${s.lv}"></i>이카운트 <span class="t">${s.t}</span></button>
-<button class="nx-tool" data-x="share" title="기기 사이 공유 · 누르면 입력 내역"><i class="nx-dot ${sh}"></i>기기 공유</button>
-<button class="nx-tool" data-x="notice" title="전달사항">${I.bell}<span class="t">전달사항</span>${nb ? `<i class="n" style="font-style:normal">${nb}</i>` : ''}</button>
+    el.innerHTML = `<button class="nx-brand mb" data-x="home" title="새로 받아 첫 화면으로"><img alt="" src="${E(logo)}"><span><b>빵을그리다 통합 재고관리</b><small>v${NX_VER} · ${NX_BUILT} 업데이트</small></span></button>
+<div class="nx-tabs" id="nxTabs" role="tablist">${NX.tabs || ''}</div>
+<button class="nx-find" data-x="find" title="찾기 (단축키 /)">${I.find}<span>품목, 거래처, 화면 찾기</span><kbd>/</kbd></button>
+<div class="nx-tools"><button class="nx-tool" data-x="notice" title="전달사항">${I.bell}<span class="t">전달사항</span>${nb ? `<i class="n" style="font-style:normal">${nb}</i>` : ''}</button>
 <button class="nx-tool" data-x="chat" title="사내 대화">${I.chat}<span class="t">대화</span>${tc ? `<i class="n" style="font-style:normal">${tc}</i>` : ''}</button>
 <button class="nx-tool" data-x="bot" title="빵봇에게 묻기">${I.bot}<span class="t">빵봇</span></button>
-<button class="nx-tool k" data-x="help" title="이 화면 쓰는 법">${I.help}<span class="t">쓰는 법</span></button></div>`;
+<button class="nx-tool k" data-x="help" title="이 화면 쓰는 법">${I.help}<span class="t">쓰는 법</span></button></div>`; side_();
   }
   const hit = s => { const b = $q(s); if (b) b.click(); };
   function act(x) {
@@ -189,7 +188,9 @@
   function side_() {
     const cur = (RT[NX.r] || RT.today).g.k, b = BD();
     const m = g => `<button class="nx-m${g.k === cur ? ' on' : ''}" data-g="${g.k}">${g.st ? `<span class="st">${g.st}</span>` : g.ic}<span>${g.n}</span>${b[g.k] && g.k !== 'today' ? `<span class="bd${b[g.k].r ? ' r' : ''}" title="할 일 ${b[g.k].n}가지">${b[g.k].n}</span>` : ''}</button>`;
-    $q('#nxSide').innerHTML = m(G[0]) + `<div class="nx-sg">일의 순서</div><div class="nx-flow">${FLOW.map(m).join('')}</div><div class="nx-sg">살펴보기</div>${G.filter(g => !g.st && g.k !== 'today' && !g.low).map(m).join('')}<div class="nx-sb">${m(G[9])}<button class="nx-m" data-x="map">${I.map}<span>전체 메뉴</span></button><button class="nx-m" data-x="old">${I.old}<span>예전 화면으로</span></button></div>`;
+    const sy = syncState(); let sh = ''; try { sh = S.share && (S.share.err || S.share.pushErr) ? 'w' : ''; } catch (e) {} const logo = ($q('#brandLogo') || {}).src || 'brand_logo.png';
+    $q('#nxSide').innerHTML = `<button class="nx-brand" data-x="home" title="새로 받아 첫 화면으로"><img alt="" src="${E(logo)}"><span><b>빵을그리다<br>통합 재고관리</b><small>v${NX_VER} · ${NX_BUILT} 업데이트</small></span></button>` + m(G[0]) + `<div class="nx-sg">일의 순서</div><div class="nx-flow">${FLOW.map(m).join('')}</div><div class="nx-sg">살펴보기</div>${G.filter(g => !g.st && g.k !== 'today' && !g.low).map(m).join('')}${m(G[9])}
+<div class="nx-sb"><button class="nx-sy" data-x="sync" title="이카운트 재고를 마지막으로 확인한 때 · 누르면 자세히"><i class="nx-dot ${sy.lv}"></i><span><b>이카운트 재고 ${sy.t}</b><small>${sy.at ? hm(sy.at) + ' 확인' : '확인 기록 없음'}</small></span></button><div class="nx-sf"><button data-x="map">전체 메뉴</button><button data-x="share"><i class="nx-dot ${sh}"></i>기기 공유</button><button data-x="old">예전 화면</button></div></div>`;
   }
   function bot_() {
     const cur = (RT[NX.r] || RT.today).g.k; const L = [['today', '오늘', I.today], ['stock', '재고', I.box], ['in', '입고', I.in], ['count', '실사', I.cnt]];
@@ -197,12 +198,14 @@
   }
   function head_(r, g) {
     const h = $q('#nxHead'), i = FLOW.indexOf(g), prev = i > 0 && FLOW[i - 1], next = i >= 0 && FLOW[i + 1]; const cur = r.tabOf || r.k;
-    const tabs = g.t.length > 1 ? `<div class="nx-tabs" role="tablist">${g.t.map(t => `<button data-r="${t.k}" role="tab" aria-selected="${t.k === cur}" class="${t.k === cur ? 'on' : ''}">${t.n}</button>`).join('')}</div>` : '';
+    NX.tabs = g.t.length > 1 ? g.t.map(t => `<button data-r="${t.k}" role="tab" aria-selected="${t.k === cur}" class="${t.k === cur ? 'on' : ''}">${t.n}</button>`).join('') : `<span class="nx-dt">${+TD().slice(5, 7)}월 ${+TD().slice(8)}일 ${WD[P(TD()).getDay()]}요일</span>`;
+    const tb = $q('#nxTabs'); if (tb) tb.innerHTML = NX.tabs; const tabs = g.t.length > 1 ? `<div class="nx-tabs mb">${NX.tabs}</div>` : '';
     const sub = cur === 'exp' ? `<div class="nx-sub nx-chips">${[['exp', '모아 보기'], ['o_raw_fifo', '원료 입고분 자세히'], ['o_fin_expiry', '완제품 조치 적기']].map(([k, n]) => `<button class="nx-chip${r.k === k ? ' on' : ''}" data-r="${k}">${n}</button>`).join('')}</div>` : '';
-    const t = r.k === 'today' ? `${+TD().slice(5, 7)}월 ${+TD().slice(8)}일 ${WD[P(TD()).getDay()]}요일` : (r.isOld ? r.n : g.n === r.n ? r.n : r.n);
-    h.innerHTML = `<div class="nx-h1"><h1>${E(t)}</h1><p>${E(r.d)}</p><div class="nx-nav2">${prev ? `<button class="nx-step" data-g="${prev.k}" title="앞 단계"><span style="transform:scaleX(-1);display:inline-flex">${I.next}</span><span class="lb">${prev.st}. ${prev.n}</span></button>` : ''}${next ? `<button class="nx-step" data-g="${next.k}" title="다음 단계"><span class="lb">다음 ${next.st}. ${next.n}</span>${I.next}</button>` : ''}</div></div>${tabs}${sub}`;
+    let hl = null; if (r.own && NX.d) { try { hl = HL[r.k] && HL[r.k](NX.d); } catch (e) { console.warn('nx hl', e); } }
+    h.className = r.own ? 'own' : 'leg';
+    h.innerHTML = `${tabs}<div class="nx-h1"><div class="tt"><div class="eb">${g.st ? `<i>${g.st}</i>` : ''}${E(g.n)}${g.n !== r.n ? `<span>${E(r.n)}</span>` : ''}</div><h1>${E(hl ? hl[0] : r.k === 'today' ? '오늘 재고를 모으고 있습니다' : r.n)}</h1><p>${E(hl && hl[1] || r.d)}</p></div><div class="nx-nav2">${next ? `<button class="nx-step" data-g="${next.k}" title="다음 단계"><span class="lb">다음 단계 ${next.st}. ${next.n}</span>${I.next}</button>` : ''}</div></div>${sub}`;
     if (NX.wk) h.querySelector('.nx-nav2').before(NX.wk);
-    const on = $q('.nx-tabs .on', h); if (on) { const p = on.parentNode; if (on.offsetLeft + on.offsetWidth > p.clientWidth) p.scrollLeft = on.offsetLeft - 20; }
+    [$q('#nxTabs .on'), $q('.nx-tabs .on', h)].forEach(on => { if (!on) return; const p = on.parentNode; if (on.offsetLeft + on.offsetWidth > p.clientWidth) p.scrollLeft = on.offsetLeft - 20; });
   }
 
   /* ── 4. 자료 모으기 (모두 이미 있는 자료를 읽기만 함) ── */
@@ -215,14 +218,14 @@
       for (let i = 0; i < 24 && !insp(); i++) await new Promise(r => setTimeout(r, 300));
       NX.d = build(); NX.at = Date.now(); if (!NX.d.insp && (NX.tryI = (NX.tryI || 0) + 1) < 12) setTimeout(() => { if (insp()) load(); else NX.tryT = setTimeout(load, 8000); }, 4000);
     } catch (e) { NX.err = String(e && e.message || e); console.warn('nx build', e); }
-    NX.busy = false; const r = RT[NX.r]; if (r && r.own && !typing()) view(r.k); try { side_(); } catch (e) {}
+    NX.busy = false; const r = RT[NX.r]; if (r && r.own && !typing()) view(r.k); try { head_(r, r.g); side_(); extra(); } catch (e) { console.warn('nx', e); }
   }
   NX.load = load;
   const typing = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('#nxView'); };
   function insp() { try { const f = $q('#inspFrame'); const w = f && f.contentWindow; const e = w && w.eval('typeof entries!=="undefined"?entries:null'); return Array.isArray(e) && e.length ? e : null; } catch (e) { return null; } }
   function build() {
     const D = { today: TD(), F: null, raw: [], fin: [], items: [], todo: [] }; const F = D.F = (FAC && FAC.factory) || null; const T = D.today;
-    D.saf = (LS('wonryo_saf_v1') || {}).d || null; try { D.when = __o2w.when(); } catch (e) {} D.insp = insp();
+    D.saf = (LS('wonryo_saf_v1') || {}).d || null; if (D.saf && D.saf.fin) D.saf = Object.assign({}, D.saf, { fin: D.saf.fin.map(x => pulled(x, D.today)) }); try { D.when = __o2w.when(); } catch (e) {} D.insp = insp();
     let fsn = null; try { fsn = JSON.parse(localStorage.getItem(FIN_STATE_KEY) || 'null'); } catch (e) {} D.fs = fsn;
     const lots = F && F.rawbuy && F.rawbuy.lots && F.rawbuy.lots.items || {}; D.lots = lots;
     const safR = {}; (D.saf && D.saf.raws || []).forEach(x => safR[x.code] = x);
@@ -254,12 +257,18 @@
         const ex = exM[it.name]; if (ex) { const ds = ex.map(e => expOf(e)).filter(Boolean).sort(); if (ds[0]) { o.expd = ds[0]; o.exp = gap(ds[0], T); } o.exs = ex; }
         let lv = 'g', why = '여유'; const zero = !(v > 0) && !(ss > 0);
         if (ex && ex.some(e => e.t === 'expired') || (o.exp != null && o.exp < 0 && v > 0)) { lv = 'r'; why = '소비기한 지남'; } else if (s3 && s3.after != null && s3.after < 0) { lv = 'r'; why = '주문보다 부족'; } else if (ss > 0 && !(v > 0)) { lv = s3 || cr ? 'r' : 'o'; why = v == null ? '실물 안 셈' : '재고 없음'; } else if (ss > 0 && v < ss) { lv = (s3 && s3.lack > 0) ? 'r' : 'o'; why = '안전재고 아래'; } else if (s3 && s3.lack > 0) { lv = 'o'; why = '주문 나가면 부족'; } else if (o.exp != null && o.exp <= 30 && v > 0) { lv = 'o'; why = '소비기한 ' + o.exp + '일'; } else if (zero) { lv = 's'; why = '재고 없음'; } else if (!(ss > 0)) { lv = 's'; why = '기준 없음'; }
-        o.lv = lv; o.why = why; o.zero = zero && !(sys < 0); o.neg = sys != null && sys < 0; D.fin.push(o);
+        o.lv = lv; o.why = why; o.zero = zero && o.lv === 's' && !(sys < 0); o.neg = sys != null && sys < 0; D.fin.push(o);
       });
     }
-    D.raw.forEach(o => { o.neg = o.sys != null && o.sys < -0.9; o.zero = Math.abs(o.sys || 0) < 1 && !o.ord; });
+    D.raw.forEach(o => { o.neg = o.sys != null && o.sys < -0.9; o.zero = o.lv === 's' && Math.abs(o.sys || 0) < 1 && !o.ord; });
     D.items = D.raw.concat(D.fin);
     D.inb = inbound(D); D.todo = todos(D); return D;
+  }
+  /* 실물을 셀 때 이미 빼 둔 주문(공장 현황의 pulled)은 안전재고 계산에서 한 번 더 빼지 않는다 */
+  function pulled(x, T) {
+    try { const R = (FAC.stock.rows || []).filter(r => r.nm === x.nm), C = (FAC.stock.core && FAC.stock.core.items || []).filter(r => r.nm === x.nm); const ls = []; R.forEach(r => (r.lines || []).forEach(l => ls.push(l))); C.forEach(c => { if (c.next && !ls.some(l => l.d === c.next.d && l.c === c.next.c)) ls.push(c.next); });
+      const q = (x.orders || []).filter(o => o.d >= T && ls.some(l => l.st === 'pulled' && l.d === o.d && Number(l.box) === Number(o.q))).reduce((a, o) => a + Number(o.q), 0); if (!q) return x; const af = x.after + q, lk = Math.max(0, Math.round(((x.finT || 0) - af) * 10) / 10);
+      return Object.assign({}, x, { pulled: q, ord: x.ord - q, after: af, lack: lk, prodNeed: x.unit === x.prodUnit ? lk : x.prodNeed }); } catch (e) { return x; }
   }
   /* 물건이 나가지 않는 전표(수수료 등)는 출고에서 뺀다 */
   function shipDays() { const FEE = /수수료|컨설팅|운송비|택배비|배송비/; return (FAC && FAC.delivery && FAC.delivery.days || []).map(x => { const c = x.custs.filter(u => !((u.top || []).length && u.kinds <= u.top.length && u.top.every(t => FEE.test(t)))); return Object.assign({}, x, { custs: c, qty: c.reduce((a, u) => a + (Number(u.qty) || 0), 0) }); }); }
@@ -290,7 +299,8 @@
     const s = syncState(); if (s.lv === 'r') p('r', '연결', `이카운트 재고가 ${s.t}부터 멈춰 있습니다`, '화면의 전산 숫자가 지금과 다를 수 있습니다. 사무실 PC의 이카운트 전송기를 확인해 주세요.', 'all');
     const sf = D.saf; if (sf) {
       const a = (sf.fin || []).filter(x => x.lack > 0); const sh = a.filter(x => x.after < 0); if (sh.length) p('r', '생산', `주문보다 모자란 제품 ${sh.length}가지`, j(sh.map(x => `${x.nm} 주문에 ${N(-x.after)}${x.unit} 부족${x.outDay ? ' (' + mdw(x.outDay) + ' 출고부터)' : ''}, 안전재고까지 만들 양 ${N(x.prodNeed)}${x.prodUnit}`), 3), 'safety');
-      const lo = a.filter(x => !(x.after < 0)); if (lo.length) p('o', '생산', `안전재고 아래인 제품 ${lo.length}가지`, j(lo.map(x => `${x.nm} ${N(x.prodNeed)}${x.prodUnit}`), 3) + ' 더 만들기', 'safety');
+      const lo = a.filter(x => !(x.after < 0)); const pu = lo.filter(x => x.pulled); if (lo.length) p('o', '생산', `안전재고 아래인 제품 ${lo.length}가지`, j(lo.map(x => `${x.nm} ${N(x.prodNeed)}${x.prodUnit}`), 3) + ' 더 만들기' + (pu.length ? ` · ${pu.map(x => `${x.nm} 주문 ${N(x.pulled)}${x.unit}`).join(', ')}는 이미 빼 둔 것으로 계산` : ''), 'safety');
+      const dg = FAC && FAC.plan && FAC.plan.dough, ds = dg && (dg.roll || []).find(x => x.d >= t0 && x.left < 0); if (ds) p('r', '발주', `${dg.nm}${ga(dg.nm)} ${ds.d === t0 ? '오늘' : mdw(ds.d)}부터 모자랄 것으로 계산됩니다`, `실물 ${N(dg.phys)}봉에서 출고 ${N(ds.out)}봉, 생산 제안분 ${N(ds.use)}봉을 빼면 모자랍니다. 정기 입고 ${mdw(dg.nextIn)} 전에 ${dg.extra ? mdw(dg.extraDay) + ' 추가 입고 ' + N(dg.extra) + '봉이 되는지 ' : ''}거래처에 확인이 필요합니다`, 'order');
       const rw = (sf.raws || []).filter(x => x.judge === '부족'); if (rw.length) p('r', '발주', `모자란 원료 ${rw.length}가지`, j(rw.map(x => nmc(x.nm)), 4), 'order');
       const ck = (sf.raws || []).filter(x => x.judge === '확인 필요'); if (ck.length) p('o', '재고', `실물을 다시 봐야 하는 원료 ${ck.length}가지`, j(ck.map(x => nmc(x.nm)), 3), 'safety');
     }
@@ -316,6 +326,7 @@
   function view(k) {
     const el = $q('#nxView'); if (!el || !V[k]) return;
     if (!NX.d && k !== 'oldv') { el.innerHTML = `<div class="nx-card nx-empty">${NX.err ? E(NX.err) + '<br><br><button class="nx-b" data-x2="reload">다시 받기</button>' : '자료를 모으고 있습니다. 잠시만 기다려 주세요.'}</div>`; return; }
+    try { const h = $q('#nxHead.own h1'), t = HL[k] && HL[k](NX.d); if (h && t) h.textContent = t[0]; } catch (e) {}
     try { el.innerHTML = V[k](NX.d); } catch (e) { console.error('nx view', k, e); el.innerHTML = `<div class="nx-card nx-empty">이 화면을 그리지 못했습니다. (${E(e.message)})<br><br><button class="nx-b" data-x2="reload">다시 받기</button></div>`; }
     
   }
@@ -332,23 +343,73 @@
     const w = D.when && D.when.days && D.when.days.find(x => x.d >= T); const sf = D.saf || {}; const pl = FAC && FAC.plan; const pd = pl && (pl.daily || []).find(x => x.d === T); const dv = shipDays().find(x => x.date === T); const lc = lastAcc();
     const nin = D.inb ? D.inb.ls.filter(o => gap(T, o.d) <= 14 && o.st === 'none').length : null; const red = D.items.filter(x => x.lv === 'r').length; let nf = T; while (P(nf).getDay() !== 5) nf = add(nf, 1);
     const last = D.inb && D.inb.ls[0];
+    const big = (a, b) => [a, b || '']; const pq = pd && pd.items && pd.items.reduce((a, x) => a + (Number(x.q) || 0), 0);
+    const wn = d => WD[P(d).getDay()] + '요일';
     const fl = [
-      ['buy', '발주', w ? (w.d === T ? '오늘 발주' : mdw(w.d)) : '일정 없음', w ? w.sups.slice(0, 2).join(', ') + (w.sups.length > 2 ? ' 외 ' + (w.sups.length - 2) + '곳' : '') : ''],
-      ['in', '입고', D.inb && D.inb.has ? (nin ? `일지 없음 ${nin}건` : '모두 확인') : '확인 중', last ? `마지막 입고 ${mdw(last.d)}` : '', nin ? 'red' : ''],
-      ['stock', '재고', `조치할 품목 ${red}`, `원료 ${D.raw.filter(x => x.lv === 'r').length} · 생지·완제품 ${D.fin.filter(x => x.lv === 'r').length}`, red ? 'red' : ''],
-      ['make', '생산', pd && pd.items && pd.items.length ? pd.items.map(x => x.nm + ' ' + x.q).slice(0, 2).join(', ') : '제안 없음', pd ? '오늘 생산 제안 (박스)' : '오늘은 생산 제안이 없습니다'],
-      ['out', '출고', dv && dv.custs.length ? `${dv.custs.length}곳` : '없음', dv && dv.custs.length ? `모두 ${N0(dv.qty)}개` : '오늘 출고 전표가 없습니다'],
-      ['count', '실사', nf === T ? '오늘' : mdw(nf), isH(nf) ? '휴일입니다. 날짜를 정해 주세요' : lc ? `지난 실사 ${lc.n}가지 중 ${lc.ok}가지 맞음` : '실사 기록 없음']];
-    const days = []; for (let i = 0; i < 7; i++) { const d = add(T, i); const it = []; const o = D.when && D.when.days && D.when.days.find(x => x.d === d); if (o) it.push(['발주', o.sups.slice(0, 3).join(', ') + (o.sups.length > 3 ? ' 외 ' + (o.sups.length - 3) + '곳' : '')]); const p = pl && (pl.daily || []).find(x => x.d === d); if (p && p.items && p.items.length) it.push(['생산', p.items.map(x => x.nm + ' ' + x.q).join(', ')]); const s = shipDays().find(x => x.date === d); if (s && s.custs.length) it.push(['출고', s.custs.length + '곳 · ' + N0(s.qty) + '개']); if (P(d).getDay() === 5) it.push(['실사', '원료 실사']); const hd = (FAC && FAC.stock && FAC.stock.holidays || []).find(x => x.d === d); if (hd) it.unshift(['휴일', hd.n]); if (it.length) days.push([d, it]); }
+      ['buy', '발주', w ? (w.d === T ? big('오늘') : big(md(w.d), wn(w.d))) : big('없음'), w ? w.sups.slice(0, 2).join(', ') + (w.sups.length > 2 ? ' 외 ' + (w.sups.length - 2) + '곳' : '') : '정기 발주일이 없습니다'],
+      ['in', '입고', D.inb && D.inb.has ? big(nin, '건') : big('…'), D.inb && D.inb.has ? (nin ? '2주 안 검사 일지 안 보임' : '2주 안 입고 모두 검사함') : '검사 일지를 받는 중', nin ? 'red' : ''],
+      ['stock', '재고', big(red, '가지'), `바로 볼 품목 · 원료 ${D.raw.filter(x => x.lv === 'r').length}, 제품 ${D.fin.filter(x => x.lv === 'r').length}`, red ? 'red' : ''],
+      ['make', '생산', pq ? big(N(pq), '박스') : big('없음'), pq ? '오늘 제안 · ' + pd.items.map(x => x.nm).slice(0, 2).join(', ') + (pd.items.length > 2 ? ' 외 ' + (pd.items.length - 2) : '') : '오늘은 생산 제안이 없습니다'],
+      ['out', '출고', dv && dv.custs.length ? big(dv.custs.length, '곳') : big('없음'), dv && dv.custs.length ? `오늘 모두 ${N0(dv.qty)}개` : '오늘 출고 전표가 없습니다'],
+      ['count', '실사', nf === T ? big('오늘') : big(md(nf), wn(nf)), isH(nf) ? '휴일이라 날짜를 정해 주세요' : lc ? `지난번 ${lc.n}가지 중 ${lc.ok}가지 맞음` : '실사 기록 없음', isH(nf) ? 'org' : '']];
+    const cal = []; for (let i = 0; i < 7; i++) { const d = add(T, i), it = []; const o = D.when && D.when.days && D.when.days.find(x => x.d === d); if (o) it.push(['발주', o.sups.slice(0, 2).join(', ') + (o.sups.length > 2 ? ' 외 ' + (o.sups.length - 2) + '곳' : ''), 'buy']); const p = pl && (pl.daily || []).find(x => x.d === d); if (p && p.items && p.items.length) it.push(['생산', p.items.slice(0, 3).map(x => x.nm + ' ' + x.q).join(', ') + (p.items.length > 3 ? ' 외 ' + (p.items.length - 3) : ''), 'make']); const s = shipDays().find(x => x.date === d); if (s && s.custs.length) it.push(['출고', s.custs.length + '곳 · ' + N0(s.qty) + '개', 'out']); if (P(d).getDay() === 5) it.push(['실사', '원료 실사', 'count']); const hd = (FAC && FAC.stock && FAC.stock.holidays || []).find(x => x.d === d); cal.push([d, it, hd ? hd.n : '']); }
     const stall = D.items.filter(x => x.k === 'raw' && x.idle && x.sys > 1000).length, e30 = D.items.filter(x => x.exp != null && x.exp >= 0 && x.exp <= 30 && (x.sys > 0 || x.phys > 0)).length;
-    const mx = NX.f.more ? 99 : 9;
-    return `<div class="nx-fl">${fl.map((f, i) => `<button data-g="${f[0]}"><div class="k"><i>${i + 1}</i>${f[1]}</div><div class="v ${f[4] || ''}">${E(f[2])}</div><div class="d">${E(f[3])}</div></button>`).join('')}</div>
-<div class="nx-2"><div class="nx-card"><div class="nx-ch"><h2>오늘 할 일 <small>${L.length}가지 · 급한 것 ${L.filter(t => t.lv === 'r').length}</small></h2><div class="r nx-chips"><button class="nx-chip${rf ? '' : ' on'}" data-role="">전체</button>${roles.map(r => `<button class="nx-chip${rf === r ? ' on' : ''}" data-role="${r}">${r}</button>`).join('')}</div></div>
-${L.slice(0, mx).map((t, i) => `<button class="nx-td" data-td="${td.indexOf(t)}">${tag(t.lv === 'r' ? 'r' : t.lv === 'o' ? 'o' : '', t.role)}<span><b>${E(t.n)}</b>${t.d ? `<small>${E(t.d)}</small>` : ''}</span><span class="go">${E(RT[t.to].n)} 열기</span></button>`).join('') || '<div class="nx-empty">지금 처리할 일이 없습니다.</div>'}
-${L.length > mx ? `<div style="text-align:center;padding-top:12px"><button class="nx-b s" data-x2="more">나머지 ${L.length - mx}가지 보기</button></div>` : ''}</div>
-<div style="display:grid;gap:16px"><div class="nx-card"><div class="nx-ch" style="margin-bottom:4px"><h2>7일 일정</h2></div>${days.map(([d, it]) => `<div class="nx-day${d === T ? ' t' : ''}"><b>${d === T ? '오늘' : mdw(d)}</b><div>${it.map(x => `<div><em>${x[0]}</em><span>${E(x[1])}</span></div>`).join('')}</div></div>`).join('') || '<div class="nx-empty">일정이 없습니다.</div>'}<div class="nx-src">생산은 재고와 주문으로 계산한 제안입니다. 확정이 아닙니다.</div></div>
-<div class="nx-card"><div class="nx-ch" style="margin-bottom:8px"><h2>재고 건강</h2></div><div class="nx-k4"><button data-r="ana"><span>지난 실사 정확도${lc ? ` (${lc.n}가지 셈)` : ''}</span><b class="${lc && lc.pct < 90 ? 'org' : ''}">${lc ? lc.pct : '—'}<small>%</small></b></button><button data-r="exp"><span>30일 안에 기한 끝</span><b>${e30}<small>가지</small></b></button><button data-f='{"st":"neg","cat":""}' data-r="all"><span>전산 마이너스</span><b class="${D.items.some(x => x.neg) ? 'org' : ''}">${D.items.filter(x => x.neg).length}<small>가지</small></b></button><button data-f='{"st":"idle","cat":"원료"}' data-r="all"><span>45일 넘게 안 쓴 원료</span><b>${stall}<small>가지</small></b></button></div></div></div></div>${asof(D)}`;
+    const mx = NX.f.more ? 99 : 7;
+    return `<div class="nx-fl">${fl.map((f, i) => `<button data-g="${f[0]}"><div class="k"><i>${i + 1}</i>${f[1]}</div><div class="v ${f[4] || ''}">${E(f[2][0])}${f[2][1] ? `<small>${E(f[2][1])}</small>` : ''}</div><div class="d">${E(f[3])}</div></button>`).join('')}</div>
+<div class="nx-hero"><section class="nx-pan">${lifeMap(D)}</section>
+<section class="nx-pan"><div class="nx-ch"><h2>오늘 할 일 <small>${L.length}가지 · 급한 것 ${L.filter(t => t.lv === 'r').length}</small></h2></div><div class="nx-chips sq">${['', ...roles].map(r => `<button class="nx-chip${rf === r ? ' on' : ''}" data-role="${r}">${r || '전체'}</button>`).join('')}</div>
+<div class="nx-tds">${L.slice(0, mx).map(t => `<button class="nx-td" data-td="${td.indexOf(t)}" title="${E(RT[t.to].n)} 열기"><i class="bar ${t.lv}"></i><span><b>${E(t.n)}</b>${t.d ? `<small>${E(t.d)}</small>` : ''}</span><em>${t.role}${I.next}</em></button>`).join('') || '<div class="nx-empty">지금 처리할 일이 없습니다.</div>'}</div>
+${L.length > mx ? `<button class="nx-more" data-x2="more">나머지 ${L.length - mx}가지 더 보기</button>` : ''}</section></div>
+<section class="nx-pan" style="margin-top:20px"><div class="nx-ch"><h2>앞으로 7일 <small>생산은 재고와 주문으로 계산한 제안이며 확정이 아닙니다</small></h2></div><div class="nx-cal">${cal.map(([d, it, h]) => `<div class="${d === T ? 't' : ''}${h || P(d).getDay() % 6 === 0 ? ' w' : ''}"><b>${d === T ? '오늘' : md(d)} <span>${WD[P(d).getDay()]}${h ? ' · ' + E(h) : ''}</span></b>${it.map(x => `<button data-g="${x[2]}"><em>${x[0]}</em>${E(x[1])}</button>`).join('') || '<p>일정 없음</p>'}</div>`).join('')}</div></section>
+<div class="nx-k4"><button data-r="ana"><span>지난 실사 정확도${lc ? ` (${lc.n}가지)` : ''}</span><b class="${lc && lc.pct < 90 ? 'org' : ''}">${lc ? lc.pct : '—'}<small>%</small></b></button><button data-r="exp"><span>30일 안에 기한 끝</span><b>${e30}<small>가지</small></b></button><button data-f='{"st":"neg","cat":""}' data-r="all"><span>전산 마이너스</span><b class="${D.items.some(x => x.neg) ? 'org' : ''}">${D.items.filter(x => x.neg).length}<small>가지</small></b></button><button data-f='{"st":"idle","cat":"원료"}' data-r="all"><span>45일 넘게 안 쓴 원료</span><b>${stall}<small>가지</small></b></button></div>${asof(D)}`;
   };
+
+  /* 재고가 버티는 날: 지금 재고 ÷ 평소 쓰는 양을 3주 달력 위에 막대로 그린다 */
+  const LW = 21;
+  function lifeRows(D) {
+    if (D.life) return D.life; const T = D.today, R = [], pl = FAC && FAC.plan, od = D.when && D.when.days || []; const off = d => gap(d, T); const inR = n => n >= 0 && n < LW;
+    (FAC && FAC.stock && FAC.stock.core && FAC.stock.core.items || []).forEach(c => { if (!(c.daily > 0) || c.days == null) return; const mk = []; const fi = D.saf && (D.saf.fin || []).find(x => x.nm === c.nm); const os = fi && fi.orders || (c.next ? [{ d: c.next.d, q: c.next.box, c: c.next.c }] : []); os.forEach(o => { const n = off(o.d); if (inR(n) && o.q >= 10) mk.push({ k: 's', n, t: `${mdw(o.d)} 확정 주문 ${o.q}박스 · ${o.c}` }); }); const ps = (pl && pl.daily || []).filter(x => x.d >= T).map(x => ({ d: x.d, i: (x.items || []).find(i => i.nm === c.nm) })).filter(x => x.i); if (ps[0] && inR(off(ps[0].d))) mk.push({ k: 'p', n: off(ps[0].d), t: `${mdw(ps[0].d)} 생산 제안 ${ps[0].i.q}박스` });
+      R.push({ g: '제품', it: 'fin|' + c.k, nm: c.nm, q: N(c.avail) + (c.unit || '박스'), days: Math.max(0, c.days), nx: ps[0] ? off(ps[0].d) : null, nl: ps[0] ? mdw(ps[0].d) + ' 생산 제안' : '생산 제안 없음', mk }); });
+    const dg = pl && pl.dough; if (dg && dg.roll) { const z = dg.roll.find(x => x.d >= T && x.left < 0); if (z) { const mk = []; if (dg.nextIn && inR(off(dg.nextIn))) mk.push({ k: 'o', n: off(dg.nextIn), t: mdw(dg.nextIn) + ' 정기 입고 예정' }); R.push({ g: '제품', it: 'fin|' + dg.id, nm: dg.nm, q: N(dg.phys) + '봉', days: Math.max(0, off(z.d)), nx: dg.nextIn ? off(dg.nextIn) : null, nl: dg.nextIn ? mdw(dg.nextIn) + ' 정기 입고' : '', mk, plan: 1 }); } }
+    R.sort((a, b) => a.days - b.days);
+    const W = D.raw.filter(x => x.days != null && x.days >= 0 && x.days < LW && !x.neg && x.sys > 0).sort((a, b) => a.days - b.days).slice(0, 8).map(x => { const wi = D.when && D.when.items && D.when.items[x.code]; const sp = wi && wi.sup || nmc(x.ven); const o = od.find(y => y.d >= T && y.sups.some(s => vkey(s) === vkey(sp))); const n = o ? off(o.d) : null; return { g: '원료', it: 'raw|' + x.code, nm: x.nm, q: x.pk ? N(x.sys / x.pk.g) + x.pk.u : KG(x.sys), days: x.days, nx: n, nl: o ? mdw(o.d) + ' 발주일' : '발주일 정보 없음', mk: n != null && inR(n) ? [{ k: 'o', n, t: mdw(o.d) + ' 정기 발주일 · ' + sp }] : [] }; });
+    return D.life = R.concat(W);
+  }
+  function lifeMap(D) {
+    const R = lifeRows(D), T = D.today; const pc = n => (Math.min(LW, n) / LW * 100).toFixed(2) + '%'; const ds = []; for (let i = 0; i < LW; i++) ds.push(add(T, i));
+    if (!R.length) return '<div class="nx-ch"><h2>재고가 버티는 날</h2></div><div class="nx-empty">3주 안에 떨어지는 품목이 없습니다.</div>'; let pg = '';
+    return `<div class="nx-ch"><h2>재고가 버티는 날 <small>지금 재고를 평소 쓰는 양으로 나눈 3주</small></h2><div class="nx-lg"><span><i class="m o"></i>발주·입고일</span><span><i class="m p"></i>생산 제안</span><span><i class="m s"></i>큰 주문</span><span><i class="hz"></i>비는 날</span></div></div>
+<div class="nx-life"><div class="bg">${ds.map((d, i) => `<i class="${isH(d) || P(d).getDay() % 6 === 0 ? 'w' : ''}${P(d).getDay() === 1 && i ? ' m' : ''}"></i>`).join('')}</div>
+<div class="hd"><span></span><div>${ds.map((d, i) => `<i class="${i === 0 ? 't' : P(d).getDay() === 1 ? 'mo' : 'x'}">${i === 0 ? '오늘' : P(d).getDay() === 1 ? md(d) : ''}</i>`).join('')}</div><span>떨어지는 날</span></div>
+${R.map(r => { const lv = r.days < 7 ? 'r' : r.days < 14 ? 'o' : 'g', hole = r.nx != null ? r.nx - r.days : 0; const end = add(T, Math.floor(r.days)); const h1 = r.g !== pg ? `<div class="gp">${r.g}</div>` : ''; pg = r.g; return h1 + `<button data-it="${E(r.it)}"><span class="nm"><b>${E(r.nm)}</b><small>${E(r.q)}</small></span><span class="tr"><i class="b ${lv}" style="width:${r.days < .5 ? '5px' : pc(r.days)}"></i>${hole > .5 && r.days < LW ? `<i class="hz" style="left:${pc(r.days)};width:${pc(Math.min(LW - r.days, hole))}"></i>` : ''}${r.mk.map(m => `<i class="m ${m.k}" style="left:${((m.n + .5) / LW * 100).toFixed(2)}%" title="${E(m.t)}"></i>`).join('')}</span><span class="en"><b class="${lv === 'r' ? 'red' : lv === 'o' ? 'org' : ''}">${r.days < 1 ? '오늘' : mdw(end)}</b><small>${r.days < 1 ? E(r.nl) : Math.floor(r.days) + '일치' + (hole > .5 ? (r.g === '원료' ? ' · 발주일보다 먼저' : ' · 생산보다 먼저') : '')}</small></span></button>`; }).join('')}</div>
+<div class="nx-src">제품은 셀 때 남은 양 ÷ 하루 판매량, 원료는 전산 재고 ÷ 최근 28일 하루 사용량입니다. 생지는 잡힌 출고와 생산 제안까지 뺀 계산입니다. 전산이 마이너스인 원료는 뺐습니다. 줄을 누르면 품목 카드가 열립니다.</div>`;
+  }
+
+  /* 화면마다 맨 위에 결론을 한 문장으로 */
+  const HL = {
+    today: D => { const L = lifeRows(D), z = L.slice().sort((a, b) => a.days - b.days)[0], n = D.todo.filter(t => t.lv === 'r').length; const f = z && (z.days < 1 ? `${z.nm}${ga(z.nm)} 오늘부터 모자랄 수 있습니다` : `${z.nm}${ga(z.nm)} ${mdw(add(D.today, Math.floor(z.days)))}에 가장 먼저 떨어집니다`); const dg = FAC && FAC.plan && FAC.plan.dough; return [f || '3주 안에 떨어지는 품목이 없습니다', z && z.plan && dg && dg.nextIn ? `정기 입고는 ${mdw(dg.nextIn)}입니다. 오늘 급하게 볼 일은 모두 ${n}가지입니다.` : n ? `급하게 볼 일이 ${n}가지 있습니다. 지금 재고와 잡힌 주문으로 계산했습니다.` : '급한 일이 없습니다.']; },
+    all: D => { const I = D.items.filter(x => !x.zero), r = I.filter(x => x.lv === 'r').length, o = I.filter(x => x.lv === 'o').length; return [`바로 볼 품목 ${r}가지, 지켜볼 품목 ${o}가지`, '원료, 생지, 완제품을 한 표에서 봅니다. 줄을 누르면 품목 카드가 열립니다.']; },
+    inb: D => { if (!D.inb || !D.inb.has) return null; const L = D.inb.ls.filter(o => gap(D.today, o.d) <= (NX.f.idays || 14) && gap(D.today, o.d) >= 0), n = L.filter(o => o.st === 'none').length; return [n ? `입고 ${L.length}건 중 ${n}건은 검사 일지가 안 보입니다` : `입고 ${L.length}건 모두 검사 일지가 있습니다`]; },
+    exp: D => { const f = NX.f; NX.f = {}; try { V.exp(D); } finally { NX.f = f; } return [`기한이 지난 것 ${D.xc.past}가지, 30일 안에 끝나는 것 ${D.xc.m1}가지`]; },
+    plan: D => { const p = FAC && FAC.plan, n = p && (p.daily || []).find(x => x.d >= D.today && x.items && x.items.length); return n ? [`${n.d === D.today ? '오늘' : mdw(n.d)} ${n.items[0].nm} ${N(n.items[0].q)}박스${n.items.length > 1 ? ' 외 ' + (n.items.length - 1) + '가지' : ''}를 만들 차례입니다`] : null; },
+    ship: D => { const s = shipDays().filter(x => x.date >= D.today && x.custs.length)[0]; return s ? [`${s.date === D.today ? '오늘' : mdw(s.date)} ${s.custs.length}곳에 ${N0(s.qty)}개가 나갑니다`] : ['잡힌 출고가 없습니다']; },
+    cyc: D => [`이번에 셀 원료는 ${cyc(D).length}가지입니다`],
+    audit: D => { const n = auditRows(D).filter(a => a.st === 'bad').length; return [n ? `심사 전에 보완할 것 ${n}가지` : '자료로 보이는 보완 사항이 없습니다']; },
+    ana: D => { const R = abc(D), a = R.filter(r => r.g === 'A').length, w = R.filter(r => r.waste > 1).length; return [`원료 ${a}가지가 사용금액의 80%를 차지합니다`, `이 ${a}가지는 자주 세고 안전재고를 지킵니다. ${w ? `기한 안에 다 못 쓸 위험은 ${w}가지입니다.` : ''}`]; },
+    recall: () => ['문제 원료 하나로 출고처까지 찾아봅니다']
+  };
+  const ga = s => { const m = String(s).replace(/\(.*?\)|\s*\d+$/g, '').trim(), c = m.charCodeAt(m.length - 1) - 0xAC00; return /\d$/.test(s) ? '이' : c >= 0 && c < 11172 && c % 28 ? '이' : '가'; };
+
+  /* 생산일지 화면: 빈 안내 대신 여는 단추, 다음 생산 제안, 최근 생산 대조를 보여 준다 */
+  function extra() {
+    const on = NX.r === 'pnew' && !NX.own && !window._prodOld; document.documentElement.classList.toggle('nx-pn', on); const o = $q('#nxPx'); if (!on) { if (o) o.remove(); return; }
+    const v = $q('main>section.view.on'); if (!v) return; const D = NX.d, F = D && D.F, pl = FAC && FAC.plan; const nd = pl && (pl.daily || []).filter(x => x.d >= TD() && x.items && x.items.length).slice(0, 4) || []; const rows = F && F.match && (F.match.rows || []).slice().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 14) || [];
+    const ST = r => /^ok/.test(r.st) ? tag('g', '맞음') : r.st === 'diff' ? tag('o', '수량 다름') : r.st === 'kh_none' ? (gap(TD(), r.date) <= 3 ? tag('o', '일지 아직 없음') : tag('r', '일지에 없음')) : r.st === 'ec_none' ? tag('r', '전표에 없음') : tag('', '확인'); const el = o || document.createElement('div'); el.id = 'nxPx'; el.className = 'nxv';
+    el.innerHTML = `<div class="nx-hero even"><section class="nx-pan nx-open"><h2>생산일지는 생산실 화면에서 씁니다</h2><p>태블릿, 키오스크와 같은 화면이고 같은 기록입니다.</p><button class="nx-now" data-fldopen="1">생산실 화면 열기</button><button class="nx-more" data-x2="pold">예전 입력 화면 보기</button></section>
+<section class="nx-pan"><div class="nx-ch"><h2>다음에 만들 것 <small>제안이며 확정이 아닙니다</small></h2></div>${nd.map(x => `<div class="nx-day"><b>${x.d === TD() ? '오늘' : mdw(x.d)}</b><div>${E(x.items.map(i => i.nm + ' ' + i.q + '박스').join(', '))}</div></div>`).join('') || '<div class="nx-empty">생산 제안을 받는 중입니다.</div>'}</section></div>
+<section class="nx-pan" style="margin-top:20px"><div class="nx-ch"><h2>최근 만든 것 <small>이카운트 전표와 K-HACCP 일지 대조</small></h2><div class="r"><button class="nx-b s" data-r="match">전체 대조 보기</button></div></div>${rows.length ? `<table class="nx-t m"><thead><tr><th>날짜</th><th>제품</th><th class="n">이카운트</th><th class="n">K-HACCP</th><th>대조</th></tr></thead><tbody>${rows.map(r => `<tr><td class="nw"><b>${mdw(r.date)}</b></td><td class="nm">${E(r.nm)}</td><td class="n" data-l="이카운트">${r.ec ? [r.ec.box ? N(r.ec.box) + '박스' : '', r.ec.ea ? N(r.ec.ea) + '낱개' : '', r.ec.kg ? N(r.ec.kg) + 'kg' : ''].filter(Boolean).join(' ') || '0' : '—'}</td><td class="n" data-l="K-HACCP">${r.kh && r.kh.qty != null ? N(r.kh.qty) + '개' : '—'}</td><td data-l="대조">${ST(r)}</td></tr>`).join('')}</tbody></table>` : '<div class="nx-empty">자료를 모으고 있습니다.</div>'}</section>`;
+    if (!o || o.parentNode !== v) v.appendChild(el);
+  }
 
   const STF = { '': x => true, act: x => x.lv === 'r' || x.lv === 'o', short: x => /부족|나가면|아래|일치 남음|재고 없음|실물 안 셈/.test(x.why) && x.lv !== 's' && x.lv !== 'g', exp: x => x.exp != null && x.exp <= 90 && (x.sys > 0 || x.phys > 0) || x.why === '소비기한 지남', neg: x => x.neg, idle: x => x.k === 'raw' && x.idle && x.sys > 0 };
   V.all = D => {
@@ -358,7 +419,7 @@ ${L.length > mx ? `<div style="text-align:center;padding-top:12px"><button class
     const ct = ['', '원료', '생지', '완제품'].map(k => `<button class="nx-chip${cat === k ? ' on' : ''}" data-f='{"cat":"${k}"}'>${k || '모두'}<b>${D.items.filter(x => (!k || x.cat === k) && !x.zero).length}</b></button>`).join('');
     const row = x => { const ph = x.k === 'raw' ? (x.cnt ? KG(x.cnt.q) : '') : x.phys == null ? '' : N(x.phys) + x.unit; const pd = x.k === 'raw' ? (x.cnt ? mdw(x.cnt.d) : '세지 않음') : D.sn ? mdw(D.sn.date) : '';
       const ss = x.ss ? (x.unit === 'g' ? KG(x.ss) : N(x.ss) + x.unit) : '<span class="sub">없음</span>';
-      return `<tr data-it="${E(x.k + '|' + (x.id || x.code))}"><td class="nm">${E(x.nm)}<small>${E(x.cat)}${x.ven ? ' · ' + E(nmc(x.ven)) : ''}</small></td><td data-l="상태">${tag(x.lv === 's' ? '' : x.lv, x.why)}</td><td class="n" data-l="전산"><b class="${x.neg ? 'red' : ''}">${Q(x)}</b>${QP(x) ? ` <span class="sub">${QP(x)}</span>` : ''}</td><td class="n" data-l="실물">${ph ? `<b>${ph}</b> ` : ''}<span class="sub">${pd}</span></td><td class="n" data-l="안전재고">${ss}</td><td class="n" data-l="나갈 예정">${x.out ? N(x.out) + x.unit : '<span class="sub">—</span>'}</td><td class="n" data-l="며칠치">${x.days == null ? '<span class="sub">—</span>' : `${x.neg && x.k === 'raw' ? '<span class="sub">—</span>' : `<b class="${x.days < 7 ? 'red' : x.days < 14 ? 'org' : ''}">${N0(Math.max(0, x.days))}일</b>`}`}</td><td class="n" data-l="소비기한">${x.expd ? `<b class="${x.exp < 0 ? 'red' : x.exp <= 30 ? 'org' : ''}">${DD(x.exp)}</b>` : '<span class="sub">—</span>'}</td></tr>`; };
+      return `<tr data-it="${E(x.k + '|' + (x.id || x.code))}"><td class="nm">${E(x.nm)}<small>${E(x.cat)}${x.ven ? ' · ' + E(nmc(x.ven)) : ''}</small></td><td data-l="상태">${tag(x.lv === 's' ? '' : x.lv, x.why)}</td><td class="n" data-l="전산"><b class="${x.neg ? 'red' : ''}">${Q(x)}</b>${QP(x) ? ` <span class="sub">${QP(x)}</span>` : ''}</td><td class="n" data-l="실물">${ph ? `<b>${ph}</b> ` : ''}<span class="sub">${pd}</span></td><td class="n" data-l="안전재고">${ss}</td><td class="n" data-l="나갈 예정">${x.out ? N(x.out) + x.unit : '<span class="sub">—</span>'}</td><td class="n" data-l="며칠치">${x.days == null ? '<span class="sub">—</span>' : `${x.neg && x.k === 'raw' ? '<span class="sub">—</span>' : `<b class="${x.days < 7 ? 'red' : x.days < 14 ? 'org' : ''}">${N0(Math.max(0, x.days))}일</b><span class="nx-mb21"><i class="${x.days < 7 ? 'r' : x.days < 14 ? 'o' : ''}" style="width:${Math.min(100, Math.max(3, x.days / 30 * 100))}%"></i></span>`}`}</td><td class="n" data-l="소비기한">${x.expd ? `<b class="${x.exp < 0 ? 'red' : x.exp <= 30 ? 'org' : ''}">${DD(x.exp)}</b>` : '<span class="sub">—</span>'}</td></tr>`; };
     const sy = syncState();
     return `${sy.lv === 'r' ? `<div class="nx-note">이카운트 재고를 마지막으로 확인한 때가 ${hm(sy.at)}입니다. 그 뒤의 입고와 생산은 전산 숫자에 아직 없습니다.</div>` : ''}<div class="nx-chips" style="margin-bottom:8px">${ct}<input class="nx-in" id="nxAq" placeholder="품목·거래처·코드" value="${E(f.q || '')}" style="width:220px;margin-left:auto" aria-label="표에서 찾기"></div>
 <div class="nx-chips" style="margin-bottom:12px">${c('', '전체 상태')}${c('act', '조치 필요', 'r')}${c('short', '부족', 'r')}${c('exp', '소비기한 90일 안', 'o')}${c('neg', '전산 마이너스', 'o')}${c('idle', '안 쓰는 원료')}<label class="sm" style="margin-left:auto;display:flex;gap:7px;align-items:center;min-height:42px;cursor:pointer"><input type="checkbox" id="nxZero" ${f.zero ? 'checked' : ''} style="width:20px;height:20px;accent-color:#8B5A35">재고 0도 보기</label></div>
@@ -372,7 +433,7 @@ ${L.length > mx ? `<div style="text-align:center;padding-top:12px"><button class
     const R = []; D.raw.forEach(x => (x.rem || []).forEach(l => { if (!(l.g > 1)) return; const pk = x.pk; R.push({ k: 'raw', it: 'raw|' + x.code, nm: x.nm, cat: '원료', ed: l.k === 'exp' ? l.ed : '', n: l.k === 'exp' ? gap(l.ed, D.today) : null, q: KG(l.g) + (pk ? ' (' + N(l.g / pk.g) + pk.u + ')' : ''), src: l.over ? '구매 기록보다 재고가 많음' : l.pd ? mdw(l.pd) + ' 입고 · ' + nmc(l.c) : '', w: l.k === 'mfg' ? '제조일 ' + l.ed : l.k === 'exp' ? '' : '기한 안 적힘' }); }));
     hand(D).forEach(h => R.push({ k: 'raw', it: 'raw|' + h.x.code, nm: h.x.nm, cat: '원료', ed: h.ed, n: h.n, q: '확인 필요', src: '실사 화면에 적어 둔 기한 · ' + (h.x.expd ? '입고 기록으로는 ' + h.x.expd.replace(/-/g, '.') : '입고 기록에 기한 없음'), hand: 1 }));
     const sn = D.sn && D.sn.expiry || {}; ['expired', 'near', 'defect'].forEach(t => (sn[t] || []).forEach(e => { const nm = e.name || e.n || e.item || ''; if (!nm) return; const ed = expOf(e), it = D.fin.find(x => x.nm === nm); const q = [e.box ? e.box + '박스' : '', e.bag ? e.bag + '봉' : '', e.each ? e.each + '낱개' : ''].filter(Boolean).join(' ') || '—'; R.push({ k: 'fin', it: it ? 'fin|' + it.id : '', nm, cat: it ? it.cat : '완제품', ed, n: ed ? gap(ed, D.today) : null, q, src: t === 'defect' ? '비상품' : '', w: ed ? '' : '기한 안 적힘', plan: e.plan || e.action || e.memo || '', df: t === 'defect', past: t === 'expired' }); }));
-    const b = r => r.df ? 'df' : r.n == null ? (r.past ? 'past' : 'no') : r.n < 0 ? 'past' : r.n <= 30 ? 'm1' : r.n <= 90 ? 'm3' : 'ok'; const f = NX.f; const ex = f.ex || '', bk = f.bk || ''; let L = R.filter(r => !ex || r.k === ex); const cn = k => L.filter(r => b(r) === k).length; const cs = { past: cn('past'), m1: cn('m1'), m3: cn('m3'), ok: cn('ok'), no: cn('no'), df: cn('df') }; if (bk) L = L.filter(r => b(r) === bk);
+    const b = r => r.df ? 'df' : r.n == null ? (r.past ? 'past' : 'no') : r.n < 0 ? 'past' : r.n <= 30 ? 'm1' : r.n <= 90 ? 'm3' : 'ok'; const f = NX.f; const ex = f.ex || '', bk = f.bk || ''; let L = R.filter(r => !ex || r.k === ex); const cn = k => L.filter(r => b(r) === k).length; const cs = { past: cn('past'), m1: cn('m1'), m3: cn('m3'), ok: cn('ok'), no: cn('no'), df: cn('df') }; D.xc = cs; if (bk) L = L.filter(r => b(r) === bk);
     const od = { past: 0, m1: 1, m3: 2, no: 3, df: 4, ok: 5 }; L.sort((a, c) => (od[b(a)] - od[b(c)]) || ((a.n == null ? 1e9 : a.n) - (c.n == null ? 1e9 : c.n)));
     const ch = (k, t, cl) => `<button class="nx-chip ${cl || ''}${bk === k ? ' on' : ''}" data-f='{"bk":"${bk === k ? '' : k}"}'>${t}<b>${cs[k]}</b></button>`; const TG = { past: ['r', '지남'], m1: ['o', '30일 안'], m3: ['o', '90일 안'], ok: ['g', '여유'], no: ['', '확인 필요'], df: ['', '비상품'] };
     return `<div class="nx-chips" style="margin-bottom:12px">${[['', '모두'], ['raw', '원료'], ['fin', '생지·완제품']].map(([k, t]) => `<button class="nx-chip${ex === k ? ' on' : ''}" data-f='{"ex":"${k}"}'>${t}</button>`).join('')}<span style="width:16px"></span>${ch('past', '지남', 'r')}${ch('m1', '30일 안', 'o')}${ch('m3', '90일 안', 'o')}${ch('ok', '여유')}${ch('no', '확인 필요')}${ch('df', '비상품')}</div>
@@ -418,7 +479,7 @@ ${vw === 'item' ? `<div class="nx-tw"><table class="nx-t"><thead><tr><th>제품<
     const R = abc(D); const sel = NX.f.av || 'abc'; const dead = R.filter(r => r.x.sys > 1 && (!r.ld || gap(D.today, r.ld) > 45)), ws = R.filter(r => r.waste > 1), hv = R.filter(r => r.dos != null && r.dos > 90 && r.x.sys > 0); const acc = Object.keys(S.ssSaved || {}).filter(d => Object.keys(S.ssSaved[d] || {}).length).sort().map(d => { const v = Object.values(S.ssSaved[d]).filter(x => x && x.e != null && !isNaN(x.e) && !isNaN(x.q)); const ok = v.filter(x => Math.abs(x.q - x.e) <= Math.max(50, Math.abs(x.e) * .02)).length; const de = v.reduce((a, x) => a + Math.abs(x.q - x.e), 0), se = v.reduce((a, x) => a + Math.abs(x.e), 0); return { d, n: v.length, ok, p: v.length ? Math.round(ok / v.length * 100) : 0, dv: se ? de / se * 100 : 0 }; });
     const A = R.filter(r => r.g === 'A'); const turnAll = (() => { let u = 0, a = 0; R.forEach(r => { u += r.val; a += r.av * r.pr; }); return a ? u / a * (365 / 90) : null; })();
     const gt = g => tag(g === 'A' ? 'a' : g === 'B' ? 'b' : '', g === '-' ? '안 씀' : g === '?' ? '단가 없음' : g + '등급');
-    const T1 = { abc: () => `<table class="nx-t"><thead><tr><th>등급</th><th>원료</th><th class="n">사용 비중</th><th style="width:20%"></th><th class="n">90일 사용</th><th class="n">지금 재고</th><th class="n">며칠치</th><th class="n">연간 회전</th><th class="n">쓴 날</th></tr></thead><tbody>${R.map(r => `<tr data-it="raw|${E(r.x.code)}"><td>${gt(r.g)}</td><td class="nm">${E(r.x.nm)}</td><td class="n"><b>${r.val ? r.sh.toFixed(1) + '%' : '—'}</b></td><td><div class="nx-bar"><i class="${r.g === 'A' ? 'a' : 'b'}" style="width:${Math.min(100, r.sh / (R[0].sh || 1) * 100)}%"></i></div></td><td class="n">${r.u ? KG(r.u) : '—'}</td><td class="n ${r.x.neg ? 'red' : ''}">${KG(r.x.sys)}</td><td class="n">${r.dos == null ? '—' : `<b class="${r.dos < 14 ? 'org' : ''}">${N0(r.dos)}일</b>`}</td><td class="n">${r.turn == null || !r.u ? '—' : r.turn.toFixed(1) + '번'}</td><td class="n">${r.dn || '—'}</td></tr>`).join('')}</tbody></table>`,
+    const T1 = { abc: () => `<table class="nx-t"><thead><tr><th>등급</th><th>원료</th><th class="n">사용 비중</th><th style="width:20%"></th><th class="n">90일 사용</th><th class="n">지금 재고</th><th class="n">며칠치<br><span style="font-weight:500">90일 평균으로</span></th><th class="n">연간 회전</th><th class="n">쓴 날</th></tr></thead><tbody>${R.map(r => `<tr data-it="raw|${E(r.x.code)}"><td>${gt(r.g)}</td><td class="nm">${E(r.x.nm)}</td><td class="n"><b>${r.val ? r.sh.toFixed(1) + '%' : '—'}</b></td><td><div class="nx-bar"><i class="${r.g === 'A' ? 'a' : 'b'}" style="width:${Math.min(100, r.sh / (R[0].sh || 1) * 100)}%"></i></div></td><td class="n">${r.u ? KG(r.u) : '—'}</td><td class="n ${r.x.neg ? 'red' : ''}">${KG(r.x.sys)}</td><td class="n">${r.dos == null ? '—' : `<b class="${r.dos < 14 ? 'org' : ''}">${N0(r.dos)}일</b>`}</td><td class="n">${r.turn == null || !r.u ? '—' : r.turn.toFixed(1) + '번'}</td><td class="n">${r.dn || '—'}</td></tr>`).join('')}</tbody></table>`,
       waste: () => `<table class="nx-t"><thead><tr><th>원료</th><th class="n">못 쓰고 남을 양(추정)</th><th>가장 빠른 기한</th><th class="n">지금 재고</th><th class="n">며칠치</th><th>할 일</th></tr></thead><tbody>${ws.sort((a, b) => a.we < b.we ? -1 : 1).map(r => `<tr data-it="raw|${E(r.x.code)}"><td class="nm">${E(r.x.nm)}</td><td class="n"><b class="red">${KG(r.waste)}</b></td><td class="nw">${r.we.replace(/-/g, '.')} <span class="sub">${DD(gap(r.we, D.today))}</span></td><td class="n">${KG(r.x.sys)}</td><td class="n">${N0(r.dos)}일</td><td>먼저 쓰고, 다음 발주를 줄이기</td></tr>`).join('') || '<tr><td colspan="6"><div class="nx-empty">지금 쓰는 속도라면 기한 안에 다 쓸 수 있습니다.</div></td></tr>'}</tbody></table>`,
       dead: () => `<table class="nx-t"><thead><tr><th>원료</th><th class="n">묶인 재고</th><th>마지막으로 쓴 날</th><th>소비기한</th><th>거래처</th></tr></thead><tbody>${dead.sort((a, b) => b.x.sys - a.x.sys).map(r => `<tr data-it="raw|${E(r.x.code)}"><td class="nm">${E(r.x.nm)}</td><td class="n"><b>${KG(r.x.sys)}</b></td><td>${r.ld ? mdw(r.ld) + ` <span class="sub">${gap(D.today, r.ld)}일 전</span>` : '<span class="sub">8/31 이후 쓴 기록 없음</span>'}</td><td>${r.x.expd ? r.x.expd.replace(/-/g, '.') : '<span class="sub">안 적힘</span>'}</td><td>${E(nmc(r.x.ven)) || '—'}</td></tr>`).join('') || '<tr><td colspan="5"><div class="nx-empty">없습니다.</div></td></tr>'}</tbody></table>`,
       acc: () => `<table class="nx-t"><thead><tr><th>실사한 날</th><th class="n">센 원료</th><th class="n">맞은 원료</th><th class="n">정확도</th><th style="width:26%"></th><th class="n">차이 비율</th></tr></thead><tbody>${acc.slice().reverse().map(a => `<tr><td class="nw"><b>${a.d.slice(0, 4)}. ${mdw(a.d)}</b></td><td class="n">${a.n}</td><td class="n">${a.ok}</td><td class="n"><b class="${a.p >= 90 ? 'grn' : 'org'}">${a.p}%</b></td><td><div class="nx-bar"><i class="${a.p >= 90 ? '' : 'o'}" style="width:${a.p}%"></i></div></td><td class="n">${a.dv.toFixed(1)}%</td></tr>`).join('') || '<tr><td colspan="6"><div class="nx-empty">실사 기록이 없습니다.</div></td></tr>'}</tbody></table>` };
@@ -529,9 +590,9 @@ ${x.exs ? `<div class="nx-sec"><h3>소비기한</h3><table class="nx-t"><tbody>$
 
   /* ── 8. 누르기 처리 (한 곳에서) ── */
   document.addEventListener('click', e => {
-    const b = e.target.closest('#nxTop [data-x],#nxSide [data-x],#nxSide [data-g],#nxBot [data-x],#nxBot [data-g],#nxHead [data-g],#nxHead [data-r],#nxOv *,#nxCard *,#nxView *'); if (!b) { return; }
+    const b = e.target.closest('#nxTop *,#nxSide *,#nxPx [data-r],#nxPx [data-x2],#nxBot [data-x],#nxBot [data-g],#nxHead [data-g],#nxHead [data-r],#nxOv *,#nxCard *,#nxView *'); if (!b) { return; }
     if (e.target.id === 'nxOv' || e.target.id === 'nxCard') { closeAll(); return; }
-    const t = e.target.closest('[data-x],[data-x2],[data-g],[data-r],[data-role],[data-td],[data-led],[data-tr],[data-ven],[data-f],[data-it],[data-go]'); if (!t || (!t.closest('#nxTop,#nxSide,#nxBot,#nxHead,#nxOv,#nxCard,#nxView'))) return; const d = t.dataset;
+    const t = e.target.closest('[data-x],[data-x2],[data-g],[data-r],[data-role],[data-td],[data-led],[data-tr],[data-ven],[data-f],[data-it],[data-go]'); if (!t || (!t.closest('#nxTop,#nxSide,#nxBot,#nxHead,#nxOv,#nxCard,#nxView,#nxPx'))) return; const d = t.dataset;
     if (d.x === 'close') return closeAll(); if (d.x) { const inOv = t.closest('#nxOv'); if (inOv && d.x !== 'map') closeAll(); return act(d.x); }
     if (d.x2) return act2(d.x2);
     if (d.g) { const g = G.find(x => x.k === d.g); return nav(g.t[0].k); }
@@ -550,13 +611,14 @@ ${x.exs ? `<div class="nx-sec"><h3>소비기한</h3><table class="nx-t"><tbody>$
   let qt; document.addEventListener('input', e => { if (e.target.id !== 'nxAq') return; NX.f.q = e.target.value; clearTimeout(qt); qt = setTimeout(() => { if (e.isComposing) return; view('all'); const i = $q('#nxAq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 350); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($q('#nxOv.on') || $q('#nxCard.on')) { closeAll(); e.stopPropagation(); } return; } const a = document.activeElement; if (e.key === '/' && !e.ctrlKey && !(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable))) { e.preventDefault(); find(); } });
   function act2(x) {
+    if (x === 'pold') { const b = $q('#pOldView'); if (b) b.click(); return extra(); }
     if (x === 'more') { NX.f.more = 1; return view('today'); } if (x === 'reload') { NX.err = ''; NX.d = null; view(NX.r); return load(true); } if (x === 'print') return window.print();
     if (x === 'rcgo') { NX.rc.t0 = Date.now(); NX.rc.t1 = 0; return view('recall'); }
     if (x === 'rcend') { NX.rc.t1 = Date.now(); const s = __rlTest.rlFifoSim(NX.rc.c), l = s.lots.find(y => y.id === NX.rc.l) || {}; const L = LS('nx_recall_v1') || []; L.unshift({ d: TD(), nm: s.I.nm + ' ' + mdw(l.d) + ' 입고분', m: Math.max(1, Math.round((NX.rc.t1 - NX.rc.t0) / 60000)) }); LS('nx_recall_v1', L.slice(0, 20)); return view('recall'); }
   }
 
   /* ── 9. 안에 들어 있는 두 화면(생지·완제품, 입고검사)의 색을 맞춤 ── */
-  const FCSS = { finFrame: ':root{--bg:#FAF6F0;--ink:#2B1D14;--ink2:#665C56;--ink3:#7A6F68;--line:#E5DBD3;--line2:#F0E9E2;--panel2:#FBF7F2;--acc:#8B5A35;--acc-bg:#F3EFEB;--red:#B42318;--red-bg:#F8E9E8;--amb:#B25E09;--amb-bg:#F7EFE6;--blue:#665C56;--blue-bg:#F7F2EC}', inspFrame: ':root{--bg:#FAF6F0;--s2:#FBF7F2;--s3:#F3EFEB;--b:#E5DBD3;--b2:#D8CABD;--b3:#A88368;--ink:#2B1D14;--ink2:#665C56;--ink3:#7A6F68;--accent:#8B5A35;--blue:#8B5A35;--violet:#8B5A35;--green:#1E7A46;--red:#B42318;--orange:#B25E09;--r:10px}' };
+  const FCSS = { finFrame: ':root{--bg:#F5F5F4;--ink:#1F1814;--ink2:#5F5853;--ink3:#756D67;--line:#E1DEDB;--line2:#ECEAE8;--panel2:#F8F8F7;--acc:#8B5A35;--acc-bg:#F3EFEB;--red:#B42318;--red-bg:#F8E9E8;--amb:#B25E09;--amb-bg:#F7EFE6;--blue:#5F5853;--blue-bg:#F1F0EE}', inspFrame: ':root{--bg:#F5F5F4;--s2:#F8F8F7;--s3:#F1F0EE;--b:#E1DEDB;--b2:#CFCAC5;--b3:#A39A93;--ink:#1F1814;--ink2:#5F5853;--ink3:#7A6F68;--accent:#8B5A35;--blue:#8B5A35;--violet:#8B5A35;--green:#1E7A46;--red:#B42318;--orange:#B25E09;--r:6px}' };
   const FX = { finFrame: 'body{word-break:keep-all}.appbar .btn,.appbar button{box-shadow:none!important}#btnUpXlsx,#btnBrief{background:#fff!important;border-color:#A88368!important;color:#8B5A35!important}#btnSaveHtml{background:#fff!important;color:#2B1D14!important;border-color:#E5DBD3!important}', inspFrame: 'body{word-break:keep-all}.topbar-left,.page-header .page-title{display:none!important}.topbar{min-height:0}.topbar-right{margin-left:auto;flex-wrap:wrap}.topbar-right .btn-secondary{background:#fff!important;color:#2B1D14!important;border-color:#E5DBD3!important}.topbar-right:not(.nx-open) .btn-secondary:not(.nx-more){display:none}.card-header{flex-wrap:wrap}.card-header .btn{white-space:nowrap}' };
   function skin() { Object.keys(FCSS).forEach(id => { try { const d = $q('#' + id).contentDocument; if (!d || !d.head || d.getElementById('nxSkin')) return; const s = d.createElement('style'); s.id = 'nxSkin'; s.textContent = FCSS[id] + FX[id]; d.head.appendChild(s); watch(d.body); if (id === 'inspFrame') { const r = d.querySelector('.topbar-right'); if (r) { const b = d.createElement('button'); b.className = 'btn btn-secondary btn-sm nx-more'; b.textContent = '자료 정리 도구'; b.onclick = () => { r.classList.toggle('nx-open'); b.textContent = r.classList.contains('nx-open') ? '도구 접기' : '자료 정리 도구'; }; r.insertBefore(b, r.firstChild); } } } catch (e) {} }); }
   /* 예전 화면 글자 앞의 그림문자 정리 (글자가 함께 있을 때만 떼고, 입력칸·대화는 건드리지 않음) */
@@ -568,6 +630,7 @@ ${x.exs ? `<div class="nx-sec"><h3>소비기한</h3><table class="nx-t"><tbody>$
   setInterval(() => { if (!document.hidden) load(); }, 5 * 60e3);
 
   /* 시작 */
+  try { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css'; document.head.appendChild(l); } catch (e) {}
   secs(); document.documentElement.classList.add('nx'); const k0 = location.hash.replace('#/', '');
   NX.r = RT[k0] ? k0 : 'today'; nav(NX.r, { back: 1 }); try { history.replaceState({ nx: NX.r }, '', '#/' + NX.r); } catch (e) {}
 })();
