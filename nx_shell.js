@@ -7,7 +7,7 @@
    ══════════════════════════════════════════════════════════════════════════ */
 (function () {
   if (!window.WR_NEW || window.__nx) return;
-  const NX_VER = '402', NX_BUILT = '2026-12-31 08:27';
+  const NX_VER = '402', NX_BUILT = '2026-12-31 08:29';
   const NX = window.__nx = { ver: NX_VER, r: 'today', own: true, base: '', d: null, f: {}, busy: false };
   const $q = (s, r) => (r || document).querySelector(s), $a = (s, r) => [...(r || document).querySelectorAll(s)];
   const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -189,7 +189,7 @@
     const cur = (RT[NX.r] || RT.today).g.k, b = BD();
     const m = g => `<button class="nx-m${g.k === cur ? ' on' : ''}" data-g="${g.k}">${g.st ? `<span class="st">${g.st}</span>` : g.ic}<span>${g.n}</span>${b[g.k] && g.k !== 'today' ? `<span class="bd${b[g.k].r ? ' r' : ''}" title="할 일 ${b[g.k].n}가지">${b[g.k].n}</span>` : ''}</button>`;
     const sy = syncState(); let sh = ''; try { sh = S.share && (S.share.err || S.share.pushErr) ? 'w' : ''; } catch (e) {} const logo = ($q('#brandLogo') || {}).src || 'brand_logo.png';
-    $q('#nxSide').innerHTML = `<button class="nx-brand" data-x="home" title="새로 받아 첫 화면으로"><img alt="" src="${E(logo)}"><span><b>빵을그리다<br>통합 재고관리</b><small>v${NX_VER} · ${NX_BUILT} 업데이트</small></span></button>` + m(G[0]) + `<div class="nx-sg">일의 순서</div><div class="nx-flow">${FLOW.map(m).join('')}</div><div class="nx-sg">살펴보기</div>${G.filter(g => !g.st && g.k !== 'today' && !g.low).map(m).join('')}${m(G[9])}
+    $q('#nxSide').innerHTML = `<button class="nx-brand" data-x="home" title="새로 받아 첫 화면으로"><img alt="" src="${E(logo)}"><span><b>빵을그리다<br>통합 재고관리</b></span><small>v${NX_VER} · ${NX_BUILT} 업데이트</small></button>` + m(G[0]) + `<div class="nx-sg">일의 순서</div><div class="nx-flow">${FLOW.map(m).join('')}</div><div class="nx-sg">살펴보기</div>${G.filter(g => !g.st && g.k !== 'today' && !g.low).map(m).join('')}${m(G[9])}
 <div class="nx-sb"><button class="nx-sy" data-x="sync" title="이카운트 재고를 마지막으로 확인한 때 · 누르면 자세히"><i class="nx-dot ${sy.lv}"></i><span><b>이카운트 재고 ${sy.t}</b><small>${sy.at ? hm(sy.at) + ' 확인' : '확인 기록 없음'}</small></span></button><div class="nx-sf"><button data-x="map">전체 메뉴</button><button data-x="share"><i class="nx-dot ${sh}"></i>기기 공유</button><button data-x="old">예전 화면</button></div></div>`;
   }
   function bot_() {

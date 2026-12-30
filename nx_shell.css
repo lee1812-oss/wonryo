@@ -380,3 +380,6 @@ html.nx .ow-k b,html.nx .sf-k b{font-family:var(--nx-d)!important;letter-spacing
 @media (max-width:900px){.fin-tab .nx-tabs.mb{margin:-10px -8px 12px}}
 .nx-fl .k{width:auto}
 @media print{.nx-ck{grid-template-columns:70px 190px minmax(0,1fr)!important;align-items:center;padding:9px 0!important}.nx-ck .ev{grid-column:auto!important}.nx-ck details{display:none}.nx-ck b{font-size:12.5px!important}.nx-card{padding:0!important}.nx-ck .nx-tag{width:auto}}
+#nxSide{overflow-x:hidden}#nxSide .nx-brand{flex-wrap:wrap}#nxSide .nx-brand small{flex:0 0 100%;margin-top:0;font-size:13px}#nxSide .nx-brand{row-gap:9px}
+.nx-fl .k{background:var(--db-cream);padding-right:10px}
+@media (max-width:1450px){#nxSide .nx-brand small{font-size:12px}}
